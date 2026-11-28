@@ -36,9 +36,6 @@ export interface GenSlotDef {
   builtins: WeightedText[]
 }
 
-/** Category all seeded generator tables share, so they group together. */
-export const GEN_TABLE_CATEGORY = 'Generators'
-
 /** Milliseconds in ~6 months — the minimum a pending suggestion is kept. */
 export const SUGGESTION_TTL_MS = 183 * 24 * 60 * 60 * 1000
 
@@ -213,7 +210,3 @@ export function pendingForSlot(slot: GenSlot, rows: readonly GenTable[] | undefi
   return row ? pendingSuggestions(row, nowMs) : []
 }
 
-/** Total pending suggestions across every generator slot (for the nav badge). */
-export function totalPendingSuggestions(rows: readonly GenTable[] | undefined, nowMs = Date.now()): number {
-  return GEN_SLOTS.reduce((n, s) => n + pendingForSlot(s.slot, rows, nowMs).length, 0)
-}

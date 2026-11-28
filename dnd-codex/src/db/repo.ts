@@ -408,10 +408,6 @@ export async function createRollTable(
 
 // --- Global generator tables (universal, local-only) -----------------------
 
-/** All global generator tables. */
-export function getGenTables(): Promise<GenTable[]> {
-  return db.genTables.toArray()
-}
 
 /** Create or update a slot's global generator table. */
 export async function saveGenTable(
