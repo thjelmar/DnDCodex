@@ -15,7 +15,7 @@ async function open(page: Page, url: string, size = { width: 1440, height: 900 }
   await expect(page.locator('.tabletop-view')).toBeVisible()
 }
 
-/** Offsets of each tool's icon center from its button's center, and of each button from the rail's. */
+/** Offsets of each tool's icon (with its label, when it has one) center from its button's center, and of each button from the rail's. */
 async function centerOffsets(page: Page, rail: string, tool: string) {
   return page.evaluate(
     ([railSel, toolSel]) => {
@@ -25,7 +25,10 @@ async function centerOffsets(page: Page, rail: string, tool: string) {
         const r = b.getBoundingClientRect()
         if (r.width === 0) continue
         const g = (b.querySelector('svg') ?? b.querySelector('.player-color-dot')) as HTMLElement | SVGElement
-        const i = g.getBoundingClientRect()
+        const gi = g.getBoundingClientRect()
+        // T-143: a short label sits under the icon, so the icon and label centre as one group.
+        const l = b.querySelector('.bm-tool-lbl')?.getBoundingClientRect()
+        const i = l ? { left: gi.left, width: gi.width, top: gi.top, height: l.bottom - gi.top } : gi
         out.push({
           name: b.getAttribute('aria-label') ?? '',
           icon: [i.left + i.width / 2 - (r.left + r.width / 2), i.top + i.height / 2 - (r.top + r.height / 2)],
