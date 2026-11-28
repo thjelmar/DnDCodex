@@ -3968,7 +3968,7 @@ kbd {
 .tabletop-token-panel::after {
   content: '';
   position: absolute;
-  left: 50%;
+  left: var(--arrow-x, 50%);
   width: 10px;
   height: 10px;
   background: var(--bg-elev);
@@ -6324,3 +6324,29 @@ html[data-bm-fs] .app[data-demo='true'] .player-live-board.expanded.pl-fs-rail.p
 .crop-token { display: flex; flex-direction: column; align-items: center; gap: 2px; flex-shrink: 0; }
 .crop-zoom { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
 .crop-zoom input { flex: 1; min-width: 0; }
+
+/* Moving and turning a placed template (T-137). */
+.tabletop-template-hit { fill: transparent; stroke: none; cursor: grab; touch-action: none; }
+.tabletop-template.picked .tabletop-template-shape { stroke-width: 3; stroke-dasharray: 8 4; }
+.tabletop-template-handle { cursor: grab; touch-action: none; }
+.tabletop-template-handle circle:last-child { fill: #fff; stroke: currentColor; stroke-width: 3; vector-effect: non-scaling-stroke; }
+.tabletop-template-handle-hit { fill: transparent; }
+.tabletop-tpl-bar { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 4px; padding: 4px 6px; background: var(--surface, #1f1f24); border: 1px solid var(--border); border-radius: 999px; box-shadow: 0 2px 8px rgba(0,0,0,.35); touch-action: none; z-index: 5; }
+.tabletop-tpl-bar .btn { min-width: 40px; min-height: 40px; }
+.tabletop-tpl-name { font-size: 12px; font-weight: 600; padding: 0 6px; }
+
+/* Players set their own conditions (T-136). */
+.pl-conds-edit { display: flex; flex-wrap: wrap; gap: 6px; }
+.pl-cond-toggle { min-height: 36px; padding: 4px 10px; border: 1px solid var(--border); border-radius: 999px; background: transparent; color: var(--text-dim); font-size: 12px; cursor: pointer; }
+.pl-cond-toggle.on { font-weight: 600; background: color-mix(in srgb, currentColor 14%, transparent); }
+.tabletop-token-panel .pl-token-conds { margin-top: 6px; display: grid; gap: 6px; max-width: 260px; }
+.tabletop-token-panel .pl-token-conds-btn { min-height: 36px; }
+
+/* The DM's condition list opens inline inside the card, so the card (not a loose popover) grows
+   and the board keeps it in view (T-136 follow-up). */
+.tabletop-token-panel .combat-cond-pop { position: static; width: auto; max-height: none; margin-top: 4px; box-shadow: none; }
+.tabletop-token-panel { overscroll-behavior: contain; }
+
+/* A tall card scrolls with a finger, and Done stays at the top of it (T-136 follow-up). */
+.tabletop-token-panel { touch-action: pan-y; -webkit-overflow-scrolling: touch; }
+.tabletop-token-panel .pl-token-conds-btn { position: sticky; top: 0; z-index: 1; }
