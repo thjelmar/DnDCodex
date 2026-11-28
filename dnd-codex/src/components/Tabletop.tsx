@@ -1307,14 +1307,14 @@ export function Tabletop({
             <span className="tabletop-tpl-name">{sel.label ?? (sel.shape[0].toUpperCase() + sel.shape.slice(1))}</span>
             {templateRotates(sel) && (
               <>
-                <button className="btn ghost small" data-testid="template-rotate-left" onClick={() => onChangeTemplate?.(sel.id, rotateTemplateBy(grid, sel, -15))} title="Rotate 15° left ([)" aria-label="Rotate 15 degrees left">⟲</button>
-                <button className="btn ghost small" data-testid="template-rotate-right" onClick={() => onChangeTemplate?.(sel.id, rotateTemplateBy(grid, sel, 15))} title="Rotate 15° right (])" aria-label="Rotate 15 degrees right">⟳</button>
+                <button className="btn ghost small" data-testid="template-rotate-left" onClick={() => onChangeTemplate?.(sel.id, rotateTemplateBy(grid, sel, -15))} title="Rotate 15° left ([)" aria-label="Rotate 15 degrees left">⟲ Left</button>
+                <button className="btn ghost small" data-testid="template-rotate-right" onClick={() => onChangeTemplate?.(sel.id, rotateTemplateBy(grid, sel, 15))} title="Rotate 15° right (])" aria-label="Rotate 15 degrees right">⟳ Right</button>
               </>
             )}
             {onRemoveTemplate && (
-              <button className="btn ghost small danger" data-testid="template-remove" onClick={() => { onRemoveTemplate(sel.id); setSelTpl(null) }} title="Remove this area (Delete)" aria-label="Remove this area">🗑</button>
+              <button className="btn ghost small danger" data-testid="template-remove" onClick={() => { onRemoveTemplate(sel.id); setSelTpl(null) }} title="Remove this area (Delete)" aria-label="Remove this area">Remove</button>
             )}
-            <button className="btn ghost small" onClick={() => setSelTpl(null)} title="Done (Esc)" aria-label="Done moving this area">✓</button>
+            <button className="btn ghost small" onClick={() => setSelTpl(null)} title="Done (Esc)" aria-label="Done moving this area">✓ Done</button>
           </div>
         )
       })()}
