@@ -1,0 +1,83 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><style>:root{--bg:#14121a;--elev:#1c1926;--elev2:#262233;--border:#352f45;--text:#ece9f1;--dim:#a49fb5;--faint:#726d82;--accent:#a78bfa;--strong:#7c3aed;--good:#4ade80;--danger:#f87171;--serif:"Iowan Old Style","Palatino Linotype",Georgia,serif;--sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:#0c0b10;color:var(--text);font:15px/1.5 var(--sans);padding:28px;display:flex;gap:36px;align-items:flex-start;flex-wrap:wrap}
+h1,h2,h3{font-family:var(--serif);font-weight:600;line-height:1.2;margin:0}
+.cap{font-size:12px;color:var(--faint);margin:0 0 8px;letter-spacing:.06em;text-transform:uppercase}
+.note{max-width:1280px;width:100%;font-size:13px;color:var(--dim);margin:0}
+.desk{width:1100px;height:720px;background:var(--bg);border:1px solid var(--border);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.phone{width:390px;height:780px;background:var(--bg);border:1px solid var(--border);border-radius:28px;overflow:hidden;display:flex;flex-direction:column;position:relative}
+.top{height:48px;flex:none;display:flex;align-items:center;gap:12px;padding:0 16px;border-bottom:1px solid var(--border);background:var(--elev)}
+.top b{font-family:var(--serif);font-size:17px}
+.dot{width:12px;height:12px;border-radius:50%;background:#34d399;flex:none}
+.tabs{display:flex;gap:4px;padding:0 12px;border-bottom:1px solid var(--border);background:var(--elev);overflow:hidden}
+.tabs span{padding:10px 12px;font-size:13px;color:var(--dim);white-space:nowrap}
+.tabs span.on{color:var(--accent);border-bottom:2px solid var(--accent)}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:11px;padding:1px 9px;border-radius:99px;border:1px solid var(--border);color:var(--dim);white-space:nowrap}
+.pill.acc{color:var(--accent);border-color:#4a3a80;background:#211b36}
+.pill.good{color:var(--good);border-color:#2a5a3c;background:#12251a}
+.btn{font:500 13px var(--sans);color:var(--text);background:var(--elev2);border:1px solid var(--border);border-radius:8px;padding:6px 12px;white-space:nowrap}
+.btn.primary{background:var(--strong);border-color:var(--strong);color:#fff}
+.btn.sm{font-size:12px;padding:3px 9px}
+.input{font:14px var(--sans);color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:7px 10px;width:100%}
+.input.ph{color:var(--faint)}
+label.l{display:block;font-size:12px;color:var(--dim);margin:0 0 4px}
+.split{display:flex;flex:1;min-height:0}
+.list{width:300px;flex:none;border-right:1px solid var(--border);padding:12px;display:flex;flex-direction:column;gap:8px;overflow:hidden}
+.detail{flex:1;padding:18px 22px;overflow:hidden;min-width:0}
+.row{display:flex;align-items:center;gap:10px;padding:9px 10px;border:1px solid var(--border);border-radius:8px;background:var(--elev)}
+.row.sel{border-color:var(--accent)}
+.row .t{font-weight:600;font-size:14px}.row .s{font-size:12px;color:var(--dim)}
+.av{width:40px;height:40px;border-radius:50%;flex:none;display:grid;place-items:center;font-family:var(--serif);font-weight:600;color:#fff;border:2px solid var(--border)}
+.av.a{background:linear-gradient(135deg,#7c3aed,#db2777)}.av.b{background:linear-gradient(135deg,#0f766e,#1d4ed8)}.av.c{background:#3a3550;color:var(--dim)}
+.av.lg{width:104px;height:124px;border-radius:12px;font-size:36px}
+.av.xl{width:84px;height:84px;font-size:30px}
+.av.sm{width:30px;height:30px;font-size:13px}
+.star{color:#f59e0b;font-size:13px}
+.form{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.sw{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--elev);margin:12px 0}
+.sw .tok{width:34px;height:34px;border-radius:50%;border:2px solid var(--accent);display:grid;place-items:center;font-family:var(--serif);font-size:13px;background:linear-gradient(135deg,#7c3aed,#db2777);color:#fff}
+.sw .icons span{display:inline-grid;place-items:center;width:26px;height:26px;border:1px solid var(--border);border-radius:6px;margin-right:3px;font-size:13px;background:var(--bg)}
+.chipset{display:flex;gap:6px}
+.tag{font-size:11px;color:var(--accent);background:#211b36;border-radius:6px;padding:1px 7px}
+.abil{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:10px 0}
+.abil div{border:1px solid var(--border);border-radius:8px;text-align:center;padding:6px 0;background:var(--elev)}
+.abil b{display:block;font-size:17px}.abil small{font-size:10px;color:var(--faint);letter-spacing:.08em}
+.sec{border:1px solid var(--border);border-radius:10px;padding:12px;background:var(--elev);margin-top:12px}
+.rte{border:1px solid var(--border);border-radius:8px;min-height:70px;padding:10px;background:var(--bg);color:var(--dim);font-size:13px}
+.bar{height:52px;flex:none;border-top:1px solid var(--border);display:flex;justify-content:space-around;align-items:center;font-size:11px;color:var(--faint);background:var(--elev)}
+.bar .on{color:var(--accent)}
+.gt{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);margin:10px 2px 2px}
+.item{padding:9px 10px;border-radius:8px;display:flex;gap:10px}.item .t{font-size:14px;font-weight:600}.item .p{font-size:12px;color:var(--faint)}
+.pad{padding:12px}
+/* chip variants */
+.chips-cur{display:flex;gap:6px;flex-wrap:wrap}
+.chips-cur span{font-size:12px;padding:4px 10px;border-radius:99px;border:1px solid var(--border);color:var(--dim)}
+.chips-cur span.on{border-color:var(--accent);color:var(--accent);background:#211b36}
+.seg{display:flex;gap:2px;border-bottom:1px solid var(--border);overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent)}
+.seg span{padding:7px 10px;font-size:13px;color:var(--dim);white-space:nowrap;border-bottom:2px solid transparent;margin-bottom:-1px}
+.seg span em{font-style:normal;color:var(--faint);font-size:11px;margin-left:3px}
+.seg span.on{color:var(--text);border-bottom-color:var(--accent)}
+.sel-btn{display:flex;justify-content:space-between;align-items:center;border:1px solid var(--border);border-radius:8px;padding:7px 12px;background:var(--elev);font-size:13px}
+.sel-btn em{font-style:normal;color:var(--faint)}
+.ico-seg{display:flex;border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.ico-seg span{flex:1;text-align:center;padding:6px 0;font-size:15px;border-right:1px solid var(--border);color:var(--dim);position:relative}
+.ico-seg span:last-child{border-right:0}
+.ico-seg span small{display:block;font-size:10px;color:var(--faint);line-height:1}
+.ico-seg span.on{background:#211b36;color:var(--accent)}
+.ico-seg span.on small{color:var(--accent)}
+.card-strip{display:flex;gap:8px;overflow:hidden}
+.ccard{flex:none;width:112px;border:1px solid var(--border);border-radius:10px;padding:10px 6px;text-align:center;background:var(--elev)}
+.ccard.sel{border-color:var(--accent)}.ccard .t{font-size:13px;font-weight:600;margin-top:6px}.ccard .s{font-size:11px;color:var(--dim)}
+.ccard.add{border-style:dashed;color:var(--faint);display:grid;place-items:center;font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:16px}
+.gcard{border:1px solid var(--border);border-radius:12px;background:var(--elev);padding:14px;text-align:center}
+.gcard .t{font-family:var(--serif);font-size:17px;margin-top:8px}
+.gcard.add{border-style:dashed;display:grid;place-items:center;color:var(--faint);min-height:170px}
+.mark{position:absolute;top:6px;right:8px;font-size:10px;background:#f59e0b;color:#2a1700;border-radius:99px;padding:0 6px;font-weight:700}
+</style><title>T-138 option 2: character strip in the notebook</title></head><body>
+<p class="note"><b>Option 2 · Strip in the notebook.</b> Characters stay on the Notes page but leave the list. A portrait strip sits above the search. Selecting a character opens the NPC-style editor in the right pane, in place of a note. One page, but the strip uses vertical space on a phone and the notebook page does two jobs.</p>
+<div><p class="cap">Desktop</p><div class="desk"><div class="top"><span class="dot"></span><b>Frozen City</b></div><div class="tabs"><span class="on">Notes</span><span>Story</span><span>Session</span></div>
+<div class="split"><div class="list"><div class="card-strip"><div class="ccard sel"><div class="av xl a" style="margin:auto;width:52px;height:52px;font-size:20px">T</div><div class="t">Thalia</div><div class="s">Rogue 3 ★</div></div><div class="ccard"><div class="av xl b" style="margin:auto;width:52px;height:52px;font-size:20px">B</div><div class="t">Brannoch</div><div class="s">Cleric 2</div></div></div><div style="display:flex;gap:8px"><div class="input ph">Search, or try @mira</div><span class="btn primary">New</span></div><div class="seg"><span class="on">All<em>14</em></span><span>Journal<em>4</em></span><span>Quests<em>3</em></span><span>People<em>4</em></span></div><div class="gt">Session journal</div><div class="item"><div><div class="t">Session 6: The thaw</div></div></div></div>
+<div class="detail"><div style="font-size:12px;color:var(--faint);margin-bottom:8px">Character · Thalia</div><div style="display:flex;gap:16px"><div class="av lg a">T</div><div style="flex:1"><div class="form" style="grid-template-columns:1fr 1fr"><div><label class="l">Name</label><div class="input">Thalia</div></div><div><label class="l">Class and level</label><div class="input">Rogue 3</div></div></div><div class="sw"><div class="tok">T</div><div style="font-size:13px"><b>Token icon</b> · uses your portrait</div></div></div></div><div class="sec"><b style="font-family:var(--serif)">Character sheet</b><div class="abil"><div><small>STR</small><b>10</b></div><div><small>DEX</small><b>16</b></div><div><small>CON</small><b>13</b></div><div><small>INT</small><b>12</b></div><div><small>WIS</small><b>11</b></div><div><small>CHA</small><b>14</b></div></div></div></div></div></div></div>
+<div><p class="cap">Phone</p><div class="phone"><div class="top"><span class="dot"></span><b>Frozen City</b></div><div class="tabs"><span class="on">Notes</span><span>Story</span><span>Session</span></div><div class="pad" style="display:flex;flex-direction:column;gap:8px"><div class="card-strip"><div class="ccard sel"><div class="av a sm" style="margin:auto">T</div><div class="t">Thalia ★</div></div><div class="ccard"><div class="av b sm" style="margin:auto">B</div><div class="t">Brannoch</div></div><div class="ccard add">＋ Add</div></div><div style="display:flex;gap:8px"><div class="input ph">Search notes</div><span class="btn primary">New</span></div><div class="seg"><span class="on">All<em>14</em></span><span>Journal<em>4</em></span><span>Quests<em>3</em></span><span>People<em>4</em></span><span>Loose<em>2</em></span></div><div class="gt">Session journal</div><div class="item"><div><div class="t">Session 6: The thaw</div></div></div></div></div></div>
+</body></html>
