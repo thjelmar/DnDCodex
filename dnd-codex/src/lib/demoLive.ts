@@ -5,6 +5,7 @@ import type { LiveScene, LiveToken, LivePlayerTemplate } from '../auth/liveScene
 import type { LiveSession, SharedImage } from '../auth/cloud'
 import type { HealthMarker } from './liveCombat'
 import type { PingMsg } from './pings'
+import { cleanConditions } from './playerConditions'
 import { DEMO_IMG_DECREE } from '../data/demoSeedImages'
 
 // A local fake of the live-session layer, for the demo only. The real layer reads
@@ -345,6 +346,14 @@ export const demoPlayer = {
     const c = state.combat
     if (!c) return
     commitCombat({ ...c, rows: c.rows.filter((r) => r.id !== rowId), activeIds: c.activeIds.filter((x) => x !== rowId) })
+  },
+
+  /** The demo player sets conditions on their own character only, like the server rule. */
+  setConditions(rowId: string, conditions: string[]) {
+    const c = state.combat
+    const row = c?.rows.find((r) => r.id === rowId)
+    if (!c || !row || row.controlledBy !== DEMO_PLAYER_ID) throw new Error('You can only change conditions on your own character.')
+    commitCombat({ ...c, rows: c.rows.map((r) => (r.id === rowId ? { ...r, conditions: cleanConditions(conditions) } : r)) })
   },
 
   /** End turn: the real flow asks the DM's client, which advances. The demo stamps the request, then advances. */

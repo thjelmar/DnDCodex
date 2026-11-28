@@ -5,6 +5,9 @@ import { getMyColor, setMyColor } from '../auth/cloud'
 import { useFullscreen } from '../lib/useFullscreen'
 import { PHONE_QUERY, useIsPhone } from '../lib/usePhone'
 import { TOKEN_COLORS, canEditTemplate } from '../lib/tabletop'
+import { rowForToken } from '../lib/playerConditions'
+import { OwnTokenConditions } from './PlayerConditions'
+import type { LiveCombat } from '../auth/liveCombat'
 import { BoardOverlays } from './BoardOverlays'
 import { ringSquares } from '../lib/rangeRing'
 import { Tabletop } from './Tabletop'
@@ -116,6 +119,7 @@ export function PlayerLiveBoardView({
   empty,
   onExpandedChange,
   pagePanel,
+  combat,
 }: {
   linkedCampaignId: string
   /** Shown beside the map in full screen (e.g. the player's session notes). */
@@ -131,6 +135,8 @@ export function PlayerLiveBoardView({
   fsExtras?: { turn?: ReactNode; strip?: ReactNode; demo?: ReactNode; panel?: ReactNode; place?: PanelPlacement }
   /** The session panel's open/closed control for the page's own rail (full screen uses `fsExtras.place`). */
   pagePanel?: { open: boolean; onToggle: () => void }
+  /** The shared combat, so the player can set conditions on their own token (T-136). */
+  combat?: LiveCombat | null
   /** Small inline board (e.g. a sidebar card); full screen still gets the room. */
   compact?: boolean
   /** Tools as a slim vertical rail beside the map (the session page's Run Mode look). */
@@ -555,7 +561,15 @@ export function PlayerLiveBoardView({
           measureTool={measuring}
           renderTokenPanel={(t) => {
             const cc = board.combat?.[t.id]
-            return hasFloatingStatus(cc) ? <TokenStatusCard token={t} combat={cc} /> : null
+            // The player's own token also offers their conditions (T-136), once they are in initiative.
+            const mine = ownIds.has(t.id) && combat ? rowForToken(combat.rows, t.label, user?.id) : null
+            if (!hasFloatingStatus(cc) && !mine) return null
+            return (
+              <>
+                <TokenStatusCard token={t} combat={cc} />
+                {mine && <OwnTokenConditions cloudCampaignId={linkedCampaignId} row={mine} />}
+              </>
+            )
           }}
         />
         {withPanel && panelShown && (panelDocked ? <div className="pl-fs-panel" data-testid="fs-panel">{fsExtras?.panel}</div> : fsExtras?.panel)}
