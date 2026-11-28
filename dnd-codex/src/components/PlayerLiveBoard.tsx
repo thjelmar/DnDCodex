@@ -53,6 +53,7 @@ function BarBtn({
   title,
   testId,
   dot,
+  short,
 }: {
   rail?: boolean
   icon?: BmIconName
@@ -67,12 +68,15 @@ function BarBtn({
   testId?: string
   /** A color swatch in place of an icon (the token color button). */
   dot?: string
+  /** The short word shown under the icon on the rail (the full `label` stays the accessible name). */
+  short?: string
 }) {
   const swatch = dot ? <span aria-hidden className="player-color-dot" style={{ background: dot }} /> : null
   if (rail) {
     return (
       <button type="button" className={`bm-tool${on ? ' on' : ''}`} onClick={onClick} aria-pressed={pressed} aria-expanded={expanded} aria-label={label} title={title ?? label} data-testid={testId}>
         {swatch ?? (icon && <BmIcon name={icon} size={20} />)}
+        {short && <span className="bm-tool-lbl" aria-hidden>{short}</span>}
       </button>
     )
   }
@@ -376,6 +380,7 @@ export function PlayerLiveBoardView({
               label="Your token color"
               title="Pick the color your tokens wear"
               dot={myColor ?? '#a78bfa'}
+              short="Color"
             />
           )}
           {myRingTokens.length > 0 && (
@@ -390,6 +395,7 @@ export function PlayerLiveBoardView({
               label="Range ring"
               title="Range ring (R): show how far you can move on your turn"
               testId="player-range-toggle"
+              short="Range"
             />
           )}
           <BarBtn
@@ -401,6 +407,7 @@ export function PlayerLiveBoardView({
             onClick={() => { setSpellTool(null); setSpellOpen(false); setMeasuring((m) => !m) }}
             title="Ruler: drag on the map to measure distance in feet"
             label={measuring ? 'Done' : 'Measure'}
+            short={measuring ? 'Done' : 'Measure'}
           />
           <div className="player-spell-wrap">
             <BarBtn
@@ -413,6 +420,7 @@ export function PlayerLiveBoardView({
               expanded={spellOpen}
               title="Drop a spell area (burst, cone or line) on the map"
               label={spellTool ? 'Stop' : 'Spell area'}
+              short={spellTool ? 'Stop' : 'Spell'}
             />
             {spellOpen && !spellTool && (
               <div className="player-spell-menu" role="menu">
@@ -425,7 +433,7 @@ export function PlayerLiveBoardView({
             )}
           </div>
           {myTemplateIds.length > 0 && (rail ? (
-            <BarBtn rail icon="trash" label="Clear mine" title="Remove the spell areas you placed" onClick={clearMyTemplates} />
+            <BarBtn rail icon="trash" short="Clear" label="Clear mine" title="Remove the spell areas you placed" onClick={clearMyTemplates} />
           ) : (
             <button className="btn ghost small" onClick={clearMyTemplates} title="Remove the spell areas you placed">
               Clear mine
@@ -442,6 +450,7 @@ export function PlayerLiveBoardView({
               expanded={panelShown}
               label={panelShown ? 'Hide session panel' : 'Session panel'}
               testId="fs-panel-toggle"
+              short="Panel"
             />
           )}
           {!fs.expanded && pagePanel && rail && (
@@ -453,6 +462,7 @@ export function PlayerLiveBoardView({
               expanded={pagePanel.open}
               label={pagePanel.open ? 'Hide session panel' : 'Session panel'}
               testId="page-panel-toggle"
+              short="Panel"
             />
           )}
           {fs.expanded && !withPanel && notes && (
@@ -469,6 +479,7 @@ export function PlayerLiveBoardView({
             onClick={fs.expanded ? fs.exit : fs.enter}
             label={fs.expanded ? 'Exit full screen' : 'Full screen'}
             testId="map-fullscreen"
+            short={fs.expanded ? 'Exit' : 'Full'}
           />
         </div>
       </div>

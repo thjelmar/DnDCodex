@@ -4932,7 +4932,8 @@ body.ov-dragging * { cursor: inherit !important; }
 .bm-btn.primary { background: var(--accent-strong); border-color: var(--accent-strong); color: #fff; }
 .bm-btn.primary:hover { background: var(--accent-strong); filter: brightness(1.12); }
 .bm-btn:disabled { opacity: 0.5; cursor: not-allowed; }
-.bm-btn.bm-sq { width: 34px; padding: 0; }
+.bm-btn.bm-sq { width: auto; min-width: 44px; height: 42px; padding: 0 6px; flex-direction: column; gap: 2px; }
+.bm-sq-lbl { font-size: 10px; line-height: 1; font-weight: 600; }
 .bm-ico { flex: none; }
 .bm-name {
   height: 34px; width: clamp(120px, 18vw, 280px); min-width: 0; padding: 0 8px; background: transparent;
@@ -4980,9 +4981,11 @@ body.ov-dragging * { cursor: inherit !important; }
 }
 .bm-rail hr { width: 22px; margin: 6px 0; border: 0; border-top: 1px solid var(--border); }
 .bm-tool {
-  display: grid; place-items: center; width: 36px; height: 36px; padding: 0; background: transparent;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 44px; height: 44px; padding: 0; background: transparent;
   border: 1px solid transparent; border-radius: var(--radius-sm); color: var(--text-dim); cursor: pointer;
 }
+/* T-143: every rail tool names itself in a short word under its icon (the full name stays the aria-label). */
+.bm-tool-lbl { font-size: 10px; line-height: 1; font-weight: 600; letter-spacing: 0; white-space: nowrap; pointer-events: none; }
 .bm-tool:hover:not(:disabled) { background: var(--bg-elev-2); color: var(--text); }
 .bm-tool.on { background: var(--accent-strong); color: #fff; }
 .bm-tool:disabled { opacity: 0.4; cursor: not-allowed; }
@@ -5080,12 +5083,12 @@ body.ov-dragging * { cursor: inherit !important; }
 @media (max-width: 1280px) { .bm-btn .bm-lbl { display: none; } .bm-btn:not(.bm-sq):not(.primary) { padding: 0 9px; } .bm-seg .bm-lbl { display: none; } }
 @media (max-width: 820px), (pointer: coarse) and (max-height: 500px) {
   .bm-top { gap: 6px; padding: 0 8px; }
-  .bm-btn, .bm-btn.bm-sq { height: 38px; min-width: 38px; }
+  .bm-btn, .bm-btn.bm-sq { height: 40px; min-width: 40px; }
   .bm-seg button { height: 36px; }
   .bm-name { flex: 1 1 60px; width: auto; height: 38px; }
   .bm-spacer { display: none; }
   .bm-rail { width: 52px; }
-  .bm-tool { width: 40px; height: 40px; }
+  .bm-tool { width: 48px; height: 46px; }
   .bm-icon-btn { width: 38px; height: 38px; }
   .bm-item { min-height: 40px; }
   .bm-tabs button { padding: 8px 10px; }
@@ -5318,7 +5321,23 @@ html[data-bm-fs] .app[data-demo='true'] .bm-studio.expanded { top: 0; }
 .bm-studio.expanded.land .bm-top .bm-spacer { display: none; }
 .bm-studio.expanded.land.drawer-open .bm-top { right: calc(min(340px, 45vw) + var(--sar) + 8px); }
 .bm-studio.expanded.land .bm-rail { width: calc(44px + var(--sal)); gap: 2px; padding: 6px 0 calc(6px + var(--sab)) var(--sal); }
-.bm-studio.expanded.land .bm-tool { width: 38px; height: 38px; }
+.bm-studio.expanded.land .bm-tool { width: 40px; height: 40px; gap: 1px; }
+.bm-studio.expanded.land .bm-tool .bm-icon, .bm-studio.expanded.land .bm-tool > svg { width: 16px; height: 16px; }
+.bm-studio.expanded.land .bm-tool-lbl { font-size: 9px; }
+/* A short screen that is not full screen (a phone on its side): the same compact tools, so more of the rail shows. */
+@media (max-height: 500px) {
+  .bm-rail { gap: 0; padding-top: 4px; }
+  .bm-rail .bm-tool { width: 44px; height: 40px; gap: 1px; }
+  .bm-rail .bm-tool > svg { width: 16px; height: 16px; }
+  .bm-rail .bm-tool-lbl { font-size: 9px; }
+  .bm-rail hr { margin: 2px 0; }
+  .bm-rail .bm-tool { flex: none; }
+}
+/* On the page (not full screen) a short screen has no room for one column of 40px tools: use two. */
+@media (max-height: 500px) {
+  .bm-studio:not(.expanded) .bm-rail { width: 96px; display: grid; grid-template-columns: repeat(2, 44px); justify-content: center; align-content: start; column-gap: 2px; }
+  .bm-studio:not(.expanded) .bm-rail hr { grid-column: 1 / -1; width: 80px; justify-self: center; }
+}
 .bm-studio.expanded.land .bm-rail hr { margin: 3px 0; }
 
 /* Player board on a phone in full screen (T-96): the same pill, drawer and insets as the studio. */
@@ -5997,7 +6016,9 @@ html[data-bm-fs] .app[data-demo='true'] .player-live-board.expanded.pl-fs-rail.p
 @media (max-height: 500px) {
   .player-live-board.expanded.pl-fs-rail > .player-live-bar { padding: 4px 0; gap: 3px; }
   .player-live-board.expanded.pl-fs-rail .player-live-bar > .row { gap: 3px !important; }
-  .player-live-board.expanded.pl-fs-rail .player-live-bar .bm-tool { width: 34px; height: 34px; }
+  .player-live-board.expanded.pl-fs-rail .player-live-bar .bm-tool { width: 40px; height: 40px; gap: 1px; }
+  .player-live-board.expanded.pl-fs-rail .player-live-bar .bm-tool > svg { width: 16px; height: 16px; }
+  .player-live-board.expanded.pl-fs-rail .player-live-bar .bm-tool-lbl { font-size: 9px; }
 }
 
 /* ---- Demo controls on a phone (T-117) -----------------------------------------------------------

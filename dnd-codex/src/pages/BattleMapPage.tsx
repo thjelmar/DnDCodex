@@ -1703,7 +1703,7 @@ export function SceneEditor({
       setTokens((ts) => ts.map((t) => (ids.has(t.id) ? { ...t, hidden } : t)))
     }
     const tool = fogTool ? 'fog' : measuring ? 'measure' : templatesOpen ? 'templates' : 'select'
-    const railBtn = (id: string, icon: BmIconName, label: string, on: boolean, onClick: () => void) => (
+    const railBtn = (id: string, icon: BmIconName, label: string, short: string, on: boolean, onClick: () => void) => (
       <button
         key={id}
         type="button"
@@ -1716,6 +1716,7 @@ export function SceneEditor({
         onClick={onClick}
       >
         <BmIcon name={icon} size={20} />
+        <span className="bm-tool-lbl" aria-hidden>{short}</span>
       </button>
     )
     const toggleFog = () => (fogTool ? exitFog() : enterFog())
@@ -2081,6 +2082,7 @@ export function SceneEditor({
           onClick={undo}
         >
           <BmIcon name="undo" />
+          <span className="bm-sq-lbl" aria-hidden>Undo</span>
         </button>
         <button
           type="button"
@@ -2092,6 +2094,7 @@ export function SceneEditor({
           onClick={redo}
         >
           <BmIcon name="redo" />
+          <span className="bm-sq-lbl" aria-hidden>Redo</span>
         </button>
         <button
           type="button"
@@ -2102,6 +2105,7 @@ export function SceneEditor({
           onClick={toggleInspector}
         >
           <BmIcon name="inspector" />
+          <span className="bm-sq-lbl" aria-hidden>Panel</span>
         </button>
       </header>
     ) : null
@@ -2193,6 +2197,7 @@ export function SceneEditor({
             onClick={toggleInspector}
           >
             <BmIcon name="inspector" />
+            <span className="bm-sq-lbl" aria-hidden>Panel</span>
           </button>
           {expanded && !runKit && (
             <button
@@ -2204,6 +2209,7 @@ export function SceneEditor({
               onClick={toggleNotes}
             >
               <BmIcon name="notes" />
+              <span className="bm-sq-lbl" aria-hidden>Notes</span>
             </button>
           )}
           {!isPhone && (
@@ -2218,6 +2224,7 @@ export function SceneEditor({
                 onClick={undo}
               >
                 <BmIcon name="undo" />
+                <span className="bm-sq-lbl" aria-hidden>Undo</span>
               </button>
               <button
                 type="button"
@@ -2229,6 +2236,7 @@ export function SceneEditor({
                 onClick={redo}
               >
                 <BmIcon name="redo" />
+                <span className="bm-sq-lbl" aria-hidden>Redo</span>
               </button>
             </>
           )}
@@ -2251,7 +2259,7 @@ export function SceneEditor({
             <span className="bm-lbl">Run session</span>
           </Link>
           )}
-          <BmMenu label="More actions" panelClassName="bm-menu-right" trigger={<BmIcon name="more" />}>
+          <BmMenu label="More actions" buttonClassName="bm-btn bm-sq" panelClassName="bm-menu-right" trigger={<><BmIcon name="more" /><span className="bm-sq-lbl" aria-hidden>More</span></>}>
             {(close) => (
               <>
                 {isPhone && (
@@ -2364,12 +2372,13 @@ export function SceneEditor({
                   onClick={exitFullscreen}
                 >
                   <BmIcon name={runKit ? 'notes' : 'fullscreen-exit'} size={20} />
+                  <span className="bm-tool-lbl" aria-hidden>{runKit ? 'Notes' : 'Exit'}</span>
                 </button>
                 <hr />
               </>
             )}
-            {railBtn('select', 'select', 'Select (V)', tool === 'select', selectTool)}
-            {railBtn('measure', 'measure', 'Measure (M)', tool === 'measure', toggleMeasure)}
+            {railBtn('select', 'select', 'Select (V)', 'Select', tool === 'select', selectTool)}
+            {railBtn('measure', 'measure', 'Measure (M)', 'Measure', tool === 'measure', toggleMeasure)}
             <button
               type="button"
               className={`bm-tool${rangeOn ? ' on' : ''}`}
@@ -2381,17 +2390,18 @@ export function SceneEditor({
               onClick={toggleRange}
             >
               <BmIcon name="range" size={20} />
+              <span className="bm-tool-lbl" aria-hidden>Range</span>
             </button>
             <hr />
-            {railBtn('fog', 'fog', 'Fog of war', tool === 'fog', toggleFog)}
-            {railBtn('templates', 'templates', 'Area templates', tool === 'templates', toggleTemplates)}
+            {railBtn('fog', 'fog', 'Fog of war', 'Fog', tool === 'fog', toggleFog)}
+            {railBtn('templates', 'templates', 'Area templates', 'Areas', tool === 'templates', toggleTemplates)}
             <hr />
             <BmMenu
               label="Add token"
               className="bm-rail-menu"
               buttonClassName="bm-tool"
               panelClassName="bm-menu-side"
-              trigger={<BmIcon name="add-token" size={20} />}
+              trigger={<><BmIcon name="add-token" size={20} /><span className="bm-tool-lbl" aria-hidden>Token</span></>}
             >
               {(close) => (
                 <>
@@ -2429,7 +2439,7 @@ export function SceneEditor({
               className="bm-rail-menu"
               buttonClassName="bm-tool"
               panelClassName="bm-menu-side"
-              trigger={<BmIcon name="add-object" size={20} />}
+              trigger={<><BmIcon name="add-object" size={20} /><span className="bm-tool-lbl" aria-hidden>Object</span></>}
             >
               {(close) => (
                 <div className="bm-presets">
@@ -2462,6 +2472,7 @@ export function SceneEditor({
                 onClick={enterFullscreen}
               >
                 <BmIcon name="fullscreen" size={20} />
+                <span className="bm-tool-lbl" aria-hidden>Full</span>
               </button>
             )}
             {runDocked && runKit?.play && (
@@ -2479,6 +2490,7 @@ export function SceneEditor({
                   onClick={() => setPlayOpen((o) => !o)}
                 >
                   <BmIcon name="pin" size={20} />
+                  <span className="bm-tool-lbl" aria-hidden>In play</span>
                   {runKit.play.count > 0 && <span className="bm-badge">{runKit.play.count}</span>}
                 </button>
               </>
