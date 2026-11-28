@@ -12,6 +12,7 @@ import { TOKEN_COLORS, tokenRingWidth } from '../lib/tabletop'
  */
 const FRAME_LONG = 260 // display size of the frame's longer side, in CSS px
 const MAX_ZOOM = 4
+const STAGE_PAD = 20 // room around the frame where the cut-off part of the image shows dimmed
 
 export function ImageCropDialog({
   file,
@@ -181,9 +182,9 @@ export function ImageCropDialog({
           </p>
           <div
             ref={frameRef}
-            className={`crop-frame${round ? ' round' : ''}`}
-            data-testid="crop-frame"
-            style={{ width: frameW, height: frameH }}
+            className="crop-stage"
+            data-testid="crop-stage"
+            style={{ width: frameW + STAGE_PAD * 2, height: frameH + STAGE_PAD * 2 }}
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
             onPointerUp={onPointerUp}
@@ -194,7 +195,8 @@ export function ImageCropDialog({
                 src={url}
                 alt=""
                 draggable={false}
-                className="crop-img"
+                data-testid="crop-ghost"
+                className="crop-ghost"
                 style={{
                   width: bitmap.width * scale,
                   height: bitmap.height * scale,
@@ -202,6 +204,25 @@ export function ImageCropDialog({
                 }}
               />
             )}
+            <div
+              className={`crop-frame${round ? ' round' : ''}`}
+              data-testid="crop-frame"
+              style={{ width: frameW, height: frameH }}
+            >
+              {bitmap && url && (
+                <img
+                  src={url}
+                  alt=""
+                  draggable={false}
+                  className="crop-img"
+                  style={{
+                    width: bitmap.width * scale,
+                    height: bitmap.height * scale,
+                    transform: `translate(calc(-50% + ${off.x}px), calc(-50% + ${off.y}px))`,
+                  }}
+                />
+              )}
+            </div>
           </div>
           <div className="crop-controls">
           {tokenPreview && url && tokenImage && (

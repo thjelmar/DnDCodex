@@ -147,6 +147,30 @@ for (const [name, viewport] of [
       expect(box.x + box.width).toBeLessThanOrEqual(vp.width)
     })
 
+    test('the part outside the frame shows dimmed and follows the crop', async ({ page }) => {
+      await openDialog(page)
+      const ghost = page.getByTestId('crop-ghost')
+      await expect(ghost).toBeVisible()
+      expect(Number(await ghost.evaluate((el) => getComputedStyle(el).opacity))).toBeCloseTo(0.2, 2)
+      const frame = (await page.getByTestId('crop-frame').boundingBox())!
+      const g = (await ghost.boundingBox())!
+      // The 2:1 image overhangs the portrait frame on both sides.
+      expect(g.x).toBeLessThan(frame.x - 5)
+      expect(g.x + g.width).toBeGreaterThan(frame.x + frame.width + 5)
+      // Dragging on the dimmed area moves both layers together.
+      const sx = (await page.getByTestId('crop-stage').boundingBox())!
+      await page.mouse.move(sx.x + 4, sx.y + sx.height / 2)
+      await page.mouse.down()
+      await page.mouse.move(sx.x + 44, sx.y + sx.height / 2, { steps: 4 })
+      await page.mouse.up()
+      const g2 = (await ghost.boundingBox())!
+      expect(g2.x).toBeGreaterThan(g.x + 5)
+      // The saved image is still only the visible part.
+      await page.getByRole('dialog').getByRole('button', { name: 'Save', exact: true }).click()
+      const e = await edgeColors(page)
+      expect(Math.abs(e.w / e.h - 132 / 156)).toBeLessThan(0.02)
+    })
+
     test('Cancel stores nothing', async ({ page }) => {
       await openDialog(page)
       await page.getByRole('button', { name: 'Cancel' }).click()
