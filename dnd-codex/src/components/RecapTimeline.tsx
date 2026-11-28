@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Icon } from './Icon'
 import { formatDate } from '../lib/format'
 import type { SharedEntityRow } from '../auth/cloud'
 import type { PlayerNote } from '../db/types'
@@ -88,7 +89,7 @@ export function RecapTimeline({ sharedRows, journal }: { sharedRows: SharedEntit
     <div className="recap-panel">
       <div className="recap-header">
         <h2 className="mb-0" style={{ fontSize: 18 }}>
-          <span aria-hidden style={{ marginRight: 6 }}>📜</span>
+          <span aria-hidden style={{ marginRight: 6, verticalAlign: '-2px' }}><Icon name="scroll" size={18} /></span>
           Story So Far
           <span className="faint" style={{ fontSize: 13, marginLeft: 6 }}>{entries.length}</span>
         </h2>
