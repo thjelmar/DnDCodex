@@ -6088,7 +6088,6 @@ html[data-bm-fs] .app[data-demo='true'] .player-live-board.expanded.pl-fs-rail.p
   .pl-turns > .bm-turns-next { padding: 0 10px; }
   .pl-turns > .bm-turns-chips { min-width: 56px; gap: 4px; }
 }
-=======
 /* ---- T-124: player note taking (labeled toolbar, typed note cards, quick capture) ---- */
 .rte-toolbar-player { justify-content: flex-start; flex-wrap: wrap; row-gap: 2px; }
 .rte-toolbar-player .rte-btn { display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 9px; }
@@ -6296,4 +6295,3 @@ html[data-bm-fs] .app[data-demo='true'] .player-live-board.expanded.pl-fs-rail.p
 .crop-token { display: flex; flex-direction: column; align-items: center; gap: 2px; flex-shrink: 0; }
 .crop-zoom { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
 .crop-zoom input { flex: 1; min-width: 0; }
->>>>>>> origin/dev
