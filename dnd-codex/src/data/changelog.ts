@@ -16,6 +16,28 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-11-28',
+    title: 'A player notebook, a character library, and NPC tokens',
+    changes: [
+      { kind: 'new', text: 'Your notes are now a notebook, with sections and search. Type a line to capture it fast, and start it with @ for an NPC, # for a place, ! for loot, + for a quest lead, or ? for a question to ask the DM.' },
+      { kind: 'new', text: 'The new Characters tab shows your characters, with portraits. Your account keeps a character library, and you can assign a character to any of your campaigns.' },
+      { kind: 'new', text: 'The Prep card shows the upcoming session and the previous session separately.' },
+      { kind: 'new', text: 'An NPC\'s image can now be its battle map token. A crop and move dialog shows a token preview and dims the part of the image that falls outside the token.' },
+      { kind: 'new', text: 'Locations can have a cover banner image.' },
+      { kind: 'new', text: 'Area-of-effect templates on the battle map can be moved, rotated, and removed one at a time.' },
+      { kind: 'new', text: 'Players can set their own conditions on their tokens.' },
+      { kind: 'new', text: 'Battle map controls show short text labels next to their icons.' },
+      { kind: 'improved', text: 'Daily Duel results copy on more devices, and the result shows one line per round.' },
+      { kind: 'improved', text: 'The notebook uses tabs with short labels.' },
+      { kind: 'improved', text: 'Icons replace emojis across the DM and player screens.' },
+      { kind: 'improved', text: 'The Join initiative button lights up when combat starts without you.' },
+      { kind: 'improved', text: 'If you join combat late and your roll is the highest, you take the next turn.' },
+      { kind: 'improved', text: 'The notes capture bar resets after each note you save.' },
+      { kind: 'fixed', text: 'On an iPhone in landscape, the player session no longer shows leftover gaps or full-screen glitches.' },
+      { kind: 'fixed', text: 'Blank "New" sheets are no longer saved or synced.' },
+    ],
+  },
+  {
     date: '2026-11-27',
     title: 'A new player session, a live demo, and battle map polish',
     changes: [
