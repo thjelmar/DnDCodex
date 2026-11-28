@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { CONDITIONS, conditionMeta } from '../lib/combat'
 import { setMyConditions, type LiveCombatRow } from '../auth/liveCombat'
 import { toggleCondition } from '../lib/playerConditions'
@@ -14,6 +14,9 @@ export function PlayerConditions({ cloudCampaignId, row }: { cloudCampaignId: st
   const [pending, setPending] = useState<string[] | null>(null)
   // Show the pick at once; the live row catches up when the write comes back over Realtime.
   const value = pending ?? row.conditions
+  // The live row changing (our own write coming back, or the DM overriding) replaces the pick.
+  const liveKey = row.conditions.join('|')
+  useEffect(() => setPending(null), [liveKey])
   async function toggle(cond: string) {
     const next = toggleCondition(value, cond)
     setPending(next)
@@ -22,7 +25,6 @@ export function PlayerConditions({ cloudCampaignId, row }: { cloudCampaignId: st
       await setMyConditions(cloudCampaignId, row.id, next)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not change your conditions.')
-    } finally {
       setPending(null)
     }
   }

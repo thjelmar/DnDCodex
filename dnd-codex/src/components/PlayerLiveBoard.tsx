@@ -310,6 +310,21 @@ export function PlayerLiveBoardView({
     }
   }
 
+  // Remove one of the player's own areas (the server deletes only a row they created).
+  async function removeOneTemplate(id: string) {
+    const cur = pt.templates.find((t) => t.id === id)
+    if (!cur || !canEditTemplate(cur, { isDm: false, userId: user?.id })) return
+    const prev = pt.templates
+    pt.setTemplates((ts) => ts.filter((t) => t.id !== id)) // optimistic
+    setError(null)
+    try {
+      await removeMyTemplate(id)
+    } catch (e) {
+      pt.setTemplates(prev)
+      setError(e instanceof Error ? e.message : 'Could not remove that spell area.')
+    }
+  }
+
   async function clearMyTemplates() {
     const ids = myTemplateIds
     pt.setTemplates((ts) => ts.filter((t) => t.createdBy !== user?.id)) // optimistic
@@ -558,6 +573,7 @@ export function PlayerLiveBoardView({
           onPlaceTemplate={placeTemplate}
           canEditTemplate={(t) => canEditTemplate(t as { createdBy?: string | null }, { isDm: false, userId: user?.id })}
           onChangeTemplate={changeTemplate}
+          onRemoveTemplate={removeOneTemplate}
           measureTool={measuring}
           renderTokenPanel={(t) => {
             const cc = board.combat?.[t.id]

@@ -244,3 +244,77 @@ test.describe('touch on a phone: dragging a template never pans the map', () => 
     })
   }
 })
+
+// Removing one placed template (T-137 follow-up): the selection bar's Remove button and the Delete key.
+test.describe('remove one template', () => {
+  async function placeDmCone(page: Page) {
+    await openStudio(page)
+    await page.getByTestId('tool-templates').click()
+    await page.getByRole('group', { name: 'Template presets' }).getByRole('button', { name: 'Cone 30 ft' }).click()
+    const b = (await view(page).boundingBox())!
+    await drag(page, { x: b.x + b.width * 0.3, y: b.y + b.height * 0.4 }, { x: b.x + b.width * 0.3 + 90, y: b.y + b.height * 0.4 })
+    await page.getByTestId('tool-select').click()
+  }
+
+  test('DM: the Remove button removes the selected template, Undo puts it back, Clear all still works', async ({ page }) => {
+    await placeDmCone(page)
+    await expect(page.locator('.tabletop-template')).toHaveCount(1)
+    await page.getByTestId('template-hit').first().click()
+    await page.getByTestId('template-remove').click()
+    await expect(page.locator('.tabletop-template')).toHaveCount(0)
+    await expect(page.getByTestId('template-bar')).toHaveCount(0)
+    await page.getByTestId('bm-undo').click()
+    await expect(page.locator('.tabletop-template')).toHaveCount(1)
+    await page.getByTestId('tool-templates').click()
+    await page.getByRole('button', { name: 'Clear all' }).click()
+    await expect(page.locator('.tabletop-template')).toHaveCount(0)
+  })
+
+  test('DM: Delete removes the selected template and Redo removes it again', async ({ page }) => {
+    await placeDmCone(page)
+    await page.getByTestId('template-hit').first().click()
+    await page.keyboard.press('Delete')
+    await expect(page.locator('.tabletop-template')).toHaveCount(0)
+    await page.getByTestId('bm-undo').click()
+    await expect(page.locator('.tabletop-template')).toHaveCount(1)
+    await page.keyboard.press(process.platform === 'darwin' ? 'Meta+Shift+z' : 'Control+Shift+z')
+    await expect(page.locator('.tabletop-template')).toHaveCount(0)
+  })
+
+  async function playerPlace(page: Page) {
+    await page.addInitScript(() => sessionStorage.setItem('codex-demo', '1'))
+    await page.goto('/#/player/demo-player-campaign-0001/session')
+    await expect(view(page)).toBeVisible()
+    await page.getByRole('button', { name: /^Spell area/ }).first().click()
+    await page.getByRole('menuitem', { name: /Cone 30 ft/ }).click()
+    const b = (await view(page).boundingBox())!
+    await drag(page, { x: b.x + b.width * 0.5, y: b.y + b.height * 0.5 }, { x: b.x + b.width * 0.5 + 80, y: b.y + b.height * 0.5 })
+    await page.getByRole('button', { name: /^Stop/ }).first().click()
+  }
+
+  test('player desktop: Remove and Delete remove only their template', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await playerPlace(page)
+    await expect(page.locator('.tabletop-template')).toHaveCount(1)
+    await page.getByTestId('template-hit').first().click()
+    await page.getByTestId('template-remove').click()
+    await expect(page.locator('.tabletop-template')).toHaveCount(0)
+    await playerPlace(page)
+    await page.getByTestId('template-hit').first().click()
+    await page.keyboard.press('Backspace')
+    await expect(page.locator('.tabletop-template')).toHaveCount(0)
+  })
+
+  test.describe('phone', () => {
+    test.use({ isMobile: true, hasTouch: true })
+    for (const size of [{ n: 'portrait', w: 390, h: 844 }, { n: 'landscape', w: 844, h: 390 }]) {
+      test(`player ${size.n}: tap Remove`, async ({ page }) => {
+        await page.setViewportSize({ width: size.w, height: size.h })
+        await playerPlace(page)
+        await page.getByTestId('template-hit').first().tap()
+        await page.getByTestId('template-remove').tap()
+        await expect(page.locator('.tabletop-template')).toHaveCount(0)
+      })
+    }
+  })
+})

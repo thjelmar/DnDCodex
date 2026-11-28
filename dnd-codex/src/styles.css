@@ -3956,7 +3956,7 @@ kbd {
 .tabletop-token-panel::after {
   content: '';
   position: absolute;
-  left: 50%;
+  left: var(--arrow-x, 50%);
   width: 10px;
   height: 10px;
   background: var(--bg-elev);
@@ -6282,3 +6282,8 @@ html[data-bm-fs] .app[data-demo='true'] .player-live-board.expanded.pl-fs-rail.p
 .pl-cond-toggle.on { font-weight: 600; background: color-mix(in srgb, currentColor 14%, transparent); }
 .tabletop-token-panel .pl-token-conds { margin-top: 6px; display: grid; gap: 6px; max-width: 260px; }
 .tabletop-token-panel .pl-token-conds-btn { min-height: 36px; }
+
+/* The DM's condition list opens inline inside the card, so the card (not a loose popover) grows
+   and the board keeps it in view (T-136 follow-up). */
+.tabletop-token-panel .combat-cond-pop { position: static; width: auto; max-height: none; margin-top: 4px; box-shadow: none; }
+.tabletop-token-panel { overscroll-behavior: contain; }

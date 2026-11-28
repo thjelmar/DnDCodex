@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react'
 import { tokenGlyphId, useTokenIconPaths } from '../lib/tokenIcons'
 import type { SceneFog, SceneGrid, SceneTemplate, SceneToken, TemplateShape, TokenCombat } from '../db/types'
 import {
@@ -106,6 +106,8 @@ interface Props {
   canEditTemplate?: (t: SceneTemplate) => boolean
   /** Commit a moved or rotated template: its new origin (cells) and aim. */
   onChangeTemplate?: (id: string, patch: { col: number; row: number; dir?: number }) => void
+  /** Remove one placed template (only offered for those canEditTemplate allows). */
+  onRemoveTemplate?: (id: string) => void
   onPlaceTemplate?: (t: { shape: TemplateShape; col: number; row: number; sizeFt: number; dir?: number; color: string; widthFt?: number; label?: string }) => void
   /** When true, dragging the board measures a distance in feet (ephemeral). */
   measureTool?: boolean
@@ -182,6 +184,7 @@ export function Tabletop({
   onPlaceTemplate,
   canEditTemplate,
   onChangeTemplate,
+  onRemoveTemplate,
   measureTool = false,
   renderTokenPanel,
   showGroups = false,
@@ -723,6 +726,12 @@ export function Tabletop({
         onChangeTemplate?.(tp.id, rotateTemplateBy(grid, tp, back ? -15 : 15))
         return
       }
+      if ((e.key === 'Delete' || e.key === 'Backspace') && onRemoveTemplate) {
+        e.preventDefault()
+        onRemoveTemplate(tp.id)
+        setSelTpl(null)
+        return
+      }
       if (e.key === 'Escape') {
         setSelTpl(null)
         return
@@ -785,6 +794,7 @@ export function Tabletop({
       : null
   const panelContent = panelToken ? renderTokenPanel!(panelToken) : null
   let panelPos: { left: number; top: number; below: boolean } | null = null
+  let panelAnchor: { left: number; topY: number; bottomY: number } | null = null
   if (panelToken && panelContent) {
     const c = tokenCenter(grid, panelToken)
     const r = (panelToken.size * grid.cellPx) / 2 - Math.max(1.5, grid.cellPx * 0.05)
@@ -796,7 +806,60 @@ export function Tabletop({
     // Keep the (center-anchored) card from spilling past the board's edges.
     const left = viewW > 300 ? Math.max(140, Math.min(viewW - 140, rawLeft)) : rawLeft
     panelPos = { left, top: below ? bottomY : topY, below }
+    panelAnchor = { left, topY, bottomY }
   }
+
+  // Keep the card fully in view (T-136 follow-up): shift it sideways to stay inside the visible
+  // board, flip it above or below the token to whichever side has room, and cap its height (it
+  // scrolls) when neither side fits it. Re-measured whenever the card's own size changes, such
+  // as when the condition chips open.
+  const panelRef = useRef<HTMLDivElement>(null)
+  const [cardFit, setCardFit] = useState<{ dx: number; dy: number; below: boolean | null; maxH: number | null; maxW: number | null }>({ dx: 0, dy: 0, below: null, maxH: null, maxW: null })
+  const anchorKey = panelAnchor ? `${panelAnchor.left}|${panelAnchor.topY}|${panelAnchor.bottomY}` : ''
+  useLayoutEffect(() => {
+    const el = panelRef.current
+    const parent = el?.offsetParent as HTMLElement | null
+    if (!el || !parent || !panelAnchor) {
+      setCardFit((f) => (f.dx === 0 && f.dy === 0 && f.below === null && f.maxH === null && f.maxW === null ? f : { dx: 0, dy: 0, below: null, maxH: null, maxW: null }))
+      return
+    }
+    const anchor = panelAnchor
+    const measure = () => {
+      const pr = parent.getBoundingClientRect()
+      const M = 8
+      const GAP = 14
+      // The visible part of the board: its box cut down to the window.
+      const visL = Math.max(0, -pr.left) + M
+      const visR = Math.min(parent.clientWidth, window.innerWidth - pr.left) - M
+      const visT = Math.max(0, -pr.top) + M
+      const visB = Math.min(parent.clientHeight, window.innerHeight - pr.top) - M
+      const maxW = Math.max(120, visR - visL)
+      const w = Math.min(el.offsetWidth, maxW)
+      const h = el.scrollHeight + 2
+      const half = w / 2
+      const left = Math.max(visL + half, Math.min(visR - half, anchor.left))
+      const above = anchor.topY - GAP - visT
+      const below = visB - (anchor.bottomY + GAP)
+      const useBelow = h <= above ? false : h <= below ? true : below > above
+      const room = Math.min(visB - visT, Math.max(96, useBelow ? below : above))
+      const hh = h > room ? room : h
+      // Where the card's top edge would sit, then pulled back into the visible board, so a token
+      // that is itself off screen still gets a card you can see.
+      const wanted = useBelow ? anchor.bottomY + GAP : anchor.topY - GAP - hh
+      const top = Math.max(visT, Math.min(visB - hh, wanted))
+      const next = { dx: left - anchor.left, dy: top - wanted, below: useBelow, maxH: h > room ? room : null, maxW }
+      setCardFit((f) => (f.dx === next.dx && f.dy === next.dy && f.below === next.below && f.maxH === next.maxH && f.maxW === next.maxW ? f : next))
+    }
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    window.addEventListener('resize', measure)
+    return () => {
+      ro.disconnect()
+      window.removeEventListener('resize', measure)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [anchorKey, !!panelContent])
 
   return (
     <div className="tabletop">
@@ -1221,8 +1284,17 @@ export function Tabletop({
         // own clicks and wheel never reach the board's pan/zoom/deselect handlers,
         // and it isn't clipped by the board's overflow:hidden.
         <div
-          className={`tabletop-token-panel${panelPos.below ? ' below' : ''}`}
-          style={{ left: panelPos.left, top: panelPos.top }}
+          ref={panelRef}
+          className={`tabletop-token-panel${(cardFit.below ?? panelPos.below) ? ' below' : ''}`}
+          data-testid="token-panel"
+          style={{
+            left: panelPos.left + cardFit.dx,
+            top: ((cardFit.below ?? panelPos.below) ? panelAnchor!.bottomY : panelAnchor!.topY) + cardFit.dy,
+            maxHeight: cardFit.maxH ?? undefined,
+            maxWidth: cardFit.maxW ?? undefined,
+            overflowY: cardFit.maxH ? 'auto' : undefined,
+            ['--arrow-x' as string]: `${50 - (cardFit.dx / Math.max(1, cardFit.maxW ?? 280)) * 100}%`,
+          }}
         >
           {panelContent}
         </div>
@@ -1238,6 +1310,9 @@ export function Tabletop({
                 <button className="btn ghost small" data-testid="template-rotate-left" onClick={() => onChangeTemplate?.(sel.id, rotateTemplateBy(grid, sel, -15))} title="Rotate 15° left ([)" aria-label="Rotate 15 degrees left">⟲</button>
                 <button className="btn ghost small" data-testid="template-rotate-right" onClick={() => onChangeTemplate?.(sel.id, rotateTemplateBy(grid, sel, 15))} title="Rotate 15° right (])" aria-label="Rotate 15 degrees right">⟳</button>
               </>
+            )}
+            {onRemoveTemplate && (
+              <button className="btn ghost small danger" data-testid="template-remove" onClick={() => { onRemoveTemplate(sel.id); setSelTpl(null) }} title="Remove this area (Delete)" aria-label="Remove this area">🗑</button>
             )}
             <button className="btn ghost small" onClick={() => setSelTpl(null)} title="Done (Esc)" aria-label="Done moving this area">✓</button>
           </div>
