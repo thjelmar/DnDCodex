@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { Icon } from './Icon'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useNavigate } from 'react-router-dom'
 import { db } from '../db/db'
@@ -65,7 +66,7 @@ export function BattleLibrary({
   if (lib.status === 'unavailable') {
     return (
       <div className="empty" data-testid="library-unavailable">
-        <div className="big">🗺️</div>
+        <div className="big"><Icon name="map" size={40} strokeWidth={1.4} /></div>
         <p>The map library isn't available in this build.</p>
         <p className="faint" style={{ fontSize: 13 }}>
           It needs the online backend, and it is hidden in the demo. Use the live site to browse maps.
@@ -150,7 +151,7 @@ export function BattleLibrary({
       {lib.status === 'loading' && !templates.length && <p className="faint">Loading maps…</p>}
       {lib.status === 'ready' && templates.length === 0 && (
         <div className="empty">
-          <div className="big">🗺️</div>
+          <div className="big"><Icon name="map" size={40} strokeWidth={1.4} /></div>
           <p>No maps are published yet. Check back soon.</p>
         </div>
       )}

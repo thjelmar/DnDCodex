@@ -197,7 +197,7 @@ export function BattleMapPage() {
           />
         ) : (
           <div className="empty">
-            <div className="big">🗺️</div>
+            <div className="big"><Icon name="map" size={40} strokeWidth={1.4} /></div>
             <p>Create a battle map, upload a map image, line up the grid, and drop tokens on it.</p>
           </div>
         )}
@@ -1395,7 +1395,7 @@ export function SceneEditor({
 
   const measureBar = (
         <div className="battlemap-fogbar">
-          <span className="battlemap-fogbar-label">📏 Ruler</span>
+          <span className="battlemap-fogbar-label"><Icon name="ruler" size={14} style={{ verticalAlign: '-2px' }} /> Ruler</span>
           <span className="faint">Drag across the map to measure. Distances use 5-ft squares (diagonals count as 5 ft).</span>
         </div>
   )
@@ -2677,7 +2677,7 @@ export function SceneEditor({
             onClick={toggleMeasure}
             title="Ruler: drag on the map to measure distance in feet"
           >
-            📏 {tight ? null : measuring ? 'Done' : 'Measure'}
+            <Icon name="ruler" size={14} color={measuring ? 'inherit' : undefined} /> {tight ? null : measuring ? 'Done' : 'Measure'}
           </button>
           <button
             className={`btn small${templatesOpen ? ' primary' : ''}`}
@@ -2692,7 +2692,7 @@ export function SceneEditor({
               onClick={() => setNotesOpen((o) => !o)}
               title={notesOpen ? 'Hide session notes' : 'Show session notes beside the map'}
             >
-              📝 {notesOpen ? 'Hide notes' : 'Notes'}
+              <Icon name="file-text" size={14} color={notesOpen ? 'inherit' : undefined} /> {notesOpen ? 'Hide notes' : 'Notes'}
             </button>
           )}
           <button

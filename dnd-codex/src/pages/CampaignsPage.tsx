@@ -61,7 +61,7 @@ export function CampaignsPage() {
 
       {active.length === 0 ? (
         <div className="empty">
-          <div className="big">📜</div>
+          <div className="big"><Icon name="scroll" size={40} strokeWidth={1.4} /></div>
           <p>No campaigns yet.</p>
           <button className="btn primary" onClick={() => setCreating(true)}>
             Create your first campaign
