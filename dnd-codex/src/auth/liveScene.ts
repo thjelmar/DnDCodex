@@ -295,6 +295,36 @@ export async function placeMyTemplate(campaignId: string, t: SceneTemplate): Pro
   check(error)
 }
 
+/** The DM moves or turns any player's spell area. The campaign owner's policy on
+ *  `shared_scene_templates` allows the update; nobody else can write this way. */
+export async function dmMovePlayerTemplate(id: string, patch: { col: number; row: number; dir?: number }): Promise<void> {
+  if (isDemo()) return demoPlayer.moveTemplate(id, patch)
+  if (!supabase) throw new Error('Not signed in.')
+  const { error } = await supabase
+    .from('shared_scene_templates')
+    .update({ cell_col: patch.col, cell_row: patch.row, dir: patch.dir ?? null })
+    .eq('id', id)
+  check(error)
+}
+
+/** The DM removes any player's spell area (owner policy), or puts one back when they undo. */
+export async function dmRemovePlayerTemplate(id: string): Promise<void> {
+  if (isDemo()) return demoPlayer.removeTemplate(id)
+  if (!supabase) throw new Error('Not signed in.')
+  const { error } = await supabase.from('shared_scene_templates').delete().eq('id', id)
+  check(error)
+}
+
+export async function dmRestorePlayerTemplate(campaignId: string, t: LivePlayerTemplate): Promise<void> {
+  if (isDemo()) return demoPlayer.placeTemplate(t)
+  if (!supabase) throw new Error('Not signed in.')
+  const { error } = await supabase.from('shared_scene_templates').upsert({
+    id: t.id, campaign_id: campaignId, shape: t.shape, cell_col: t.col, cell_row: t.row, size_ft: t.sizeFt,
+    dir: t.dir ?? null, color: t.color, label: t.label ?? null, created_by: t.createdBy,
+  })
+  check(error)
+}
+
 /** Remove a spell area the caller placed (the DM can remove any). */
 export async function removeMyTemplate(id: string): Promise<void> {
   if (isDemo()) return demoPlayer.removeTemplate(id)

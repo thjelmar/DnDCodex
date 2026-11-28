@@ -43,7 +43,7 @@ import {
 import { formatBytes, processImageFile } from '../lib/image'
 import { detectGrid } from '../lib/gridDetect'
 import { useDmLiveScene } from './useDmLiveScene'
-import { usePlayerTemplates } from '../auth/liveScene'
+import { dmMovePlayerTemplate, dmRemovePlayerTemplate, dmRestorePlayerTemplate, usePlayerTemplates } from '../auth/liveScene'
 import { usePings } from '../lib/usePings'
 import { useAuth } from '../auth/AuthProvider'
 import { useRegisterSceneEditor } from './LiveSceneKeeper'
@@ -742,6 +742,61 @@ export function SceneEditor({
     pushHistory({
       undo: () => patchToken(id, before),
       redo: () => patchToken(id, patch),
+    })
+  }
+  // Move or turn a placed area (T-137). The DM changes any: their own through the scene,
+  // a player's through the owner write. Undo and redo put the old and new position back.
+  function changeTemplate(id: string, patch: { col: number; row: number; dir?: number }) {
+    const own = templates.find((t) => t.id === id)
+    const theirs = own ? undefined : playerTemplates.templates.find((t) => t.id === id)
+    const cur = own ?? theirs
+    if (!cur) return
+    const before = { col: cur.col, row: cur.row, dir: cur.dir }
+    const apply = (to: { col: number; row: number; dir?: number }) => {
+      if (own) {
+        touch()
+        setTemplates((ts) => ts.map((t) => (t.id === id ? { ...t, ...to } : t)))
+      } else {
+        playerTemplates.setTemplates((ts) => ts.map((t) => (t.id === id ? { ...t, ...to } : t)))
+        dmMovePlayerTemplate(id, to).catch(() => playerTemplates.refresh())
+      }
+    }
+    apply(patch)
+    pushHistory({ undo: () => apply(before), redo: () => apply(patch) })
+  }
+  // Remove one area from the board (T-137 follow-up). The DM's own go through the scene; a player's
+  // through the owner delete. Undo puts it back in the same place, owner included.
+  function removeTemplateOnBoard(id: string) {
+    const index = templates.findIndex((t) => t.id === id)
+    if (index >= 0) {
+      const tpl = templates[index]
+      touch()
+      setTemplates((ts) => ts.filter((t) => t.id !== id))
+      pushHistory({
+        undo: () => {
+          touch()
+          setTemplates((ts) => (ts.some((t) => t.id === id) ? ts : [...ts.slice(0, index), tpl, ...ts.slice(index)]))
+        },
+        redo: () => {
+          touch()
+          setTemplates((ts) => ts.filter((t) => t.id !== id))
+        },
+      })
+      return
+    }
+    const theirs = playerTemplates.templates.find((t) => t.id === id)
+    if (!theirs) return
+    const drop = () => {
+      playerTemplates.setTemplates((ts) => ts.filter((t) => t.id !== id))
+      dmRemovePlayerTemplate(id).catch(() => playerTemplates.refresh())
+    }
+    drop()
+    pushHistory({
+      undo: () => {
+        playerTemplates.setTemplates((ts) => (ts.some((t) => t.id === id) ? ts : [...ts, theirs]))
+        dmRestorePlayerTemplate(scene.campaignId, theirs).catch(() => playerTemplates.refresh())
+      },
+      redo: drop,
     })
   }
   function addTokenEntry(token: SceneToken) {
@@ -1531,6 +1586,9 @@ export function SceneEditor({
           templates={[...templates, ...playerTemplates.templates]}
           templateTool={preview ? null : templateTool}
           onPlaceTemplate={placeTemplate}
+          canEditTemplate={preview ? undefined : () => true}
+          onChangeTemplate={changeTemplate}
+          onRemoveTemplate={preview ? undefined : removeTemplateOnBoard}
           measureTool={!preview && measuring}
           showGroups={studio && !preview}
           renderTokenPanel={(t) =>

@@ -172,6 +172,14 @@ export async function endMyTurn(campaignId: string, rowId: string): Promise<void
   check(error)
 }
 
+/** Set the conditions on a character the caller controls (migration 0049). The DM's client adopts them. */
+export async function setMyConditions(campaignId: string, rowId: string, conditions: string[]): Promise<void> {
+  if (isDemoCloud(campaignId)) return demoPlayer.setConditions(rowId, conditions)
+  if (!supabase) throw new Error('Not signed in.')
+  const { error } = await supabase.rpc('set_my_conditions', { cid: campaignId, rid: rowId, conds: conditions })
+  check(error)
+}
+
 export async function leaveCombat(campaignId: string, rowId: string): Promise<void> {
   if (isDemoCloud(campaignId)) return demoPlayer.leave(rowId)
   if (!supabase) throw new Error('Not signed in.')
