@@ -69,8 +69,10 @@ test.describe('desktop', () => {
     await page.getByTestId('nb-search').fill('')
     await page.getByRole('button', { name: /^Quests/ }).click()
     await expect(items(page)).toHaveCount(1)
+    await expect(page.getByRole('button', { name: /^Quests/ })).toHaveAttribute('aria-pressed', 'true')
     await page.getByRole('button', { name: /^Quests/ }).click()
     await expect(items(page)).toHaveCount(3)
+    await expect(page.getByRole('button', { name: /^All/ })).toHaveAttribute('aria-pressed', 'true')
   })
 
   test('open an entry: typed cards, labeled toolbar, links and backlinks', async ({ page }) => {
@@ -143,6 +145,64 @@ test.describe('phone', () => {
     await page.getByRole('button', { name: 'Back to notes' }).click()
     await expect(items(page)).toHaveCount(3)
     await expect(page.getByTestId('nb-entry')).toBeHidden()
+  })
+})
+
+test.describe('filter tabs stay on one line', () => {
+  const sizes = [
+    [1280, 800],
+    [1024, 768],
+    [768, 1024],
+    [390, 780],
+    [844, 390],
+  ]
+  for (const [w, h] of sizes) {
+    for (const withNote of w >= 900 ? [false, true] : [false]) {
+      test(`${w}x${h}${withNote ? ' with a note open' : ''}`, async ({ page }) => {
+        await page.setViewportSize({ width: w, height: h })
+        await seed(page)
+        if (withNote && w > 640) await items(page).first().click()
+        const tabs = page.locator('.nb-chip')
+        expect(await tabs.count()).toBeGreaterThan(1)
+        const rects = await tabs.evaluateAll((els) => els.map((e) => e.getBoundingClientRect()))
+        expect(new Set(rects.map((r) => Math.round(r.top))).size, 'all tabs share one row').toBe(1)
+        const row = await page.locator('.nb-chips').evaluate((e) => e.getBoundingClientRect().height)
+        expect(row, 'the row is one tab tall').toBeLessThanOrEqual(rects[0].height + 2)
+        expect(rects[0].height, 'touch target height').toBeGreaterThanOrEqual(40)
+        const rowBox = await page.locator('.nb-chips').evaluate((e) => ({ r: e.getBoundingClientRect().right, sw: e.scrollWidth, cw: e.clientWidth }))
+        expect(rowBox.sw, 'no scrolling: every tab fits').toBeLessThanOrEqual(rowBox.cw)
+        expect(rects[rects.length - 1].right, 'the last tab is fully visible').toBeLessThanOrEqual(rowBox.r)
+        const labels = (await tabs.allInnerTexts()).map((t) => t.replace(/\s*\d+$/, '').trim())
+        expect(labels).toEqual(['All', 'Journal', 'Quests', 'People', 'Loose'])
+        const box = await page.getByTestId('notebook').boundingBox()
+        expect(box && box.x + box.width <= w, 'no horizontal page overflow').toBe(true)
+      })
+    }
+  }
+})
+
+test.describe('the open note keeps its list position', () => {
+  test.use({ viewport: { width: 1440, height: 900 } })
+
+  test('typing and autosave do not move it; closing re-sorts', async ({ page }) => {
+    await seed(page)
+    await page.getByTestId('nb-new').click()
+    await page.getByTestId('nb-new-quests').click()
+    await page.getByTestId('nb-entry').getByLabel('Title').fill('Zeta quest')
+    await expect(page.getByTestId('notes-status')).toContainText('Saved')
+    const quests = page.getByTestId('nb-group-quests').getByTestId('nb-item')
+    await expect(quests).toHaveCount(2)
+    await quests.filter({ hasText: 'Find the missing caravan' }).click()
+    const caravan = () => page.getByTestId('nb-group-quests').getByTestId('nb-item').nth(1)
+    await expect(caravan()).toContainText('Find the missing caravan')
+    await page.getByTestId('nb-entry').locator('.ProseMirror').click()
+    await page.keyboard.type(' More news.')
+    await expect(page.getByTestId('notes-status')).toContainText('Saved')
+    await page.waitForTimeout(600)
+    await expect(caravan(), 'still second after the autosave').toContainText('Find the missing caravan')
+    // Opening the other note releases the first, so it re-sorts to the top.
+    await page.getByTestId('nb-group-quests').getByTestId('nb-item').first().click()
+    await expect(page.getByTestId('nb-group-quests').getByTestId('nb-item').first()).toContainText('Find the missing caravan')
   })
 })
 

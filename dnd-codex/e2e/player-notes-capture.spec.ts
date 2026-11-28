@@ -156,3 +156,12 @@ for (const [name, size] of [['desktop', { width: 1440, height: 900 }], ['phone',
     await expect(page.getByTestId('note-capture')).not.toContainText('Adds as')
   })
 }
+
+test('demo player: the quick-capture type pills stay on one line on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 780 })
+  await openDemoPlayerNotes(page)
+  const pills = page.locator('.nc-chip')
+  expect(await pills.count()).toBeGreaterThan(1)
+  const rects = await pills.evaluateAll((els) => els.map((e) => e.getBoundingClientRect()))
+  expect(new Set(rects.map((r) => Math.round(r.top))).size, 'all pills share one row').toBe(1)
+})

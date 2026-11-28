@@ -413,12 +413,17 @@ function PlayerNotebook({
   const viewShared = viewSharedId ? sharedRows.find((r) => r.id === viewSharedId) ?? null : null
   const open = !!(editing || viewShared)
 
+  // The open note keeps the sort keys it had when it was opened, so autosaves don't move it in the list.
+  // It re-sorts when it closes, when another note opens, or on reload.
+  const pinned = useRef<{ id: string | null; date: string; ts: string }>({ id: null, date: '', ts: '' })
+  if (pinned.current.id !== editingId) pinned.current = { id: editingId, date: editing?.date ?? '', ts: editing?.updatedAt ?? '' }
+  const sortDate = (n: PlayerNote) => (n.id === pinned.current.id ? pinned.current.date : n.date) || ''
+  const sortTs = (n: PlayerNote) => (n.id === pinned.current.id ? pinned.current.ts : n.updatedAt)
+
   const groups = SECTIONS.map((section) => {
     const mine = notes
       .filter((n) => n.section === section.key && matchesQuery(query, n))
-      .sort((a, b) =>
-        section.key === 'journal' ? (b.date || '').localeCompare(a.date || '') : b.updatedAt.localeCompare(a.updatedAt),
-      )
+      .sort((a, b) => (section.key === 'journal' ? sortDate(b).localeCompare(sortDate(a)) : sortTs(b).localeCompare(sortTs(a))))
     const shared = sharedRows
       .filter((r) => r.data.kind !== 'session' && (SHARED_KIND_SECTION[r.data.kind] ?? 'notes') === section.key)
       .filter((r) => {
@@ -469,12 +474,12 @@ function PlayerNotebook({
           </div>
         </div>
         <div className="nb-chips" role="group" aria-label="Filter by section">
-          <button className={`nb-chip${filter === 'all' ? ' on' : ''}`} onClick={() => setFilter('all')}>
-            All {groups.reduce((n, g) => n + g.mine.length + g.shared.length, 0)}
+          <button className={`nb-chip${filter === 'all' ? ' on' : ''}`} aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>
+            All <em>{groups.reduce((n, g) => n + g.mine.length + g.shared.length, 0)}</em>
           </button>
           {SECTIONS.map((s) => (
-            <button key={s.key} className={`nb-chip${filter === s.key ? ' on' : ''}`} onClick={() => setFilter(filter === s.key ? 'all' : s.key)}>
-              {s.short} {totals.get(s.key) || ''}
+            <button key={s.key} className={`nb-chip${filter === s.key ? ' on' : ''}`} aria-pressed={filter === s.key} onClick={() => setFilter(filter === s.key ? 'all' : s.key)}>
+              {s.short} <em>{totals.get(s.key) || ''}</em>
             </button>
           ))}
         </div>
