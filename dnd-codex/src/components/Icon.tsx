@@ -71,6 +71,8 @@ export type IconName =
   | 'tag'
   | 'package'
   | 'ruler'
+  | 'alert'
+  | 'quote'
 
 const PATHS: Record<IconName, ReactNode> = {
   lock: (
@@ -469,6 +471,18 @@ const PATHS: Record<IconName, ReactNode> = {
     <>
       <path d="M3 17 17 3l4 4L7 21l-4-4Z" />
       <path d="m7 13 2 2M10 10l2 2M13 7l2 2" />
+    </>
+  ),
+  alert: (
+    <>
+      <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" />
+      <path d="M12 9v4M12 17h.01" />
+    </>
+  ),
+  quote: (
+    <>
+      <path d="M3 21c3 0 7-1 7-8V5a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h4" />
+      <path d="M15 21c3 0 7-1 7-8V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h4" />
     </>
   ),
   headphones: (

@@ -10,7 +10,7 @@ export function DemoBanner() {
   return (
     <div className="demo-banner">
       <span className="demo-banner-text">
-        <span aria-hidden>🎭</span>{' '}
+        <Icon name="sparkles" size={14} color="currentColor" />{' '}
         <span className="demo-long">You're exploring the <strong>demo</strong> — sample data, and changes aren't saved.</span>
         <span className="demo-short">Demo: sample data, not saved</span>
       </span>
@@ -42,7 +42,7 @@ export function DemoBlockedToast() {
   if (!visible) return null
   return (
     <button className="demo-toast" onClick={() => exitDemo()}>
-      <span aria-hidden>✨</span>
+      <Icon name="sparkles" size={14} color="currentColor" />
       <span>
         That's off in the demo. <u>Try it on the real site →</u>
       </span>
