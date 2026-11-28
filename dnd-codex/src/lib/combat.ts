@@ -255,6 +255,25 @@ export function resortKeepTurn(s: CombatState): CombatState {
 }
 
 /**
+ * Add a combatant who joins after combat started (a player's late join, T-135). The order
+ * re-sorts and the turn stays on the same slot, with one exception: in round 1, a newcomer who
+ * ranks above the current actor takes the active turn, as long as they rank below everyone who
+ * has already acted (the slots before the turn pointer). The actor then goes next. If the newcomer
+ * outranks someone who has acted, their slot has passed: the pointer stays and they first act in
+ * round 2, so nobody gets a second turn. A newcomer below the actor waits for their slot. From
+ * round 2 on, the newcomer only slots into the order. Ties use the usual order (DEX modifier, then name).
+ */
+export function addLateJoiner(s: CombatState, c: Combatant): CombatState {
+  const next = resortKeepTurn({ ...s, combatants: [...s.combatants, c] })
+  if (!s.active || s.round !== 1) return next
+  const cur = s.combatants[s.turnIndex]
+  if (!cur) return next
+  const curIdx = next.combatants.findIndex((x) => x.id === cur.id)
+  const newIdx = next.combatants.findIndex((x) => x.id === c.id)
+  return newIdx >= s.turnIndex && newIdx < curIdx ? { ...next, turnIndex: newIdx } : next
+}
+
+/**
  * Roll initiative for every combatant, giving members of the same group (a
  * monster pack from one encounter line) a single shared roll, and rolling solo
  * rows individually.

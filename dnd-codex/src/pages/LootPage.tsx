@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Icon } from '../components/Icon'
 import { useCampaign } from './CampaignLayout'
 import { useAuth } from '../auth/AuthProvider'
 import { supabase } from '../lib/supabase'
@@ -37,7 +38,7 @@ export function LootPage() {
     <div>
       <div className="row between" style={{ alignItems: 'baseline', marginBottom: 4 }}>
         <h2 className="mb-0" style={{ fontSize: 22 }}>
-          <span aria-hidden style={{ marginRight: 8 }}>💰</span>Party Loot
+          <Icon name="coins" size={20} style={{ marginRight: 8, verticalAlign: '-3px' }} />Party Loot
         </h2>
       </div>
       <p className="faint" style={{ margin: '4px 0 16px' }}>

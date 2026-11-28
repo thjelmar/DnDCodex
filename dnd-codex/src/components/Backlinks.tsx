@@ -2,6 +2,8 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useNavigate } from 'react-router-dom'
 import { db } from '../db/db'
 import { wikiTargets } from '../lib/richtext'
+import { ENTITY_KIND_ICON } from '../lib/kindIcons'
+import { Icon } from './Icon'
 import type { EntityKind, Id } from '../db/types'
 
 // "What links here": the entities whose rich-text fields contain a [[wiki link]]
@@ -25,13 +27,7 @@ const KIND_SECTION: Partial<Record<EntityKind, string>> = {
   session: 'sessions',
 }
 
-const KIND_ICON: Partial<Record<EntityKind, string>> = {
-  npc: '🧑',
-  location: '📍',
-  item: '⚔️',
-  note: '📄',
-  session: '📝',
-}
+const KIND_ICON = ENTITY_KIND_ICON
 
 /** Entities in the campaign that wiki-link to (kind,id) by its name. */
 function useBacklinks(campaignId: Id, selfKind: EntityKind, selfId: Id, selfName: string): Backref[] {
@@ -90,7 +86,7 @@ export function Backlinks({
           onClick={() => navigate(`/campaign/${campaignId}/${r.section}?sel=${r.id}`)}
           title={`Open ${r.name || 'this entry'}`}
         >
-          <span aria-hidden>{KIND_ICON[r.kind]}</span> {r.name || '(untitled)'}
+          <Icon name={KIND_ICON[r.kind]} size={14} style={{ verticalAlign: '-2px' }} /> {r.name || '(untitled)'}
         </button>
       ))}
     </div>

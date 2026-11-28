@@ -1,4 +1,5 @@
 import { Link, useSearchParams } from 'react-router-dom'
+import { Icon } from '../components/Icon'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useCampaign } from './CampaignLayout'
 import {
@@ -31,7 +32,7 @@ export function TagsPage() {
         </p>
         {tagCounts.length === 0 ? (
           <div className="empty">
-            <div className="big">🏷️</div>
+            <div className="big"><Icon name="tag" size={40} strokeWidth={1.4} /></div>
             <p>No tags yet. Add tags to notes, NPCs, locations, items, sessions, or tables.</p>
           </div>
         ) : (
@@ -93,7 +94,7 @@ export function TagsPage() {
                 style={{ textDecoration: 'none', color: 'inherit', display: 'flex' }}
               >
                 <div className="title">
-                  {e.icon} {e.name}
+                  <Icon name={e.icon} size={14} style={{ verticalAlign: '-2px' }} /> {e.name}
                 </div>
                 {e.tags.length > 1 && (
                   <span className="faint" style={{ fontSize: 11 }}>

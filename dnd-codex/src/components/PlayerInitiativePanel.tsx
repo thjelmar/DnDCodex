@@ -102,6 +102,11 @@ export function PlayerInitiativePanel({
           {mine.length > 0 ? 'You are in. Enemies appear when your DM starts combat.' : 'Your DM is asking for initiative. Use Join initiative on the map strip.'}
         </p>
       )}
+      {combat.phase === 'active' && mine.length === 0 && !!userId && (
+        <p className="faint il-empty" data-testid="late-join-hint">
+          Combat has started and you are not in the order. Use Join initiative on the map strip.
+        </p>
+      )}
       {rows.length === 0 ? (
         <p className="faint il-empty">Nobody has joined yet.</p>
       ) : (

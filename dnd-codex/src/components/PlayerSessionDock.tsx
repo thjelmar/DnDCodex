@@ -65,7 +65,7 @@ export function PlayerSessionDock({
 }) {
   const asking = needsInitiative(combat, userId)
   const tabs: ExtraInspectorTab[] = [
-    { id: 'initiative', label: 'Initiative', icon: 'swords', badge: asking ? { testId: 'initiative-badge', label: 'Your DM is asking for initiative' } : undefined },
+    { id: 'initiative', label: 'Initiative', icon: 'swords', badge: asking ? { testId: 'initiative-badge', label: 'Join the initiative order' } : undefined },
     { id: 'me', label: 'Me', icon: 'heart' },
     { id: 'notes', label: 'Notes', icon: 'notes' },
     { id: 'handouts', label: 'Handouts', icon: 'image' },

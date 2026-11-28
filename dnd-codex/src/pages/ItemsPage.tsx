@@ -74,7 +74,7 @@ export function ItemsPage() {
 
       {shown.length === 0 ? (
         <div className="empty">
-          <div className="big">⚔️</div>
+          <div className="big"><Icon name="swords" size={40} strokeWidth={1.4} /></div>
           <p>{items?.length ? 'No items match your filter.' : 'No items yet.'}</p>
         </div>
       ) : (

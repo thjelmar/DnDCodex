@@ -1,4 +1,4 @@
-import { Icon } from '../components/Icon'
+import { Icon, type IconName } from '../components/Icon'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -28,16 +28,16 @@ import type { Location, LocationType, Id } from '../db/types'
 // Types run largest → smallest; the tree nests them via parentLocationId.
 const TYPES: LocationType[] = ['world', 'region', 'kingdom', 'city', 'town', 'village', 'dungeon', 'landmark', 'other']
 const TYPE_ORDER = new Map(TYPES.map((t, i) => [t, i]))
-const TYPE_ICON: Record<LocationType, string> = {
-  world: '🌍',
-  region: '🗺️',
-  kingdom: '👑',
-  city: '🏙️',
-  town: '🏘️',
-  village: '🛖',
-  dungeon: '🏰',
-  landmark: '🗿',
-  other: '📍',
+const TYPE_ICON: Record<LocationType, IconName> = {
+  world: 'globe',
+  region: 'map',
+  kingdom: 'crown',
+  city: 'building',
+  town: 'houses',
+  village: 'home',
+  dungeon: 'castle',
+  landmark: 'landmark',
+  other: 'pin',
 }
 
 const PROSPERITY_LEVELS = ['Thriving', 'Prosperous', 'Stable', 'Struggling', 'Impoverished', 'Ruined']
@@ -114,7 +114,7 @@ export function LocationsPage() {
           <NewFromTemplateControl
             kind="location"
             builtins={BUILTIN_LOCATION_TEMPLATES}
-            blankLabel={`New ${selected ? `child of ${TYPE_ICON[selected.type]}` : 'Location'}`}
+            blankLabel={`New ${selected ? 'child location' : 'Location'}`}
             onBlank={add}
             onFromTemplate={fromTemplate}
             emptyHint="None yet — open a location and “Save as template”."
@@ -144,7 +144,7 @@ export function LocationsPage() {
           />
         ) : (
           <div className="empty">
-            <div className="big">🗺️</div>
+            <div className="big"><Icon name="map" size={40} strokeWidth={1.4} /></div>
             <p>Select a location, or create one to start mapping your world.</p>
           </div>
         )
@@ -196,7 +196,7 @@ function TreeNode({
           ) : (
             <span style={{ width: 14 }} />
           )}
-          <span>{TYPE_ICON[location.type]}</span>
+          <Icon name={TYPE_ICON[location.type]} size={15} />
           <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{location.name}</span>
         </div>
       </div>
@@ -523,17 +523,17 @@ function LocationEditor({
                 onClick={(e) => { e.preventDefault(); onSelect(a.id) }}
                 style={{ color: 'var(--text-dim)' }}
               >
-                {TYPE_ICON[a.type]} {a.name}
+                <Icon name={TYPE_ICON[a.type]} size={13} style={{ verticalAlign: '-2px' }} /> {a.name}
               </a>
               <span style={{ margin: '0 4px' }}>›</span>
             </span>
           ))}
-          <span>{TYPE_ICON[type]} {name || 'Untitled'}</span>
+          <span><Icon name={TYPE_ICON[type]} size={13} style={{ verticalAlign: '-2px' }} /> {name || 'Untitled'}</span>
         </div>
       )}
 
-      <div className="row" style={{ gap: 16, alignItems: 'flex-start' }}>
-        <EntityImage campaignId={campaignId} imageId={imageId} onChange={setImageId} label="image" />
+      <EntityImage campaignId={campaignId} imageId={imageId} onChange={setImageId} label="cover image" cover />
+      <div className="row" style={{ gap: 16, alignItems: 'flex-start', marginTop: 12 }}>
         <div style={{ flex: 1, minWidth: 0 }}>
       <div className="form-row">
         <div className="field">
@@ -545,7 +545,7 @@ function LocationEditor({
           <select className="select" value={type} onChange={(e) => setType(e.target.value as LocationType)}>
             {TYPES.map((t) => (
               <option key={t} value={t} style={{ textTransform: 'capitalize' }}>
-                {TYPE_ICON[t]} {t}
+                {t}
               </option>
             ))}
           </select>
@@ -560,7 +560,7 @@ function LocationEditor({
           <option value="">— none (top level) —</option>
           {parentOptions.map((l) => (
             <option key={l.id} value={l.id}>
-              {TYPE_ICON[l.type]} {l.name}
+              {l.name}
             </option>
           ))}
         </select>
@@ -796,7 +796,7 @@ function LocationMultiPicker({
           return (
             <span key={id} className="tag" style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
               <a href="#" onClick={(e) => { e.preventDefault(); onOpen(id) }} style={{ color: 'inherit', textDecoration: 'none' }}>
-                {loc ? `${TYPE_ICON[loc.type]} ${loc.name}` : '(deleted)'}
+                {loc ? <><Icon name={TYPE_ICON[loc.type]} size={13} style={{ verticalAlign: '-2px' }} /> {loc.name}</> : '(deleted)'}
               </a>
               <button
                 onClick={() => onChange(value.filter((v) => v !== id))}
@@ -822,7 +822,7 @@ function LocationMultiPicker({
           <option value="">+ add…</option>
           {options.map((l) => (
             <option key={l.id} value={l.id}>
-              {TYPE_ICON[l.type]} {l.name}
+              {l.name}
             </option>
           ))}
         </select>

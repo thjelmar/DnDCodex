@@ -2237,6 +2237,15 @@ button.monthcal-day:hover:not(.sel) {
   flex: 1;
   min-width: 0;
 }
+.shared-cover {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 1;
+  object-fit: cover;
+  margin-bottom: 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+}
 .shared-portrait {
   width: 88px;
   height: 88px;
@@ -2390,6 +2399,9 @@ button.monthcal-day:hover:not(.sel) {
   color: var(--text-faint);
   cursor: pointer;
 }
+.entity-image.cover { max-width: 600px; }
+.entity-image.cover .entity-image-img { width: 100%; aspect-ratio: 3 / 1; object-fit: cover; }
+.entity-image.cover .entity-image-empty { width: 100%; aspect-ratio: 3 / 1; max-height: 120px; }
 .entity-image-empty:hover { border-color: var(--accent); color: var(--text-dim); }
 
 /* ---------- Campaign gallery ---------- */
@@ -6272,19 +6284,30 @@ html[data-bm-fs] .app[data-demo='true'] .player-live-board.expanded.pl-fs-rail.p
 /* ---------- Image crop dialog ---------- */
 
 .crop-dialog { display: flex; flex-direction: column; align-items: center; }
-.crop-frame {
+.crop-stage {
   position: relative;
   overflow: hidden;
-  border: 2px solid var(--accent);
-  border-radius: var(--radius-sm);
-  background: var(--bg-elev);
+  max-width: 100%;
   touch-action: none;
   cursor: grab;
   user-select: none;
 }
-.crop-frame:active { cursor: grabbing; }
+.crop-stage:active { cursor: grabbing; }
+.crop-frame {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  overflow: hidden;
+  border: 2px solid var(--accent);
+  border-radius: var(--radius-sm);
+  background: var(--bg-elev);
+  pointer-events: none;
+}
+/* The part of the image outside the frame, so you can see what the crop cuts off. */
+.crop-ghost { opacity: 0.2; will-change: transform; }
 .crop-frame.round { border-radius: 50%; }
-.crop-img {
+.crop-img, .crop-ghost {
   position: absolute;
   left: 50%;
   top: 50%;

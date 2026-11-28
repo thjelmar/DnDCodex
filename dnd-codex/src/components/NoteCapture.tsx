@@ -28,6 +28,8 @@ export function NoteCapture({ editor, round }: { editor: Editor | null; round?: 
   const [text, setText] = useState('')
   const [chip, setChip] = useState<NoteCardType | null>(null)
   const { type, text: body } = parseCapture(text, chip)
+  // A leading character wins over a picked pill, so the pill that shows selected is the one in effect.
+  const activeChip = PREFIX[text.trim().charAt(0)] ?? chip
   const canAdd = !!editor && !editor.isDestroyed && body.length > 0
 
   function add() {
@@ -39,6 +41,13 @@ export function NoteCapture({ editor, round }: { editor: Editor | null; round?: 
         : { type: 'noteCard', attrs: { type, round: round ?? null }, content: [{ type: 'text', text: body }] }
     editor.chain().insertContentAt(0, node).run()
     setText('')
+    setChip(null)
+  }
+
+  function onTextChange(value: string) {
+    setText(value)
+    const typed = PREFIX[value.trim().charAt(0)]
+    if (typed) setChip(typed)
   }
 
   return (
@@ -52,7 +61,7 @@ export function NoteCapture({ editor, round }: { editor: Editor | null; round?: 
           placeholder="Jot a note, or start with @ # ! + ?"
           aria-label="Quick note"
           enterKeyHint="done"
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => onTextChange(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Enter') {
               e.preventDefault()
@@ -69,9 +78,9 @@ export function NoteCapture({ editor, round }: { editor: Editor | null; round?: 
           <button
             key={c.type}
             type="button"
-            className={`nc-chip nc-${c.type}${chip === c.type ? ' on' : ''}`}
+            className={`nc-chip nc-${c.type}${activeChip === c.type ? ' on' : ''}`}
             data-testid={`capture-chip-${c.type}`}
-            aria-pressed={chip === c.type}
+            aria-pressed={activeChip === c.type}
             onClick={() => setChip((cur) => (cur === c.type ? null : c.type))}
           >
             {c.label}

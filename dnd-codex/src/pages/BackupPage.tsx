@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { Icon } from '../components/Icon'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db/db'
 import { exportSnapshot, importSnapshot } from '../db/repo'
@@ -123,7 +124,7 @@ export function BackupPage() {
           or commit it to your repo. (Images make the file larger.)
         </p>
         <button className="btn primary" onClick={handleExport}>
-          💾 Download JSON backup
+          <Icon name="download" size={14} style={{ verticalAlign: '-2px' }} /> Download JSON backup
         </button>
       </div>
 
@@ -148,7 +149,7 @@ export function BackupPage() {
           }}
         />
         <button className="btn" onClick={() => fileRef.current?.click()}>
-          📂 Choose backup file…
+          <Icon name="upload" size={14} style={{ verticalAlign: '-2px' }} /> Choose backup file…
         </button>
       </div>
 
@@ -159,12 +160,12 @@ export function BackupPage() {
           Calendar, Apple Calendar, or Outlook.
         </p>
         <button className="btn" onClick={handleCalendarExport}>
-          📅 Download .ics calendar
+          <Icon name="calendar" size={14} style={{ verticalAlign: '-2px' }} /> Download .ics calendar
         </button>
       </div>
 
       <div className="card" style={{ cursor: 'default' }}>
-        <h3>☁️ Cloud sync</h3>
+        <h3><Icon name="cloud" size={18} style={{ verticalAlign: '-2px' }} /> Cloud sync</h3>
         <p className="muted">
           Sign in (bottom-left) and your campaigns sync automatically to your account, so your notes
           follow you across devices. Signed out, everything stays private in this browser — this JSON
@@ -177,7 +178,7 @@ export function BackupPage() {
               the cloud. It only adds back what's missing and never overwrites newer local edits.
             </p>
             <button className="btn" onClick={handleRepair} disabled={repairing || status.syncing}>
-              {repairing ? 'Repairing…' : '🔧 Repair sync (re-pull from cloud)'}
+              {repairing ? 'Repairing…' : <><Icon name="tools" size={14} style={{ verticalAlign: '-2px' }} /> Repair sync (re-pull from cloud)</>}
             </button>
           </>
         )}

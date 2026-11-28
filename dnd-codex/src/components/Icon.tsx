@@ -60,6 +60,17 @@ export type IconName =
   | 'church'
   | 'coins'
   | 'gem'
+  | 'globe'
+  | 'building'
+  | 'houses'
+  | 'castle'
+  | 'landmark'
+  | 'file'
+  | 'file-text'
+  | 'users'
+  | 'tag'
+  | 'package'
+  | 'ruler'
 
 const PATHS: Record<IconName, ReactNode> = {
   lock: (
@@ -383,6 +394,81 @@ const PATHS: Record<IconName, ReactNode> = {
       <path d="M5 6h14" />
       <path d="M5 12h14" />
       <path d="M5 18h9" />
+    </>
+  ),
+  globe: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M3 12h18" />
+      <path d="M12 3a14 14 0 0 1 0 18 14 14 0 0 1 0-18Z" />
+    </>
+  ),
+  building: (
+    <>
+      <path d="M6 21V4a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1v17" />
+      <path d="M15 9h3a1 1 0 0 1 1 1v11" />
+      <path d="M3 21h18" />
+      <path d="M9 7h2M9 11h2M9 15h2" />
+    </>
+  ),
+  houses: (
+    <>
+      <path d="M2 21v-8l5-4 5 4v8" />
+      <path d="M12 21v-9l5-4 5 4v9" />
+      <path d="M1 21h22" />
+    </>
+  ),
+  castle: (
+    <>
+      <path d="M4 21V5h3v3h2.5V5h5v3H17V5h3v16" />
+      <path d="M10 21v-5a2 2 0 0 1 4 0v5" />
+      <path d="M3 21h18" />
+    </>
+  ),
+  landmark: (
+    <>
+      <path d="M12 3 8 8l1 13h6l1-13-4-5Z" />
+      <path d="M5 21h14" />
+    </>
+  ),
+  file: (
+    <>
+      <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z" />
+      <path d="M14 3v5h5" />
+    </>
+  ),
+  'file-text': (
+    <>
+      <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z" />
+      <path d="M14 3v5h5" />
+      <path d="M9 13h6M9 17h4" />
+    </>
+  ),
+  users: (
+    <>
+      <circle cx="9" cy="8" r="3.5" />
+      <path d="M2.5 20a6.5 6.5 0 0 1 13 0" />
+      <path d="M16 4.6a3.5 3.5 0 0 1 0 6.8" />
+      <path d="M18 14.2a6.5 6.5 0 0 1 3.5 5.8" />
+    </>
+  ),
+  tag: (
+    <>
+      <path d="M3 4v7.6a1 1 0 0 0 .3.7l8.4 8.4a1 1 0 0 0 1.4 0l7.6-7.6a1 1 0 0 0 0-1.4l-8.4-8.4a1 1 0 0 0-.7-.3H4a1 1 0 0 0-1 1Z" />
+      <circle cx="8" cy="8" r="1.2" />
+    </>
+  ),
+  package: (
+    <>
+      <path d="M21 8 12 3 3 8v8l9 5 9-5V8Z" />
+      <path d="m3 8 9 5 9-5" />
+      <path d="M12 13v8" />
+    </>
+  ),
+  ruler: (
+    <>
+      <path d="M3 17 17 3l4 4L7 21l-4-4Z" />
+      <path d="m7 13 2 2M10 10l2 2M13 7l2 2" />
     </>
   ),
   headphones: (
