@@ -13,6 +13,8 @@ import { type LiveCombat, type LiveCombatRow } from '../auth/liveCombat'
 import { PlayerInitiativePanel } from './PlayerInitiativePanel'
 import { needsInitiative } from './PlayerTurnStrip'
 import { conditionMeta } from '../lib/combat'
+import { PlayerConditions } from './PlayerConditions'
+import { canSetConditions } from '../lib/playerConditions'
 
 // The player's docked panel for the live session (T-104): Initiative, Me, Notes and
 // Handouts in one tabbed column, the way Run Mode docks the DM's tools. It reads the
@@ -90,7 +92,7 @@ export function PlayerSessionDock({
     >
       <div className="pl-dock-body" id="pl-dock-body" role="tabpanel" data-testid="player-dock">
         {tab === 'initiative' && <PlayerInitiativePanel combat={combat} cloudCampaignId={cloudCampaignId} localCampaignId={localCampaignId} userId={userId} />}
-        {tab === 'me' && <MeTab combat={combat} localCampaignId={localCampaignId} userId={userId} />}
+        {tab === 'me' && <MeTab combat={combat} cloudCampaignId={cloudCampaignId} localCampaignId={localCampaignId} userId={userId} />}
         {tab === 'notes' && notes}
         {tab === 'handouts' && (
           <>
@@ -123,8 +125,8 @@ export function PlayerSessionDock({
   return inspector
 }
 
-/** The player's own character(s): HP they can adjust (local sheet), AC, speed, and the conditions the DM set. */
-function MeTab({ combat, localCampaignId, userId }: { combat: LiveCombat | null; localCampaignId: string; userId: string | null }) {
+/** The player's own character(s): HP they can adjust (local sheet), AC, speed, and their conditions (the player sets their own; the DM can change them too). */
+function MeTab({ combat, cloudCampaignId, localCampaignId, userId }: { combat: LiveCombat | null; cloudCampaignId: string; localCampaignId: string; userId: string | null }) {
   const notes = useLiveQuery(
     () => db.playerNotes.where('campaignId').equals(localCampaignId).filter((n) => n.section === 'character').toArray(),
     [localCampaignId],
@@ -198,6 +200,11 @@ function MeTab({ combat, localCampaignId, userId }: { combat: LiveCombat | null;
                 <span className="faint" style={{ fontSize: 13 }}>None</span>
               )}
             </div>
+            {row && canSetConditions(row, userId) ? (
+              <PlayerConditions cloudCampaignId={cloudCampaignId} row={row} />
+            ) : (
+              <p className="faint" style={{ fontSize: 12, margin: 0 }}>Join initiative to set your own conditions.</p>
+            )}
           </div>
         )
       })}

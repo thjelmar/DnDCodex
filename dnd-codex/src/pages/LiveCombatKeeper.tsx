@@ -10,6 +10,7 @@ import { useLiveSession } from '../lib/useLiveSession'
 import { useCombatState } from '../components/CombatRoster'
 import { setCombatMembers, setRevealContext } from '../lib/revealContext'
 import { activeIds as actingIds, addLateJoiner, makeCombatant, removeCombatants, resortKeepTurn, setCombat, getCombat, stepTurn, type Combatant } from '../lib/combat'
+import { cleanConditions, shouldAdoptConditions } from '../lib/playerConditions'
 import { publicCombat, type PublicCombatRow, type TokenFacts } from '../lib/liveCombat'
 import { useIsKeeperLeader } from './LiveSceneKeeper'
 import type { Campaign } from '../db/types'
@@ -211,6 +212,16 @@ function CombatPusher({
             resortKeepTurn({ ...s, combatants: s.combatants.map((c) => (c.id === r.id ? { ...c, initiative: r.initiative } : c)) }),
           )
           notify(`${r.name}: initiative ${prev.initiative ?? '–'} → ${r.initiative ?? '–'}.`)
+        }
+        // A player set conditions on their own character (migration 0049): adopt them into the
+        // local combat. The board's token overlay then carries them to everyone. If the DM changed
+        // the conditions first, the player's edit is dropped and the DM's next upload replaces it.
+        const before = pushedRows.current.get(r.id)
+        if (before && shouldAdoptConditions(r, before, lc)) {
+          const next = cleanConditions(r.conditions)
+          pushedRows.current.set(r.id, { ...before, conditions: next })
+          setCombat((s) => ({ ...s, combatants: s.combatants.map((c) => (c.id === r.id ? { ...c, conditions: next } : c)) }))
+          notify(`${r.name}: ${next.length ? next.join(', ') : 'no conditions'}.`)
         }
       }
     }

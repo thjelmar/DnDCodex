@@ -150,6 +150,7 @@ export function PlayerSessionPage() {
     <PlayerLiveBoardView
       live={liveMap}
       linkedCampaignId={linkedId}
+      combat={liveCombat.combat}
       compact={compact}
       rail={!compact}
       onExpandedChange={setMapFull}

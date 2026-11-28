@@ -317,3 +317,79 @@ export function initials(label: string): string {
   if (words.length > 1 && /^\d+$/.test(last)) return words[0][0].toUpperCase() + last
   return words.slice(0, 2).map((w) => w[0].toUpperCase()).join('')
 }
+
+// ── Moving and rotating a placed template (T-137) ───────────────────────────
+
+/** A template's rotation moves in steps of this many degrees. */
+export const TEMPLATE_ROTATE_STEP_DEG = 15
+
+/**
+ * Who may move or rotate a template. The DM may change any of them. A player
+ * may change only a template they placed (`createdBy` is their user id); the
+ * DM's own templates carry no owner, so no player can change those. The server
+ * enforces the same rule in `place_scene_template` (migration 0035).
+ */
+export function canEditTemplate(tpl: { createdBy?: string | null }, viewer: { isDm: boolean; userId?: string | null }): boolean {
+  if (viewer.isDm) return true
+  return !!viewer.userId && !!tpl.createdBy && tpl.createdBy === viewer.userId
+}
+
+/** A circle looks the same at any angle, so only the other shapes rotate. */
+export function templateRotates(tpl: Pick<SceneTemplate, 'shape'>): boolean {
+  return tpl.shape !== 'circle'
+}
+
+/** Round an angle (radians) to the nearest rotation step, wrapped to (-π, π]. */
+export function snapTemplateDir(dir: number, stepDeg: number = TEMPLATE_ROTATE_STEP_DEG): number {
+  const step = (stepDeg * Math.PI) / 180
+  let d = Math.round(dir / step) * step
+  while (d > Math.PI + 1e-9) d -= 2 * Math.PI
+  while (d <= -Math.PI + 1e-9) d += 2 * Math.PI
+  return Math.abs(d) < 1e-12 ? 0 : d
+}
+
+/** Snap a point (board px) to the center of its grid cell, in fractional cells. */
+export function snapTemplateOrigin(grid: SceneGrid, x: number, y: number): { col: number; row: number } {
+  return {
+    col: Math.floor((x - grid.offsetX) / grid.cellPx) + 0.5,
+    row: Math.floor((y - grid.offsetY) / grid.cellPx) + 0.5,
+  }
+}
+
+/** The point a template turns about: the origin, or the middle of a cube. */
+export function templatePivotPx(grid: SceneGrid, tpl: SceneTemplate): { x: number; y: number } {
+  const o = templateOriginPx(grid, tpl)
+  if (tpl.shape !== 'cube') return o
+  const half = templateSizePx(grid, tpl) / 2
+  const dir = tpl.dir ?? 0
+  return { x: o.x + Math.cos(dir) * half, y: o.y + Math.sin(dir) * half }
+}
+
+/**
+ * Turn a template to `dir`. A cone or line stays anchored at its origin; a cube
+ * keeps its center, so its origin moves to follow. Returns the new origin (in
+ * cells) and aim. A circle comes back unchanged.
+ */
+export function rotateTemplateTo(grid: SceneGrid, tpl: SceneTemplate, dir: number): { col: number; row: number; dir?: number } {
+  if (!templateRotates(tpl)) return { col: tpl.col, row: tpl.row, dir: tpl.dir }
+  if (tpl.shape !== 'cube') return { col: tpl.col, row: tpl.row, dir }
+  const c = templatePivotPx(grid, tpl)
+  const half = templateSizePx(grid, tpl) / 2
+  const ox = c.x - Math.cos(dir) * half
+  const oy = c.y - Math.sin(dir) * half
+  return { col: (ox - grid.offsetX) / grid.cellPx, row: (oy - grid.offsetY) / grid.cellPx, dir }
+}
+
+/** Turn a template by a number of degrees, landing on the rotation step. */
+export function rotateTemplateBy(grid: SceneGrid, tpl: SceneTemplate, deltaDeg: number): { col: number; row: number; dir?: number } {
+  const next = snapTemplateDir((tpl.dir ?? 0) + (deltaDeg * Math.PI) / 180)
+  return rotateTemplateTo(grid, tpl, next)
+}
+
+/** Where the rotate handle sits (board px): just past the template's aimed end. */
+export function templateHandlePx(grid: SceneGrid, tpl: SceneTemplate): { x: number; y: number } {
+  const o = templateOriginPx(grid, tpl)
+  const dir = tpl.dir ?? 0
+  const reach = templateSizePx(grid, tpl) + grid.cellPx * 0.6
+  return { x: o.x + Math.cos(dir) * reach, y: o.y + Math.sin(dir) * reach }
+}
