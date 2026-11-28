@@ -41,6 +41,19 @@ test.describe('prep checklist logic', () => {
     expect(recap.to).toBe('sessions?sel=b')
   })
 
+  test('a future session has no recap to write yet (T-142)', () => {
+    const future = derivePrepChecklist({ ...base, sessions: [{ id: 'f', title: 'Next', date: '2999-01-01', notes: '' }] })
+    expect(future.find((i) => i.key === 'recap')).toBeUndefined()
+    const mixed = derivePrepChecklist({
+      ...base,
+      sessions: [
+        { id: 'a', title: 'Played', date: '2026-10-01', notes: '' },
+        { id: 'f', title: 'Next', date: '2999-01-01', notes: '' },
+      ],
+    })
+    expect(mixed.find((i) => i.key === 'recap')!.label).toBe('Write the recap for Played')
+  })
+
   test('hostile NPCs without a stat block are listed, and tick once they have one', () => {
     const npcs = [
       { id: '1', name: 'Mordrek', disposition: 'hostile', statBlock: '' },

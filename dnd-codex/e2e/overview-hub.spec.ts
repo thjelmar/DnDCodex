@@ -71,6 +71,54 @@ test.describe('hub card logic', () => {
     })
   })
 
+  test('prep: a future session is Upcoming, never the previous session (T-142)', () => {
+    const sessions = [
+      { id: 'a', title: 'Past', date: '2026-11-20', notes: 'Recap of the past.' },
+      { id: 'b', title: 'Future', date: '2026-12-07', notes: 'Prep notes.' },
+    ]
+    const h = deriveHubCards({ ...empty, sessions, today: '2026-11-28' })
+    expect(h.prep.lastSession).toMatchObject({ id: 'a', title: 'Past' })
+    expect(h.prep.upcoming).toEqual({ id: 'b', title: 'Future', date: '2026-12-07', time: null, isToday: false })
+  })
+
+  test('prep: only future sessions leave no previous session; only past ones leave no upcoming', () => {
+    const future = deriveHubCards({ ...empty, today: '2026-11-28', sessions: [{ id: 'b', title: 'F', date: '2026-12-07', notes: '' }] })
+    expect(future.prep.lastSession).toBeNull()
+    expect(future.prep.upcoming?.id).toBe('b')
+    const past = deriveHubCards({ ...empty, today: '2026-11-28', sessions: [{ id: 'a', title: 'P', date: '2026-11-27', notes: '' }] })
+    expect(past.prep.upcoming).toBeNull()
+    expect(past.prep.lastSession?.id).toBe('a')
+  })
+
+  test('prep: a session dated today is upcoming, and the nearest future session wins', () => {
+    const h = deriveHubCards({
+      ...empty,
+      today: '2026-11-28',
+      sessions: [
+        { id: 'far', title: 'Far', date: '2026-12-20', notes: '' },
+        { id: 'today', title: 'Today', date: '2026-11-28', notes: '' },
+        { id: 'y', title: 'Yesterday', date: '2026-11-27', notes: '' },
+      ],
+    })
+    expect(h.prep.upcoming).toMatchObject({ id: 'today', isToday: true })
+    expect(h.prep.lastSession?.id).toBe('y')
+  })
+
+  test('prep: the campaign schedule supplies the time, or the upcoming entry when no session exists', () => {
+    const withRecord = deriveHubCards({
+      ...empty,
+      today: '2026-11-28',
+      nextSessionDate: '2026-12-07',
+      nextSessionTime: '19:00',
+      sessions: [{ id: 'b', title: 'F', date: '2026-12-07', notes: '' }],
+    })
+    expect(withRecord.prep.upcoming).toMatchObject({ id: 'b', time: '19:00' })
+    const scheduleOnly = deriveHubCards({ ...empty, today: '2026-11-28', nextSessionDate: '2026-12-07', nextSessionTime: '19:00' })
+    expect(scheduleOnly.prep.upcoming).toEqual({ id: null, title: '', date: '2026-12-07', time: '19:00', isToday: false })
+    const stale = deriveHubCards({ ...empty, today: '2026-11-28', nextSessionDate: '2026-11-01' })
+    expect(stale.prep.upcoming).toBeNull()
+  })
+
   test('plainExcerpt strips markup, collapses space, and cuts at a word with an ellipsis', () => {
     expect(plainExcerpt('<p>Hello&nbsp;<b>world</b></p>')).toBe('Hello world')
     expect(plainExcerpt('- one\n- two\n\n[link](http://x.y)')).toBe('one two link')
@@ -141,13 +189,25 @@ test.describe('hub card logic', () => {
 test.describe('hub cards, populated (demo)', () => {
   test.use({ viewport: { width: 1440, height: 1000 } })
 
+  test('prep splits the upcoming and previous session by today, not by the newest date (T-142)', async ({ page }) => {
+    // Demo sessions are dated 2026-01-10, 01-24 and 02-07. On 2026-02-01 the third is upcoming.
+    await page.clock.setFixedTime(new Date(2026, 1, 1, 12, 0, 0))
+    await openDemo(page)
+    const prep = card(page, 'Prep')
+    await expect(prep.getByTestId('prep-upcoming')).toContainText('Upcoming session')
+    await expect(prep.getByTestId('prep-upcoming')).toContainText('Session 3 — The Sunken Vault')
+    await expect(prep.getByTestId('prep-previous')).toContainText('Previous session')
+    await expect(prep.getByTestId('prep-previous')).toContainText('Session 2 — Whispers in the Stag')
+    await expect(prep.getByText('Last session')).toHaveCount(0)
+  })
+
   test('every card shows its summary and links, and the demo makes no cloud request', async ({ page, supabaseRequests }) => {
     await openDemo(page)
 
     const prep = card(page, 'Prep')
     await expect(prep).toContainText(/\d+ pending|All set/)
     await expect(prep.getByRole('link', { name: 'Plan next session' })).toHaveAttribute('href', /planner=1/)
-    await expect(prep.getByText('Session 3 — The Sunken Vault')).toBeVisible()
+    await expect(prep.getByTestId('prep-previous')).toContainText('Session 3 — The Sunken Vault')
     await expect(prep.locator('.ov-tile', { hasText: 'Sessions' })).toContainText('3')
 
     const run = card(page, 'Run')
@@ -248,6 +308,16 @@ test.describe('hub cards, empty campaign', () => {
 
 test.describe('hub cards at 375px', () => {
   test.use({ viewport: { width: 375, height: 812 } })
+
+  test('prep shows both session blocks without sideways scroll (T-142)', async ({ page }) => {
+    await page.clock.setFixedTime(new Date(2026, 1, 1, 12, 0, 0))
+    await openDemo(page)
+    const prep = card(page, 'Prep')
+    await expect(prep.getByTestId('prep-upcoming')).toBeVisible()
+    await expect(prep.getByTestId('prep-previous')).toBeVisible()
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)
+    expect(overflow).toBe(false)
+  })
 
   test('order, collapsing, and no sideways scroll', async ({ page }) => {
     await openDemo(page)

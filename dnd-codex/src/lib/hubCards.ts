@@ -46,11 +46,29 @@ export interface HubInput {
   mappedLocationIds: string[]
   timelineCount: number
   familyCount: number
+  /** Today's local date, `yyyy-mm-dd`. Splits the sessions into upcoming and previous. */
+  today?: string
+  /** The campaign's scheduled next session (date, and optional `HH:mm`). */
+  nextSessionDate?: string | null
+  nextSessionTime?: string | null
+}
+
+export interface UpcomingSession {
+  /** The session record, or null when only the campaign's schedule names the date. */
+  id: string | null
+  title: string
+  date: string
+  /** `HH:mm`, when the schedule has one for this date. */
+  time: string | null
+  isToday: boolean
 }
 
 export interface HubCards {
   prep: {
     pendingTasks: number
+    /** The next session dated today or later (a session today counts as upcoming), or null. */
+    upcoming: UpcomingSession | null
+    /** The previous session: the newest dated before today. */
     lastSession: { id: string; title: string; date: string; excerpt: string } | null
     sessions: number
     timeline: number
@@ -118,7 +136,19 @@ export function gridSize(scene: Pick<SceneSummary, 'width' | 'height' | 'cellPx'
 }
 
 export function deriveHubCards(input: HubInput): HubCards {
-  const lastSession = [...input.sessions].sort((a, b) => b.date.localeCompare(a.date))[0]
+  // Compare plain local dates as strings (`yyyy-mm-dd` sorts correctly); never parse them as UTC.
+  const today = input.today ?? new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10)
+  const dated = input.sessions.filter((s) => !!s.date)
+  const lastSession = dated.filter((s) => s.date < today).sort((a, b) => b.date.localeCompare(a.date))[0]
+  const nextRecord = dated.filter((s) => s.date >= today).sort((a, b) => a.date.localeCompare(b.date))[0]
+  const sched = input.nextSessionDate && input.nextSessionDate >= today ? input.nextSessionDate : null
+  const timeFor = (date: string) => (sched === date && input.nextSessionTime ? input.nextSessionTime : null)
+  let upcoming: UpcomingSession | null = null
+  if (nextRecord && (!sched || nextRecord.date <= sched)) {
+    upcoming = { id: nextRecord.id, title: nextRecord.title, date: nextRecord.date, time: timeFor(nextRecord.date), isToday: nextRecord.date === today }
+  } else if (sched) {
+    upcoming = { id: null, title: '', date: sched, time: timeFor(sched), isToday: sched === today }
+  }
   const latestScene = [...input.scenes].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0]
 
   const locationIds = new Set(input.locations.map((l) => l.id))
@@ -143,6 +173,7 @@ export function deriveHubCards(input: HubInput): HubCards {
   return {
     prep: {
       pendingTasks: input.pendingTasks,
+      upcoming,
       lastSession: lastSession
         ? { id: lastSession.id, title: lastSession.title, date: lastSession.date, excerpt: plainExcerpt(lastSession.notes) }
         : null,

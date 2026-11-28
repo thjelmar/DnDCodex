@@ -54,8 +54,11 @@ export function derivePrepChecklist(input: PrepInput): PrepItem[] {
   })
 
   // 2. The recap for the latest session, or a first session if there are none.
-  const latest = [...sessions].sort((a, b) => b.date.localeCompare(a.date))[0]
-  if (!latest) {
+  // A session dated after today hasn't been played, so it has no recap to write (T-142).
+  const latest = sessions.filter((s) => s.date <= today).sort((a, b) => b.date.localeCompare(a.date))[0]
+  if (!latest && sessions.length > 0) {
+    // Only future sessions exist: nothing to recap yet.
+  } else if (!latest) {
     items.push({ key: 'recap', label: 'Log your first session', done: false, to: 'sessions' })
   } else {
     items.push({
