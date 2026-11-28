@@ -21,6 +21,7 @@ import type {
   Template,
   TemplateKind,
   PlayerNote,
+  LibraryCharacter,
   StoredImage,
   Link,
   Encounter,
@@ -688,6 +689,97 @@ export async function updatePlayerNote(id: Id, patch: Partial<PlayerNote>): Prom
   await enqueuePutById('playerNotes', id)
 }
 
+/** Make one character the active one (T-138) and clear the flag on the player's others. */
+export async function setActiveCharacter(campaignId: Id, id: Id): Promise<void> {
+  const all = await db.playerNotes.where('campaignId').equals(campaignId).filter((n) => n.section === 'character').toArray()
+  for (const n of all) {
+    const want = n.id === id
+    if (!!n.active !== want) await updatePlayerNote(n.id, { active: want })
+  }
+}
+
+// --- Character library (T-138; global, synced via user_records) ---------------
+
+/** Width and height of an image given as a data URL. */
+function dataUrlSize(dataUrl: string): Promise<{ width: number; height: number }> {
+  return new Promise((resolve) => {
+    const img = new Image()
+    img.onload = () => resolve({ width: img.naturalWidth, height: img.naturalHeight })
+    img.onerror = () => resolve({ width: 0, height: 0 })
+    img.src = dataUrl
+  })
+}
+
+/** A new character in the account library, not linked to any campaign. */
+export async function createLibraryCharacter(input: Partial<Pick<LibraryCharacter, 'title' | 'body' | 'tags' | 'portrait' | 'tokenIcon' | 'characterData'>> = {}): Promise<LibraryCharacter> {
+  blockDemoWrite()
+  const ts = now()
+  const rec: LibraryCharacter = {
+    id: newId(),
+    title: input.title?.trim() || 'New character',
+    body: input.body ?? '',
+    tags: input.tags ?? [],
+    portrait: input.portrait ?? null,
+    tokenIcon: input.tokenIcon ?? null,
+    characterData: input.characterData ?? null,
+    createdAt: ts,
+    updatedAt: ts,
+  }
+  await db.characters.add(rec)
+  await enqueueGlobalPut('characters', rec.id)
+  return rec
+}
+
+export async function updateLibraryCharacter(id: Id, patch: Partial<LibraryCharacter>): Promise<void> {
+  if (skipDemoWrite()) return
+  await db.characters.update(id, { ...patch, updatedAt: now() })
+  await enqueueGlobalPut('characters', id)
+}
+
+export async function deleteLibraryCharacter(id: Id): Promise<void> {
+  if (skipDemoWrite()) return
+  await db.characters.delete(id)
+  await enqueueGlobalDel('characters', id)
+}
+
+/**
+ * Assign a library character to a campaign: it becomes a `section: 'character'` note there
+ * (the portrait becomes a stored image of that campaign) and leaves the library.
+ */
+export async function assignCharacterToCampaign(id: Id, campaignId: Id): Promise<PlayerNote> {
+  const lib = await db.characters.get(id)
+  if (!lib) throw new Error('That character is no longer in your library.')
+  const note = await createPlayerNote(campaignId, { section: 'character', title: lib.title, body: lib.body, tags: lib.tags })
+  let imageId: Id | null = null
+  if (lib.portrait) {
+    const size = await dataUrlSize(lib.portrait)
+    const mime = /^data:([^;,]+)/.exec(lib.portrait)?.[1] ?? 'image/webp'
+    const img = await createImage(campaignId, { name: `${lib.title} portrait`, mime, dataUrl: lib.portrait, width: size.width, height: size.height, bytes: Math.round(lib.portrait.length * 0.75) })
+    imageId = img.id
+  }
+  await updatePlayerNote(note.id, { imageId, tokenIcon: lib.tokenIcon ?? null, characterData: lib.characterData ?? null })
+  await deleteLibraryCharacter(id)
+  return (await db.playerNotes.get(note.id)) ?? note
+}
+
+/** Move a campaign character back into the library (the reverse of assigning). */
+export async function unassignCharacter(noteId: Id): Promise<LibraryCharacter> {
+  const note = await db.playerNotes.get(noteId)
+  if (!note) throw new Error('That character no longer exists.')
+  const image = note.imageId ? await db.images.get(note.imageId) : undefined
+  const lib = await createLibraryCharacter({
+    title: note.title,
+    body: note.body,
+    tags: note.tags,
+    portrait: image?.dataUrl ?? null,
+    tokenIcon: note.tokenIcon ?? null,
+    characterData: note.characterData ?? null,
+  })
+  await deletePlayerNote(noteId)
+  if (note.imageId) await deleteImage(note.imageId)
+  return lib
+}
+
 export async function deletePlayerNote(id: Id): Promise<void> {
   const existing = await db.playerNotes.get(id)
   await db.playerNotes.delete(id)
@@ -1028,7 +1120,8 @@ export async function createImage(
   campaignId: Id,
   input: Pick<StoredImage, 'name' | 'mime' | 'dataUrl' | 'width' | 'height' | 'bytes'>,
 ): Promise<StoredImage> {
-  blockDemoWrite()
+  // The demo player's own portrait works (local demo DB only), like their notes.
+  if (campaignId !== DEMO_PLAYER_CAMPAIGN_ID) blockDemoWrite()
   const ts = now()
   const image: StoredImage = {
     id: newId(),

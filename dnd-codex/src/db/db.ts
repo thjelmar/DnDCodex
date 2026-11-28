@@ -22,6 +22,7 @@ import type {
   GenTable,
   DuelRecord,
   OverviewLayoutRecord,
+  LibraryCharacter,
   Template,
   PendingChange,
   SyncStateRow,
@@ -63,6 +64,8 @@ export class CodexDB extends Dexie {
   // through the user_records channel like templates.
   duelHistory!: EntityTable<DuelRecord, 'day'>
   overviewLayout!: EntityTable<OverviewLayoutRecord, 'id'>
+  // The player's account-level character library (T-138). GLOBAL; rides the user_records channel.
+  characters!: EntityTable<LibraryCharacter, 'id'>
   // Local-only sync bookkeeping (Phase 3). Not exported, not mirrored.
   pending!: EntityTable<PendingChange, 'id'>
   syncState!: EntityTable<SyncStateRow, 'campaignId'>
@@ -296,6 +299,11 @@ export class CodexDB extends Dexie {
     // (no Supabase migration).
     this.version(22).stores({
       overviewLayout: 'id, updatedAt',
+    })
+    // v23 adds the player's account-level character library (T-138). Additive; rides the global
+    // user_records channel (kind 'character', no Supabase migration).
+    this.version(23).stores({
+      characters: 'id, updatedAt',
     })
   }
 }

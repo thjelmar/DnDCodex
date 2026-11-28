@@ -6,13 +6,14 @@ import type { GlobalSyncTable } from '../db/types'
 // for the campaign channel.
 
 /** Every Dexie table that participates in the per-user global sync. */
-export const GLOBAL_SYNC_TABLES: GlobalSyncTable[] = ['templates', 'genTables', 'duelHistory', 'overviewLayout']
+export const GLOBAL_SYNC_TABLES: GlobalSyncTable[] = ['templates', 'genTables', 'duelHistory', 'overviewLayout', 'characters']
 
 const TABLE_TO_KIND: Record<GlobalSyncTable, string> = {
   templates: 'template',
   genTables: 'genTable',
   duelHistory: 'duelRecord',
   overviewLayout: 'overviewLayout',
+  characters: 'character',
 }
 
 // Each table's Dexie primary-key field. The record body carries it, so the pull
@@ -24,6 +25,7 @@ export const GLOBAL_TABLE_KEY: Record<GlobalSyncTable, string> = {
   genTables: 'slot',
   duelHistory: 'day',
   overviewLayout: 'id',
+  characters: 'id',
 }
 
 const KIND_TO_TABLE: Record<string, GlobalSyncTable> = Object.fromEntries(

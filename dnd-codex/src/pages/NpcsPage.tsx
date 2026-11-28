@@ -21,6 +21,7 @@ import { BUILTIN_NPC_TEMPLATES } from '../data/builtinTemplates'
 import { randomPersonName } from '../lib/nameGen'
 import { useGenOverrides } from '../lib/useGenOverrides'
 import { TokenIconPicker } from '../components/TokenIcon'
+import { EntityAvatar } from '../components/CharacterAvatar'
 import { tokenImageId } from '../lib/npcTokenArt'
 import { GENERIC_TOKEN_ICON, npcTokenIcon } from '../lib/tokenIcons'
 import type { NPC, SceneToken, StatBlock } from '../db/types'
@@ -81,11 +82,13 @@ export function NpcsPage() {
           {npcs?.map((n) => (
             <div
               key={n.id}
-              className="list-row"
+              className="list-row char-row"
+              data-testid="npc-row"
               style={{ cursor: 'pointer', borderColor: n.id === selectedId ? 'var(--accent)' : undefined }}
               onClick={() => setSelectedId(n.id)}
             >
-              <div>
+              <EntityAvatar imageId={n.imageId} tokenIcon={n.tokenIcon} autoIcon={npcTokenIcon(n)} size={36} />
+              <div style={{ flex: 1, minWidth: 0 }}>
                 <div className="title">{n.name}</div>
                 <div className="sub">{n.role || '—'}</div>
               </div>

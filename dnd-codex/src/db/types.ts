@@ -508,6 +508,25 @@ export interface CharacterSheet {
 }
 
 /**
+ * A character in the player's account library (T-138): not linked to any campaign.
+ * GLOBAL, synced per-user through the user_records channel. Assigning it to a campaign
+ * turns it into a `section: 'character'` PlayerNote there and removes this record;
+ * unassigning does the reverse. The portrait is the cropped image inline (a small data
+ * URL), because stored images belong to a campaign.
+ */
+export interface LibraryCharacter {
+  id: Id
+  title: string
+  body: string
+  tags: string[]
+  portrait?: string | null
+  tokenIcon?: string | null
+  characterData?: CharacterSheet | null
+  createdAt: ISODate
+  updatedAt: ISODate
+}
+
+/**
  * A player's personal entry for a campaign — kept separate from the DM's World
  * Notes. Each entry lives in a section of the player's campaign home.
  */
@@ -526,6 +545,15 @@ export interface PlayerNote extends BaseRecord {
   /** "My Character" entries (section === 'character'): a structured sheet.
    *  Non-indexed like NPC.statBlockData — no Dexie migration. */
   characterData?: CharacterSheet | null
+  /** Characters (T-138): portrait (StoredImage id), shown in the list, the sheet and as
+   *  the token art. Non-indexed and optional, so older records and older releases are fine. */
+  imageId?: Id | null
+  /** Characters (T-138): a token icon picked on purpose, a slug from lib/tokenIconCatalog;
+   *  unset = the portrait, else the automatic icon. */
+  tokenIcon?: string | null
+  /** Characters (T-138): the one the live Me tab and the Join form use. At most one per
+   *  campaign; when none is set the most recently edited character stands in. */
+  active?: boolean
   /** Journal entries written from a live session: the DM's Session id this entry
    *  belongs to, so re-joining the same session reopens the same notes.
    *  Non-indexed — no Dexie migration. */
@@ -713,7 +741,7 @@ export interface OverviewLayoutRecord {
 }
 
 /** Dexie tables synced through the per-user `user_records` channel. */
-export type GlobalSyncTable = 'templates' | 'genTables' | 'duelHistory' | 'overviewLayout'
+export type GlobalSyncTable = 'templates' | 'genTables' | 'duelHistory' | 'overviewLayout' | 'characters'
 
 /** One queued local mutation of global data waiting to be pushed. */
 export interface PendingGlobalChange {

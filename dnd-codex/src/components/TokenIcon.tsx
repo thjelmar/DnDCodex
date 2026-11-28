@@ -21,6 +21,7 @@ export function TokenIconPicker({
   value,
   autoId,
   portraitImageId,
+  portraitUrl,
   onChange,
 }: {
   /** The saved override, or null/undefined for automatic. */
@@ -30,9 +31,13 @@ export function TokenIconPicker({
   /** An image the token wears instead of the automatic icon (an NPC portrait). The
    *  swatch shows it when no icon was picked on purpose. */
   portraitImageId?: string | null
+  /** A portrait given as a data URL (a library character, whose image is not a stored image). */
+  portraitUrl?: string | null
   onChange: (id: string | null) => void
 }) {
-  const portrait = useLiveQuery(() => (portraitImageId ? db.images.get(portraitImageId) : undefined), [portraitImageId])
+  const stored = useLiveQuery(() => (portraitImageId ? db.images.get(portraitImageId) : undefined), [portraitImageId])
+  const portrait = portraitUrl ? { dataUrl: portraitUrl } : stored
+  const hasPortrait = !!(portraitUrl || portraitImageId)
   const [open, setOpen] = useState(false)
   const [q, setQ] = useState('')
   const shown = useMemo(() => {
@@ -46,12 +51,12 @@ export function TokenIconPicker({
       <label>Token icon</label>
       <div className="row" style={{ gap: 8, alignItems: 'center' }}>
         <span className="token-icon-preview" aria-hidden="true" data-testid="token-icon-preview">
-          {portraitImageId && !current && portrait ? (
+          {hasPortrait && !current && portrait ? (
             <img src={portrait.dataUrl} alt="" className="token-icon-portrait" data-testid="token-icon-portrait" />
           ) : effective ? <TokenIcon id={effective} size={28} /> : <span className="faint">Aa</span>}
         </span>
         <span className="faint" style={{ fontSize: 12, flex: 1 }}>
-          {current ? tokenIconLabel(current) : portraitImageId ? 'Portrait' : autoId ? `Automatic (${tokenIconLabel(autoId)})` : 'Automatic'}
+          {current ? tokenIconLabel(current) : hasPortrait ? 'Portrait' : autoId ? `Automatic (${tokenIconLabel(autoId)})` : 'Automatic'}
         </span>
         <button type="button" className="btn btn-sm" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
           {open ? 'Done' : 'Change'}
