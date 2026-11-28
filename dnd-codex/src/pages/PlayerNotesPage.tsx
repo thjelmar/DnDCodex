@@ -1,4 +1,5 @@
-import { Icon } from '../components/Icon'
+import { Icon, type IconName } from '../components/Icon'
+import { ENTITY_KIND_ICON } from '../lib/kindIcons'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -42,15 +43,15 @@ interface SectionDef {
   label: string
   /** Short name for the filter chip. */
   short: string
-  icon: string
+  icon: IconName
   blurb: string
   addLabel: string
 }
 const SECTIONS: SectionDef[] = [
-  { key: 'journal', label: 'Session Journal', short: 'Journal', icon: '📓', blurb: 'What happened, session by session.', addLabel: 'Add entry' },
-  { key: 'quests', label: 'Quests', short: 'Quests', icon: '⚔️', blurb: 'Objectives, leads, and loose threads.', addLabel: 'Add quest' },
-  { key: 'people', label: 'People & Places', short: 'People', icon: '🧑', blurb: "NPCs you've met and where you've been.", addLabel: 'Add entry' },
-  { key: 'notes', label: 'Loose Notes', short: 'Loose', icon: '📝', blurb: 'Anything else worth remembering.', addLabel: 'Add note' },
+  { key: 'journal', label: 'Session Journal', short: 'Journal', icon: 'book', blurb: 'What happened, session by session.', addLabel: 'Add entry' },
+  { key: 'quests', label: 'Quests', short: 'Quests', icon: 'swords', blurb: 'Objectives, leads, and loose threads.', addLabel: 'Add quest' },
+  { key: 'people', label: 'People & Places', short: 'People', icon: 'user', blurb: "NPCs you've met and where you've been.", addLabel: 'Add entry' },
+  { key: 'notes', label: 'Loose Notes', short: 'Loose', icon: 'file-text', blurb: 'Anything else worth remembering.', addLabel: 'Add note' },
 ]
 
 // Where a DM-shared entity lands among the player's own sections.
@@ -62,8 +63,12 @@ const SHARED_KIND_SECTION: Record<string, PlayerNoteSection> = {
   item: 'notes',
 }
 
-const KIND_ICON: Record<string, string> = {
-  npc: '🧑', location: '🗺️', session: '📅', note: '📝', item: '⚔️',
+const KIND_ICON: Record<string, IconName> = {
+  npc: ENTITY_KIND_ICON.npc,
+  location: ENTITY_KIND_ICON.location,
+  session: ENTITY_KIND_ICON.session,
+  note: ENTITY_KIND_ICON.note,
+  item: ENTITY_KIND_ICON.item,
 }
 
 const QUEST_STATUS: { value: string; label: string; color: string }[] = [
@@ -193,7 +198,7 @@ export function PlayerNotesPage() {
     return (
       <div className="content">
         <div className="empty">
-          <div className="big">📓</div>
+          <div className="big"><Icon name="book" size={40} /></div>
           <p>That campaign doesn't exist.</p>
           <Link className="btn" to="/">
             Back to campaigns
@@ -331,7 +336,7 @@ export function PlayerNotesPage() {
       />
       </div>
 
-      <CollapsibleSection storageKey={`player.${campaign.id}.map`} defaultOpen={false} icon="🕸️" label="Map">
+      <CollapsibleSection storageKey={`player.${campaign.id}.map`} defaultOpen={false} icon={<Icon name="map" size={18} />} label="Map">
         <p className="faint" style={{ margin: '2px 0 10px' }}>
           Your People &amp; Places and Quests as a web — drag a bubble onto another to connect them, and spot who
           you haven’t tied in yet.
@@ -466,7 +471,7 @@ function PlayerNotebook({
                       onAdd(s.key)
                     }}
                   >
-                    <span aria-hidden>{s.icon}</span> {s.addLabel} <span className="faint">· {s.label}</span>
+                    <Icon name={s.icon} size={14} /> {s.addLabel} <span className="faint">· {s.label}</span>
                   </button>
                 ))}
               </div>
@@ -500,7 +505,7 @@ function PlayerNotebook({
                     className={`nb-item${viewSharedId === r.id ? ' sel' : ''}`}
                     onClick={() => onOpenShared(r.id)}
                   >
-                    <span className="nb-ico" aria-hidden>{KIND_ICON[r.data.kind] ?? '📄'}</span>
+                    <span className="nb-ico" aria-hidden><Icon name={KIND_ICON[r.data.kind] ?? 'file'} size={15} /></span>
                     <span className="nb-item-main">
                       <span className="nb-item-title">{r.data.title}</span>
                       <span className="nb-item-meta"><span className="shared-pill"><Icon name="eye" size={12} color="inherit" /> Shared by DM</span></span>
@@ -517,7 +522,7 @@ function PlayerNotebook({
                       data-testid="nb-item"
                       onClick={() => onOpen(n.id)}
                     >
-                      <span className="nb-ico" aria-hidden>{section.icon}</span>
+                      <span className="nb-ico" aria-hidden><Icon name={section.icon} size={15} /></span>
                       <span className="nb-item-main">
                         <span className="nb-item-title">{n.title}</span>
                         {noteSummary(n) && <span className="nb-item-prev">{noteSummary(n)}</span>}
@@ -546,7 +551,7 @@ function PlayerNotebook({
           </div>
         ) : (
           <div className="nb-empty" data-testid="nb-empty">
-            <div className="big" aria-hidden>📓</div>
+            <div className="big" aria-hidden><Icon name="book" size={40} /></div>
             <p className="faint">Pick a note from the list, or use New to start one.</p>
           </div>
         )}
@@ -621,7 +626,7 @@ function PlayerEntryEditor({ note, onBack }: { note: PlayerNote; onBack: () => v
         <button className="btn ghost small nb-back" onClick={onBack} aria-label="Back to notes">
           <Icon name="arrow-left" size={13} /> Notes
         </button>
-        <span className="pill-tag">{section?.icon} {section?.label ?? 'Entry'}</span>
+        <span className="pill-tag">{section && <Icon name={section.icon} size={12} />} {section?.label ?? 'Entry'}</span>
         <span style={{ flex: 1 }} />
         <NotesSaveStatus state={saveState} />
         <button
