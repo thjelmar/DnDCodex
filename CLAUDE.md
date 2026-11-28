@@ -29,6 +29,18 @@ Work runs in two kinds of sessions. Keep each one short and scoped to its job.
 `dev` holds approved changes that wait for the weekly release; `main` is the
 live site (Cloudflare Pages deploys it on every push).
 
+### Hub session (reviews the helpers)
+
+A hub session starts helpers, relays the owner's feedback to them, and merges
+their PRs on the owner's yes. Before it calls a helper's PR ready to merge, it
+reviews the PR's preview, and for any UI or touch change it also runs that
+preview in the iOS Simulator (`Inspect iPhone`, Safari, portrait and landscape
+where layout changes). Use the demo for player-side checks, because Google
+sign-in works only on the production domain. Report what you checked and what
+the simulator can't show (the real keyboard, a real two-finger pinch, signed-in
+flows, a live push). Skip the simulator for docs-only and pure-logic PRs, and
+say so.
+
 ### Helper session (one per change)
 
 A change is one ticket or request that ships on its own. Follow-ups to the same
