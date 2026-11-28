@@ -166,4 +166,38 @@ test.describe('blank drafts are not kept (T-125)', () => {
     await page.waitForTimeout(2500)
     expect(await rows(page, 'npcs')).toHaveLength(1)
   })
+
+  test('the player notebook: a blank New entry is removed, a titled one stays', async ({ page }) => {
+    const cid = 'bd-player'
+    await page.goto('/')
+    await page.waitForFunction(async () => (await indexedDB.databases()).some((d) => d.name === 'dnd-codex'))
+    await page.evaluate(async (id) => {
+      const t = '2026-11-27T12:00:00Z'
+      await new Promise<void>((res, rej) => {
+        const r = indexedDB.open('dnd-codex')
+        r.onerror = () => rej(r.error)
+        r.onsuccess = () => {
+          const tx = r.result.transaction('campaigns', 'readwrite')
+          tx.objectStore('campaigns').put({ id, name: 'Frozen City', role: 'player', createdAt: t, updatedAt: t })
+          tx.oncomplete = () => res()
+        }
+      })
+    }, cid)
+    await page.goto(`/#/player/${cid}`)
+    await page.getByTestId('nb-new').click()
+    await page.getByTestId('nb-new-quests').click()
+    await page.waitForTimeout(1200) // the editor's debounced save writes the same blank values back
+    expect(await rows(page, 'playerNotes')).toHaveLength(1)
+    await page.goto('/#/')
+    await expect.poll(() => rows(page, 'playerNotes'), { timeout: 15000 }).toHaveLength(0)
+
+    await page.goto(`/#/player/${cid}`)
+    await page.getByTestId('nb-new').click()
+    await page.getByTestId('nb-new-quests').click()
+    await page.getByTestId('nb-entry').getByLabel('Title').fill('Free the ferryman')
+    await expect.poll(async () => (await rows(page, 'playerNotes'))[0]?.title).toBe('Free the ferryman')
+    await page.goto('/#/')
+    await page.waitForTimeout(2500)
+    expect(await rows(page, 'playerNotes')).toHaveLength(1)
+  })
 })
