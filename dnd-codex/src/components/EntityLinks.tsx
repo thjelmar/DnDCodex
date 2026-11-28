@@ -13,6 +13,7 @@ import {
   createNote,
   createSession,
 } from '../db/repo'
+import { ENTITY_KIND_ICON } from '../lib/kindIcons'
 import { AddLinkButton } from './AddLinkButton'
 import type { EntityKind, Id, Link } from '../db/types'
 
@@ -75,15 +76,7 @@ function useCampaignEntities(campaignId: Id): NamedEntity[] {
   )
 }
 
-const KIND_ICON: Record<EntityKind, string> = {
-  campaign: '📚',
-  session: '📝',
-  npc: '🧑',
-  location: '📍',
-  item: '⚔️',
-  note: '📄',
-  playernote: '📓',
-}
+const KIND_ICON = ENTITY_KIND_ICON
 
 export function EntityLinks({
   campaignId,
@@ -135,7 +128,7 @@ export function EntityLinks({
           <span key={c.link.id} className="tag" style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
             <span className="faint">{c.label}</span>
             <span>
-              {KIND_ICON[c.otherKind]} {nameOf(c.otherKind, c.otherId)}
+              <Icon name={KIND_ICON[c.otherKind]} size={14} style={{ verticalAlign: '-2px' }} /> {nameOf(c.otherKind, c.otherId)}
             </span>
             <button
               onClick={() => deleteLink(c.link.id)}

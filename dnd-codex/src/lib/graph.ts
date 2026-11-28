@@ -1,6 +1,7 @@
 import { db } from '../db/db'
 import { deleteLink, linksForEntity, updateNPC, updateLocation } from '../db/repo'
 import type { EntityKind, Id } from '../db/types'
+import type { IconName } from '../components/Icon'
 
 // The thought map is a visual lens over the connections that already exist in a
 // campaign — the explicit `links` table (the "Connections" a DM adds by hand)
@@ -64,12 +65,12 @@ export interface CampaignGraph {
 
 export const NODE_KINDS: NodeKind[] = ['npc', 'location', 'item', 'note', 'session']
 
-export const KIND_META: Record<NodeKind, { label: string; icon: string; color: string; section: string }> = {
-  npc: { label: 'NPCs', icon: '🧑', color: '#a78bfa', section: 'npcs' },
-  location: { label: 'Locations', icon: '📍', color: '#4ade80', section: 'locations' },
-  item: { label: 'Items', icon: '⚔️', color: '#fbbf24', section: 'items' },
-  note: { label: 'Notes', icon: '📄', color: '#60a5fa', section: 'notes' },
-  session: { label: 'Sessions', icon: '📝', color: '#f472b6', section: 'sessions' },
+export const KIND_META: Record<NodeKind, { label: string; icon: IconName; color: string; section: string }> = {
+  npc: { label: 'NPCs', icon: 'user', color: '#a78bfa', section: 'npcs' },
+  location: { label: 'Locations', icon: 'pin', color: '#4ade80', section: 'locations' },
+  item: { label: 'Items', icon: 'swords', color: '#fbbf24', section: 'items' },
+  note: { label: 'Notes', icon: 'file-text', color: '#60a5fa', section: 'notes' },
+  session: { label: 'Sessions', icon: 'book', color: '#f472b6', section: 'sessions' },
 }
 
 const key = (kind: NodeKind, id: Id) => `${kind}:${id}`

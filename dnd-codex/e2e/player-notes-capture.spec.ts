@@ -124,3 +124,35 @@ test.describe('touch screen', () => {
     expect(size).toBe('16px')
   })
 })
+
+// T-132: a typed leading character wins over a picked pill and lights its own pill; Add resets both.
+for (const [name, size] of [['desktop', { width: 1440, height: 900 }], ['phone', { width: 390, height: 780 }]] as const) {
+  test(`demo player: typed prefix selects its pill, and Add resets it (${name})`, async ({ page }) => {
+    await page.setViewportSize(size)
+    await openDemoPlayerNotes(page)
+    const capture = page.getByTestId('capture-input')
+    const pill = (t: string) => page.getByTestId(`capture-chip-${t}`)
+    await expect(capture).toBeEnabled()
+
+    // No pill picked: the typed character lights its pill and the hint names the type.
+    await capture.fill('@Old Tam')
+    await expect(pill('npc')).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByTestId('note-capture')).toContainText('Adds as NPC')
+
+    // A different pill was picked first: the typed character wins and the pill switches.
+    await capture.fill('')
+    await pill('loot').click()
+    await expect(pill('loot')).toHaveAttribute('aria-pressed', 'true')
+    await capture.fill('#Ferry landing')
+    await expect(pill('place')).toHaveAttribute('aria-pressed', 'true')
+    await expect(pill('loot')).toHaveAttribute('aria-pressed', 'false')
+    await expect(page.getByTestId('note-capture')).toContainText('Adds as Place')
+
+    // Add clears the text and the pill.
+    await page.getByTestId('capture-add').click()
+    await expect(capture).toHaveValue('')
+    for (const t of ['npc', 'place', 'loot', 'quest', 'ask']) await expect(pill(t)).toHaveAttribute('aria-pressed', 'false')
+    await capture.fill('plain text')
+    await expect(page.getByTestId('note-capture')).not.toContainText('Adds as')
+  })
+}

@@ -1,4 +1,4 @@
-import { Icon } from './Icon'
+import { Icon, type IconName } from './Icon'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Modal } from './Modal'
 import { useConfirm } from './ConfirmDialog'
@@ -7,8 +7,13 @@ import { seedPosition, stepLayout, type SimNode } from '../lib/forceLayout'
 
 interface MetaEntry {
   label: string
-  icon: string
+  icon: IconName
   color: string
+}
+
+/** Inline label glyph for a node kind (text-sized, in accent color). */
+function kindIcon(name: IconName | undefined) {
+  return name ? <Icon name={name} size={13} style={{ verticalAlign: '-2px' }} /> : null
 }
 
 /**
@@ -391,7 +396,7 @@ export function ThoughtMap({ graph, config }: { graph: CampaignGraph | undefined
         >
           {graph && view.nodes.length === 0 && (
             <div className="empty" style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-              <div className="big">🕸️</div>
+              <div className="big"><Icon name="link" size={40} strokeWidth={1.4} /></div>
               <p className="faint">
                 {graph.nodes.length === 0 ? config.emptyHint : 'Everything is hidden — re-enable a category above.'}
               </p>
@@ -475,9 +480,9 @@ export function ThoughtMap({ graph, config }: { graph: CampaignGraph | undefined
                       stroke={isLinkTarget ? 'var(--accent)' : isSel ? 'var(--text)' : 'var(--bg)'}
                       strokeWidth={isLinkTarget || isSel ? 2.5 : 2}
                     />
-                    <text textAnchor="middle" dy={4} style={{ fontSize: 11, pointerEvents: 'none' }}>
-                      {meta.icon}
-                    </text>
+                    <g transform="translate(-6.5,-6.5)" style={{ pointerEvents: 'none' }}>
+                      <Icon name={meta.icon} size={13} strokeWidth={2.2} color="var(--bg)" />
+                    </g>
                     <text
                       textAnchor="middle"
                       y={r + 13}
@@ -568,7 +573,7 @@ function RelationshipModal({
       }
     >
       <div className="row" style={{ gap: 8, alignItems: 'center', flexWrap: 'wrap', marginBottom: 12 }}>
-        <span className="tag">{config.meta[a.kind]?.icon} {a.name}</span>
+        <span className="tag">{kindIcon(config.meta[a.kind]?.icon)} {a.name}</span>
         <button
           className="btn ghost small"
           onClick={() => setSwap((s) => !s)}
@@ -577,7 +582,7 @@ function RelationshipModal({
         >
           →⇄
         </button>
-        <span className="tag">{config.meta[b.kind]?.icon} {b.name}</span>
+        <span className="tag">{kindIcon(config.meta[b.kind]?.icon)} {b.name}</span>
       </div>
       <div className="field">
         <label>{a.name} …</label>
@@ -703,7 +708,7 @@ function NodePanel({
 
       <div className="row wrap" style={{ gap: 6, marginTop: 10 }}>
         <button className="btn small" onClick={() => config.onOpen(node)}>
-          Open {meta?.icon} →
+          Open {kindIcon(meta?.icon)} →
         </button>
       </div>
 
@@ -734,7 +739,7 @@ function NodePanel({
                 {edge.derived && <span title="Inferred from this entry's fields"> · auto</span>}
               </span>
               <div style={{ fontSize: 13, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {config.meta[other!.kind]?.icon} {other!.name}
+                {kindIcon(config.meta[other!.kind]?.icon)} {other!.name}
               </div>
             </button>
             <button
@@ -761,7 +766,7 @@ function NodePanel({
         <option value="">Link to…</option>
         {options.map((o) => (
           <option key={o.key} value={o.key}>
-            {config.meta[o.kind]?.icon} {o.name}
+            {o.name}
           </option>
         ))}
       </select>

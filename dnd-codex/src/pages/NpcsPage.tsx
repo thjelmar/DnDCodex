@@ -53,7 +53,7 @@ export function NpcsPage() {
   const selected = npcs?.find((n) => n.id === selectedId) ?? null
 
   async function add() {
-    const n = await createNPC(campaign.id)
+    const n = await createNPC(campaign.id, {}, { draft: true })
     setSelectedId(n.id)
   }
 
@@ -107,7 +107,7 @@ export function NpcsPage() {
           />
         ) : (
           <div className="empty">
-            <div className="big">🧑</div>
+            <div className="big"><Icon name="user" size={40} strokeWidth={1.4} /></div>
             <p>Select an NPC or create one.</p>
           </div>
         )

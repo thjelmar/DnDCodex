@@ -23,7 +23,7 @@ export function FamiliesPage() {
     <div>
       <div className="row between" style={{ alignItems: 'center', marginBottom: 6 }}>
         <h2 className="mb-0">Families</h2>
-        <button className="btn small primary" onClick={() => createFamily(campaign.id)}>
+        <button className="btn small primary" onClick={() => createFamily(campaign.id, {}, { draft: true })}>
           <Icon name="plus" size={13} color="inherit" /> New family
         </button>
       </div>
@@ -36,7 +36,7 @@ export function FamiliesPage() {
         <p className="faint">Loading…</p>
       ) : families.length === 0 ? (
         <div className="empty" style={{ marginTop: 20 }}>
-          <div className="big">👪</div>
+          <div className="big"><Icon name="users" size={40} strokeWidth={1.4} /></div>
           <p className="faint">No families yet. Add one, then assign NPCs to it from their sheet.</p>
         </div>
       ) : (

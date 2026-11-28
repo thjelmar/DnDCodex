@@ -9,7 +9,7 @@ import { pushLiveCombat, stopLiveCombat, useLiveCombat } from '../auth/liveComba
 import { useLiveSession } from '../lib/useLiveSession'
 import { useCombatState } from '../components/CombatRoster'
 import { setCombatMembers, setRevealContext } from '../lib/revealContext'
-import { activeIds as actingIds, makeCombatant, removeCombatants, resortKeepTurn, setCombat, getCombat, stepTurn, type Combatant } from '../lib/combat'
+import { activeIds as actingIds, addLateJoiner, makeCombatant, removeCombatants, resortKeepTurn, setCombat, getCombat, stepTurn, type Combatant } from '../lib/combat'
 import { cleanConditions, shouldAdoptConditions } from '../lib/playerConditions'
 import { publicCombat, type PublicCombatRow, type TokenFacts } from '../lib/liveCombat'
 import { useIsKeeperLeader } from './LiveSceneKeeper'
@@ -194,9 +194,12 @@ function CombatPusher({
         }
         const c: Combatant = { ...makeCombatant({ name: r.name, isPC: true, initiative: r.initiative, hp: r.hp, controlledBy: r.controlledBy }), id: r.id }
         if (r.maxHp != null) c.maxHp = r.maxHp
-        setCombat((s) => resortKeepTurn({ ...s, combatants: [...s.combatants, c] }))
+        const before = getCombat()
+        setCombat((s) => addLateJoiner(s, c))
+        const after = getCombat()
+        const tookTurn = after.active && before.combatants[before.turnIndex]?.id !== c.id && after.combatants[after.turnIndex]?.id === c.id
         pushedRows.current.set(r.id, r)
-        notify(`${r.name} joined initiative (${r.initiative ?? '–'}).`, () => {
+        notify(`${r.name} joined initiative (${r.initiative ?? '–'})${tookTurn ? ' and takes the turn' : ''}.`, () => {
           setCombat((s) => removeCombatants(s, new Set([r.id])))
           dropRow(r.id)
         })

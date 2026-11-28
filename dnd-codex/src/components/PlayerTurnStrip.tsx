@@ -12,9 +12,13 @@ import { initials } from '../lib/tabletop'
 // gathers initiative it shows Join initiative; a pop-up above the strip sets the initiative number or
 // leaves the combat. Chips carry initials only, never HP. This file never imports the DM's reveal guard.
 
-/** True while the DM is asking and this player is not in the order: drives the badge on the tab. */
+/**
+ * True while a combat is gathering or running and this player is not in the order: drives the
+ * highlight on Join initiative and the badge on the Initiative tab (T-134). It clears once the
+ * player joins or the combat ends.
+ */
 export function needsInitiative(combat: LiveCombat | null, userId: string | null): boolean {
-  return !!combat && combat.phase === 'gathering' && !!userId && !combat.rows.some((r) => r.controlledBy === userId)
+  return !!combat && !!userId && !combat.rows.some((r) => r.controlledBy === userId)
 }
 
 export function PlayerTurnStrip({

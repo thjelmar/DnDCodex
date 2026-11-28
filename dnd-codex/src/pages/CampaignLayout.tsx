@@ -38,7 +38,7 @@ export function CampaignLayout() {
     return (
       <div className="content">
         <div className="empty">
-          <div className="big">🗺️</div>
+          <div className="big"><Icon name="map" size={40} strokeWidth={1.4} /></div>
           <p>That campaign doesn't exist.</p>
           <Link className="btn" to="/">
             Back to campaigns

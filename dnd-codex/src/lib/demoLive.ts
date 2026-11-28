@@ -329,7 +329,15 @@ export const demoPlayer = {
     const id = isHero ? T_HERO : `demo-pc-${Math.random().toString(36).slice(2, 6)}`
     const row: LiveCombatRow = { id, controlledBy: DEMO_PLAYER_ID, source: 'player', endTurnRequestedAt: null, name, kind: 'pc', initiative, sortOrder: 0, hp, maxHp, healthMarker: null, conditions: [], groupCount: null }
     const rows = withOrder([...c.rows, row])
-    commitCombat({ ...c, rows }, `Thalia joined at initiative ${initiative}.`)
+    // Same rule as the DM's client (addLateJoiner in lib/combat.ts, T-135): in round 1 a newcomer who
+    // ranks above the acting row takes the turn; later rounds only slot the newcomer into the order.
+    const curId = c.activeIds[0]
+    const oldCur = [...c.rows].sort((a, b) => a.sortOrder - b.sortOrder).findIndex((r) => r.id === curId)
+    const curIdx = rows.findIndex((r) => r.id === curId)
+    const newIdx = rows.findIndex((r) => r.id === id)
+    // Not above anyone who already acted (the rows before the acting one): no second turns.
+    const takesTurn = c.phase === 'active' && c.round === 1 && curIdx >= 0 && newIdx >= oldCur && newIdx < curIdx
+    commitCombat({ ...c, rows, activeIds: takesTurn ? [id] : c.activeIds }, `Thalia joined at initiative ${initiative}${takesTurn ? ' and takes the turn' : ''}.`)
     return id
   },
 

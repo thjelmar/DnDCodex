@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { Icon } from '../components/Icon'
 import { Link } from 'react-router-dom'
 import { EditTemplateModal } from '../components/LibraryPublish'
 import { Modal } from '../components/Modal'
@@ -47,7 +48,7 @@ export function BattleLibraryManagePage() {
     return (
       <div className="content">
         <div className="empty" data-testid="library-manage-denied">
-          <div className="big">🗺️</div>
+          <div className="big"><Icon name="map" size={40} strokeWidth={1.4} /></div>
           <p>Only the site owner can manage the battle map library.</p>
           <Link to="/tools/battlemaps">Back to the library</Link>
         </div>

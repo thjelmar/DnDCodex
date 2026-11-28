@@ -1,5 +1,6 @@
 import { db } from '../db/db'
 import type { Id } from '../db/types'
+import type { IconName } from '../components/Icon'
 
 // A normalized view over every tagged entity in a campaign, used by the tag
 // browser, the tag autocomplete, and tag chips. Each entity is reduced to a
@@ -12,17 +13,17 @@ export interface TaggedEntity {
   id: Id
   name: string
   tags: string[]
-  icon: string
+  icon: IconName
   to: string
 }
 
-export const KIND_ICON: Record<TaggedKind, string> = {
-  session: '📝',
-  npc: '🧑',
-  location: '📍',
-  item: '⚔️',
-  note: '📄',
-  rolltable: '🎲',
+export const KIND_ICON: Record<TaggedKind, IconName> = {
+  session: 'book',
+  npc: 'user',
+  location: 'pin',
+  item: 'swords',
+  note: 'file-text',
+  rolltable: 'dice',
 }
 
 export const KIND_LABEL: Record<TaggedKind, string> = {

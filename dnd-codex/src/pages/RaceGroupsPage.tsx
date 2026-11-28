@@ -23,7 +23,7 @@ export function RaceGroupsPage() {
     <div>
       <div className="row between" style={{ alignItems: 'center', marginBottom: 6 }}>
         <h2 className="mb-0">Race Groups</h2>
-        <button className="btn small primary" onClick={() => createRaceGroup(campaign.id)}>
+        <button className="btn small primary" onClick={() => createRaceGroup(campaign.id, {}, { draft: true })}>
           <Icon name="plus" size={13} color="inherit" /> New group
         </button>
       </div>
@@ -36,7 +36,7 @@ export function RaceGroupsPage() {
         <p className="faint">Loading…</p>
       ) : groups.length === 0 ? (
         <div className="empty" style={{ marginTop: 20 }}>
-          <div className="big">🧬</div>
+          <div className="big"><Icon name="sparkles" size={40} strokeWidth={1.4} /></div>
           <p className="faint">No race groups yet. Add one to start building your world’s peoples.</p>
         </div>
       ) : (

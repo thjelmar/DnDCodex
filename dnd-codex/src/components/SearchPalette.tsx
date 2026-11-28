@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { Icon } from './Icon'
 import { searchAll, type SearchResult } from '../lib/search'
 
 // A Cmd/Ctrl+K command palette that searches every campaign and entity and
@@ -125,8 +126,8 @@ export function SearchPalette({ open, onClose }: { open: boolean; onClose: () =>
                   borderLeft: i === active ? '3px solid var(--accent)' : '3px solid transparent',
                 }}
               >
-                <span style={{ fontSize: 18, lineHeight: '22px' }} aria-hidden>
-                  {r.icon}
+                <span style={{ lineHeight: '22px' }} aria-hidden>
+                  <Icon name={r.icon} size={18} />
                 </span>
                 <div style={{ minWidth: 0, flex: 1 }}>
                   <div className="row between" style={{ gap: 8 }}>

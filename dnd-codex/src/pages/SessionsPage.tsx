@@ -60,7 +60,7 @@ export function SessionsPage() {
     const s = await createSession(campaign.id, {
       title: `Session ${(sessions?.length ?? 0) + 1}`,
       date: todayISODate(),
-    })
+    }, { draft: true })
     setSelectedId(s.id)
   }
 
@@ -109,7 +109,7 @@ export function SessionsPage() {
           <SessionEditor key={selected.id} session={selected} onDelete={() => setSelectedId(null)} />
         ) : (
           <div className="empty">
-            <div className="big">📝</div>
+            <div className="big"><Icon name="file-text" size={40} strokeWidth={1.4} /></div>
             <p>Select a session, or create one to start taking notes.</p>
           </div>
         )
@@ -194,7 +194,7 @@ function SessionEditor({ session, onDelete }: { session: Session; onDelete: () =
 
       <div className="row between" style={{ margin: '20px 0 6px' }}>
         <label className="muted" style={{ fontSize: 13, fontWeight: 500 }}>
-          🔒 DM-only Notes
+          <Icon name="lock" size={13} style={{ verticalAlign: '-2px' }} /> DM-only Notes
         </label>
         <button className="btn ghost small" onClick={() => setShowDm((s) => !s)}>
           {showDm ? 'Hide' : 'Show'}

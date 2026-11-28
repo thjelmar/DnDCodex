@@ -29,7 +29,7 @@ export function NotesPage() {
   const selected = notes?.find((n) => n.id === selectedId) ?? null
 
   async function add() {
-    const n = await createNote(campaign.id)
+    const n = await createNote(campaign.id, {}, { draft: true })
     setSelectedId(n.id)
   }
 
@@ -68,7 +68,7 @@ export function NotesPage() {
           <NoteEditor key={selected.id} note={selected} onDelete={() => setSelectedId(null)} />
         ) : (
           <div className="empty">
-            <div className="big">📖</div>
+            <div className="big"><Icon name="book" size={40} strokeWidth={1.4} /></div>
             <p>Select a note or create one to start building your world.</p>
           </div>
         )
