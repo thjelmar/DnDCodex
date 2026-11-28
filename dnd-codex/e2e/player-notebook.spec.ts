@@ -173,7 +173,7 @@ test.describe('filter tabs stay on one line', () => {
         expect(rowBox.sw, 'no scrolling: every tab fits').toBeLessThanOrEqual(rowBox.cw)
         expect(rects[rects.length - 1].right, 'the last tab is fully visible').toBeLessThanOrEqual(rowBox.r)
         const labels = (await tabs.allInnerTexts()).map((t) => t.replace(/\s*\d+$/, '').trim())
-        expect(labels).toEqual(['All', 'Journal', 'Char.', 'Quests', 'People', 'Loose'])
+        expect(labels).toEqual(['All', 'Journal', 'Quests', 'People', 'Loose'])
         const box = await page.getByTestId('notebook').boundingBox()
         expect(box && box.x + box.width <= w, 'no horizontal page overflow').toBe(true)
       })

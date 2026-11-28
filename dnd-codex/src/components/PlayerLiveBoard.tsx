@@ -1,5 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useAuth } from '../auth/AuthProvider'
+import { db } from '../db/db'
+import { pickActiveCharacter } from '../lib/characters'
+import { isTokenIcon } from '../lib/tokenIcons'
 import { liveTokensForBoard, moveMyToken, placeMyTemplate, removeMyTemplate, usePlayerTemplates, useLiveScene } from '../auth/liveScene'
 import { getMyColor, setMyColor } from '../auth/cloud'
 import { useFullscreen } from '../lib/useFullscreen'
@@ -245,11 +248,41 @@ export function PlayerLiveBoardView({
     () => live.tokens.filter((t) => ownIds.has(t.id) && t.speedFt != null && ringSquares(t.speedFt) > 0),
     [live.tokens, ownIds],
   )
-  const board = useMemo(() => {
+  // The active character's portrait (T-138): worn by this player's own token on this device.
+  // Other people's screens keep the DM's art until the portrait is shared with the table.
+  // Read once per session (no live subscription), and only set when there is a portrait, so a
+  // player without one renders exactly as before.
+  const [myPortrait, setMyPortrait] = useState<{ name: string; dataUrl: string } | null>(null)
+  useEffect(() => {
+    let alive = true
+    void (async () => {
+      if (!linkedCampaignId) return
+      const camp = await db.campaigns.filter((c) => c.linkedCampaignId === linkedCampaignId).first()
+      if (!camp) return
+      const notes = await db.playerNotes.where('campaignId').equals(camp.id).filter((n) => n.section === 'character').toArray()
+      const a = pickActiveCharacter(notes)
+      if (!a?.imageId || isTokenIcon(a.tokenIcon)) return
+      const img = await db.images.get(a.imageId)
+      if (alive && img) setMyPortrait({ name: (a.title || '').trim().toLowerCase(), dataUrl: img.dataUrl })
+    })()
+    return () => { alive = false }
+  }, [linkedCampaignId])
+  const baseBoard = useMemo(() => {
     const b = liveTokensForBoard(live.tokens)
     if (!myColor) return b
     return { ...b, tokens: b.tokens.map((t) => (ownIds.has(t.id) ? { ...t, color: myColor } : t)) }
   }, [live.tokens, myColor, ownIds])
+  // The same board, with the portrait on this player's own token when there is one.
+  const board = useMemo(() => {
+    if (!myPortrait) return baseBoard
+    const wearsPortrait = (t: (typeof live.tokens)[number]) =>
+      ownIds.has(t.id) && !t.portrait && !t.icon && (ownIds.size === 1 || t.label.trim().toLowerCase() === myPortrait.name)
+    const wearing = new Set(live.tokens.filter(wearsPortrait).map((t) => t.id))
+    if (wearing.size === 0) return baseBoard
+    const portraits = { ...baseBoard.portraits }
+    for (const id of wearing) portraits[id] = myPortrait.dataUrl
+    return { ...baseBoard, portraits, tokens: baseBoard.tokens.map((t) => (wearing.has(t.id) ? { ...t, imageId: t.id } : t)) }
+  }, [baseBoard, live.tokens, ownIds, myPortrait])
 
   // Every area on the board: the DM's templates plus the ones players dropped.
   const allTemplates = useMemo(

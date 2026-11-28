@@ -26,6 +26,7 @@ export function PlayerNav({ campaignId }: { campaignId: string }) {
 
   const NAV: NavEntry[] = [
     { to: base, label: 'Home', end: true },
+    { to: `${base}/characters`, label: 'Characters' },
     { to: `${base}/story`, label: 'Story so far' },
     {
       label: 'Shared',

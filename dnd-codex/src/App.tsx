@@ -65,6 +65,8 @@ const WorldMapPage = lazyWithRetry(() => import('./pages/WorldMapPage').then((m)
 const BattleMapPage = lazyWithRetry(() => import('./pages/BattleMapPage').then((m) => ({ default: m.BattleMapPage })))
 const TagsPage = lazyWithRetry(() => import('./pages/TagsPage').then((m) => ({ default: m.TagsPage })))
 const PlayerNotesPage = lazyWithRetry(() => import('./pages/PlayerNotesPage').then((m) => ({ default: m.PlayerNotesPage })))
+const CharacterLibraryPage = lazyWithRetry(() => import('./pages/CharacterLibraryPage').then((m) => ({ default: m.CharacterLibraryPage })))
+const PlayerCharactersPage = lazyWithRetry(() => import('./pages/PlayerCharactersPage').then((m) => ({ default: m.PlayerCharactersPage })))
 const PlayerStoryPage = lazyWithRetry(() => import('./pages/PlayerStoryPage').then((m) => ({ default: m.PlayerStoryPage })))
 const PlayerLootPage = lazyWithRetry(() => import('./pages/PlayerLootPage').then((m) => ({ default: m.PlayerLootPage })))
 const PlayerGalleryPage = lazyWithRetry(() => import('./pages/PlayerGalleryPage').then((m) => ({ default: m.PlayerGalleryPage })))
@@ -393,6 +395,10 @@ function PlayerNotesNav({ onAddPlayerCampaign }: { onAddPlayerCampaign: () => vo
 
   return (
     <>
+      <NavLink to="/characters" className="nav-link" data-testid="nav-characters">
+        <span className="ico"><Icon name="user" /></span>
+        <span>My characters</span>
+      </NavLink>
       {hasCampaigns && (
         <>
           <button
@@ -659,6 +665,7 @@ export function App() {
             <Route path="/campaigns" element={<CampaignsPage />} />
             <Route path="/backup" element={<BackupPage />} />
             <Route path="/changelog" element={<ChangelogPage />} />
+            <Route path="/characters" element={<CharacterLibraryPage />} />
             <Route path="/credits" element={<CreditsPage />} />
             <Route path="/tickets" element={<TicketsPage />} />
             <Route path="/bug-reports" element={<Navigate to="/tickets" replace />} />
@@ -673,6 +680,7 @@ export function App() {
             <Route path="/tools/combat" element={<CombatTrackerPage />} />
             <Route path="/run/:campaignId" element={<RunPage />} />
             <Route path="/player/:campaignId" element={<PlayerNotesPage />} />
+            <Route path="/player/:campaignId/characters" element={<PlayerCharactersPage />} />
             <Route path="/player/:campaignId/story" element={<PlayerStoryPage />} />
             <Route path="/player/:campaignId/session" element={<DemoPlayerAuth><PlayerSessionPage /></DemoPlayerAuth>} />
             <Route path="/player/:campaignId/handouts" element={<PlayerHandoutsPage />} />

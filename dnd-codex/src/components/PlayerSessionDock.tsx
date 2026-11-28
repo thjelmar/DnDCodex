@@ -1,7 +1,9 @@
 import { useEffect, type ReactNode } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db/db'
-import { updatePlayerNote } from '../db/repo'
+import { updatePlayerNote, setActiveCharacter } from '../db/repo'
+import { CharacterAvatar } from './CharacterAvatar'
+import { pickActiveCharacter, sortCharacters } from '../lib/characters'
 import { createPortal } from 'react-dom'
 import { Icon } from './Icon'
 import { Inspector, type ExtraInspectorTab } from './battlemap/Inspector'
@@ -139,9 +141,28 @@ function MeTab({ combat, cloudCampaignId, localCampaignId, userId }: { combat: L
       </div>
     )
   }
+  // The Me tab shows the active character (T-138); with several, a switcher picks another.
+  const active = pickActiveCharacter(notes)
+  const shown = active ? [active] : []
+  const all = sortCharacters(notes)
   return (
     <div className="pl-me" data-testid="me-tab">
-      {notes.map((n) => {
+      {all.length > 1 && (
+        <div className="pl-me-switch" role="group" aria-label="Active character">
+          {all.map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              className={`pl-me-pick${c.id === active?.id ? ' on' : ''}`}
+              aria-pressed={c.id === active?.id}
+              onClick={() => void setActiveCharacter(localCampaignId, c.id)}
+            >
+              <CharacterAvatar note={c} size={24} /> {c.title || 'Character'}
+            </button>
+          ))}
+        </div>
+      )}
+      {shown.map((n) => {
         const sheet = n.characterData
         const max = sheet?.maxHp ?? null
         const cur = sheet?.currentHp ?? max
@@ -154,7 +175,7 @@ function MeTab({ combat, cloudCampaignId, localCampaignId, userId }: { combat: L
         }
         return (
           <div key={n.id} className="pl-me-card">
-            <div className="pl-me-head"><b>{n.title || 'My character'}</b>{row && <span className="faint"> · in initiative ({row.initiative ?? '–'})</span>}</div>
+            <div className="pl-me-head"><CharacterAvatar note={n} size={32} /> <b>{n.title || 'My character'}</b>{row && <span className="faint"> · in initiative ({row.initiative ?? '–'})</span>}</div>
             <div className="pl-me-stats">
               <div className="pl-me-stat">
                 <small>Hit points</small>

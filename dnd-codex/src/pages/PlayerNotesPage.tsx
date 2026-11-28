@@ -12,7 +12,8 @@ import {
   createLink,
 } from '../db/repo'
 import { RichTextEditor } from '../components/RichTextEditor'
-import { CharacterSheetEditor, CharacterSheetView, DdbImport, emptyCharacterSheet, totalLevel } from '../components/CharacterSheet'
+import { CharacterAvatar } from '../components/CharacterAvatar'
+import { characterSubtitle, pickActiveCharacter } from '../lib/characters'
 import { TagInput } from '../components/TagInput'
 import { CampaignLinks } from '../components/CampaignLinks'
 import { ThoughtMap, type MapConfig } from '../components/ThoughtMap'
@@ -34,7 +35,7 @@ import { useConfirm } from '../components/ConfirmDialog'
 import { disconnectEdge, disconnectNode, type CampaignGraph } from '../lib/graph'
 import { buildPlayerGraph, PLAYER_KIND_META, PLAYER_MAP_SECTIONS } from '../lib/playerGraph'
 import { formatDate } from '../lib/format'
-import type { CharacterSheet, PlayerNote, PlayerNoteSection } from '../db/types'
+import type { PlayerNote, PlayerNoteSection } from '../db/types'
 
 interface SectionDef {
   key: PlayerNoteSection
@@ -47,7 +48,6 @@ interface SectionDef {
 }
 const SECTIONS: SectionDef[] = [
   { key: 'journal', label: 'Session Journal', short: 'Journal', icon: '📓', blurb: 'What happened, session by session.', addLabel: 'Add entry' },
-  { key: 'character', label: 'My Character', short: 'Char.', icon: '🧝', blurb: 'Your PC — sheet notes, backstory, goals.', addLabel: 'Add page' },
   { key: 'quests', label: 'Quests', short: 'Quests', icon: '⚔️', blurb: 'Objectives, leads, and loose threads.', addLabel: 'Add quest' },
   { key: 'people', label: 'People & Places', short: 'People', icon: '🧑', blurb: "NPCs you've met and where you've been.", addLabel: 'Add entry' },
   { key: 'notes', label: 'Loose Notes', short: 'Loose', icon: '📝', blurb: 'Anything else worth remembering.', addLabel: 'Add note' },
@@ -124,8 +124,15 @@ export function PlayerNotesPage() {
   // realtime re-push updates the open card and an un-share closes it.
   const viewShared = viewSharedId ? sharedRows.find((r) => r.id === viewSharedId) ?? null : null
   useEffect(() => {
-    if (sel) setEditingId(sel)
-  }, [sel])
+    if (!sel) return
+    // A character is no longer a notebook entry (T-138): send old links to the Characters page.
+    const target = notes?.find((n) => n.id === sel)
+    if (target?.section === 'character') {
+      navigate(`/player/${campaignId}/characters?sel=${sel}`, { replace: true })
+      return
+    }
+    setEditingId(sel)
+  }, [sel, notes, campaignId, navigate])
   const nbRef = useRef<HTMLDivElement>(null)
   // Select a note (from the list, the character card or the map) and bring the notebook into view.
   function openNote(id: string) {
@@ -222,7 +229,7 @@ export function PlayerNotesPage() {
 
   const journalNotes = bySection.get('journal') ?? []
   const showStory = hasRecap(sharedRows, journalNotes)
-  const character = (bySection.get('character') ?? [])[0]
+  const character = pickActiveCharacter(notes ?? [])
 
   return (
     <div className="content player-page">
@@ -283,22 +290,16 @@ export function PlayerNotesPage() {
       {(character || showStory) && (
         <div className="player-spotlight">
           {character && (
-            <button className="player-character-card" onClick={() => openNote(character.id)}>
-              <span className="player-character-avatar">
-                <Icon name="user" size={18} color="inherit" />
-              </span>
+            <Link className="player-character-card" to={`/player/${campaign.id}/characters?sel=${character.id}`} data-testid="player-character-card">
+              <CharacterAvatar note={character} size={40} />
               <span className="player-character-meta">
                 <span className="player-character-name">{character.title || 'Your character'}</span>
-                {character.characterData && (
-                  <span className="faint" style={{ fontSize: 12 }}>
-                    {character.characterData.species}{' '}
-                    {character.characterData.classes.map((c) => `${c.name} ${c.level}`).join(' / ')} · L
-                    {totalLevel(character.characterData)}
-                  </span>
+                {characterSubtitle(character) && (
+                  <span className="faint" style={{ fontSize: 12 }}>{characterSubtitle(character)}</span>
                 )}
               </span>
-              <span className="player-character-open">Open sheet →</span>
-            </button>
+              <span className="player-character-open">Open character →</span>
+            </Link>
           )}
           {showStory && (
             <section className="player-story">
@@ -360,12 +361,6 @@ export function PlayerNotesPage() {
   )
 }
 
-/** True when rich-text HTML has no real content (empty, whitespace, empty tags). */
-function isBlankHtml(html: string): boolean {
-  return !html.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').trim()
-}
-
-
 type NbFilter = 'all' | PlayerNoteSection
 
 /** What a list row shows under the title: card counts for a live-session note, else the first words. */
@@ -414,7 +409,7 @@ function PlayerNotebook({
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<NbFilter>('all')
   const [newOpen, setNewOpen] = useState(false)
-  const editing = notes.find((n) => n.id === editingId) ?? null
+  const editing = notes.find((n) => n.id === editingId && n.section !== 'character') ?? null
   const viewShared = viewSharedId ? sharedRows.find((r) => r.id === viewSharedId) ?? null : null
   const open = !!(editing || viewShared)
 
@@ -480,7 +475,7 @@ function PlayerNotebook({
         </div>
         <div className="nb-chips" role="group" aria-label="Filter by section">
           <button className={`nb-chip${filter === 'all' ? ' on' : ''}`} aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>
-            All <em>{notes.length + groups.reduce((n, g) => n + g.shared.length, 0)}</em>
+            All <em>{groups.reduce((n, g) => n + g.mine.length + g.shared.length, 0)}</em>
           </button>
           {SECTIONS.map((s) => (
             <button key={s.key} className={`nb-chip${filter === s.key ? ' on' : ''}`} aria-pressed={filter === s.key} onClick={() => setFilter(filter === s.key ? 'all' : s.key)}>
@@ -529,9 +524,6 @@ function PlayerNotebook({
                         <span className="nb-item-meta">
                           {n.section === 'journal' && n.date && <span>{formatDate(n.date)}</span>}
                           {n.section === 'quests' && status && <span style={{ color: status.color }}>{status.label}</span>}
-                          {n.section === 'character' && n.characterData && (
-                            <span>{n.characterData.species} {n.characterData.classes.map((c) => `${c.name} ${c.level}`).join(' / ')}</span>
-                          )}
                           {n.tags.slice(0, 3).map((g) => <span key={g} className="nb-tag">#{g}</span>)}
                         </span>
                       </span>
@@ -608,8 +600,6 @@ function PlayerEntryEditor({ note, onBack }: { note: PlayerNote; onBack: () => v
   const [body, setBody] = useState(note.body)
   const [date, setDate] = useState(note.date)
   const [status, setStatus] = useState(note.status)
-  const [characterData, setCharacterData] = useState<CharacterSheet | null>(note.characterData ?? null)
-  const [charEdit, setCharEdit] = useState(false)
   const [saveState, setSaveState] = useState<SaveState>('saved')
   const first = useRef(true)
 
@@ -620,10 +610,10 @@ function PlayerEntryEditor({ note, onBack }: { note: PlayerNote; onBack: () => v
       setSaveState('saving')
     }
     const t = setTimeout(() => {
-      void updatePlayerNote(note.id, { title, tags, body, date, status, characterData }).then(() => setSaveState('saved'))
+      void updatePlayerNote(note.id, { title, tags, body, date, status }).then(() => setSaveState('saved'))
     }, 500)
     return () => clearTimeout(t)
-  }, [title, tags, body, date, status, characterData, note.id])
+  }, [title, tags, body, date, status, note.id])
 
   return (
     <div className="nb-entry" data-testid="nb-entry">
@@ -660,7 +650,7 @@ function PlayerEntryEditor({ note, onBack }: { note: PlayerNote; onBack: () => v
 
       <input
         className="nb-title"
-        aria-label={note.section === 'character' ? 'Character name' : 'Title'}
+        aria-label="Title"
         value={title}
         placeholder="Title"
         onChange={(e) => setTitle(e.target.value)}
@@ -689,48 +679,10 @@ function PlayerEntryEditor({ note, onBack }: { note: PlayerNote; onBack: () => v
         </div>
       </div>
 
-      {note.section === 'character' && (
-        <div className="field">
-          {characterData ? (
-            <>
-              <div className="row between" style={{ alignItems: 'center', marginBottom: 8 }}>
-                <span className="char-sub-label" style={{ margin: 0 }}>Character sheet</span>
-                <button className="btn ghost small" onClick={() => setCharEdit((e) => !e)}>
-                  <Icon name={charEdit ? 'eye' : 'pencil'} size={13} /> {charEdit ? 'View' : 'Edit'}
-                </button>
-              </div>
-              {charEdit ? (
-                <>
-                  <DdbImport existing={characterData.ddb} onImported={(sheet, name, backstory) => {
-                    setCharacterData({ ...sheet, ac: sheet.ac ?? characterData.ac })
-                    if (name && (!title.trim() || title === 'Untitled')) setTitle(name)
-                    if (backstory && isBlankHtml(body)) setBody(backstory)
-                  }} />
-                  <CharacterSheetEditor value={characterData} onChange={setCharacterData} />
-                </>
-              ) : (
-                <CharacterSheetView value={characterData} name={title} />
-              )}
-            </>
-          ) : (
-            <div className="char-empty">
-              <p className="faint" style={{ marginTop: 0 }}>Make this a structured character sheet — build it by hand, or import from D&amp;D Beyond.</p>
-              <button className="btn small" onClick={() => setCharacterData(emptyCharacterSheet())}><Icon name="plus" size={13} /> Create sheet</button>
-              <div style={{ marginTop: 12 }}><DdbImport onImported={(sheet, name, backstory) => {
-                setCharacterData(sheet)
-                if (name && (!title.trim() || title === 'Untitled')) setTitle(name)
-                if (backstory && isBlankHtml(body)) setBody(backstory)
-              }} /></div>
-            </div>
-          )}
-        </div>
-      )}
-
       <RichTextEditor
         campaignId={note.campaignId}
         value={body}
         onChange={setBody}
-        label={note.section === 'character' ? 'Backstory & notes' : undefined}
         placeholder="Write freely. Formatting, [[wiki links]], and images all work."
         minHeight={260}
         variant="player"

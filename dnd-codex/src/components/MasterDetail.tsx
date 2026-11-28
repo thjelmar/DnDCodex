@@ -32,6 +32,7 @@ export function MasterDetail({
   onBack,
   backLabel = 'Back to list',
   listWidth = 260,
+  editable = false,
 }: {
   /** The list column: toolbar/filter, "new" button, and the rows. */
   list: ReactNode
@@ -45,13 +46,15 @@ export function MasterDetail({
   backLabel?: string
   /** Desktop width of the list column, in px. */
   listWidth?: number
+  /** Keep the detail editable in the demo (the demo player's own records, which work). */
+  editable?: boolean
 }) {
   const mobile = useIsMobile()
   // In the demo every record editor is read-only: a disabled <fieldset> turns
   // off all the editing controls inside the detail pane (inputs, selects,
   // write-action buttons). Rich-text fields render read-only on their own
   // (RichTextEditor checks isDemo). `.demo-ro` is layout-neutral (see styles).
-  const demo = isDemo()
+  const demo = isDemo() && !editable
   const readonly = (node: ReactNode) =>
     demo ? (
       <fieldset className="demo-ro" disabled>
