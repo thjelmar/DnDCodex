@@ -107,7 +107,7 @@ export function NpcsPage() {
           />
         ) : (
           <div className="empty">
-            <div className="big">🧑</div>
+            <div className="big"><Icon name="user" size={40} strokeWidth={1.4} /></div>
             <p>Select an NPC or create one.</p>
           </div>
         )

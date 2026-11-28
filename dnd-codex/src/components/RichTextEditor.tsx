@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useEditor, EditorContent, type Editor } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import Image from '@tiptap/extension-image'
@@ -34,7 +34,7 @@ export function RichTextEditor({
   campaignId: Id
   value: string
   onChange?: (html: string) => void
-  label?: string
+  label?: ReactNode
   placeholder?: string
   editable?: boolean
   minHeight?: number

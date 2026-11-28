@@ -5,11 +5,11 @@ import { useAuth } from '../auth/AuthProvider'
 import { pushEntity } from '../auth/cloud'
 import { setEntityShared } from '../db/repo'
 import { entityReveal, revealHash, type ShareableKind } from '../lib/reveal'
-import { Icon } from './Icon'
+import { Icon, type IconName } from './Icon'
 import type { NPC, Location, Note, Session, Item } from '../db/types'
 
-const KIND_ICON: Record<ShareableKind, string> = {
-  npc: '🧑', location: '🗺️', note: '📝', session: '📅', item: '⚔️',
+const KIND_ICON: Record<ShareableKind, IconName> = {
+  npc: 'user', location: 'map', note: 'file-text', session: 'calendar', item: 'swords',
 }
 
 interface Pending {
@@ -121,7 +121,7 @@ export function PushChangesPanel({ campaignId }: { campaignId: string }) {
                     setSelected(next)
                   }}
                 />
-                <span aria-hidden style={{ marginTop: 1 }}>{KIND_ICON[p.kind]}</span>
+                <span aria-hidden style={{ marginTop: 1 }}><Icon name={KIND_ICON[p.kind]} size={14} /></span>
                 <span style={{ minWidth: 0 }}>
                   <span style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.title}</span>
                   {p.sections.length > 0 && (

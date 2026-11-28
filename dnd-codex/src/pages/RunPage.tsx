@@ -15,7 +15,7 @@ import type { Editor } from '@tiptap/react'
 import { SidePanel } from '../components/SidePanel'
 import { StatBlockView } from '../components/StatBlockEditor'
 import { DicePanel } from '../components/DiceRoller'
-import { Icon } from '../components/Icon'
+import { Icon, type IconName } from '../components/Icon'
 import { BmIcon } from '../components/battlemap/BmIcon'
 import { BmMenu } from '../components/battlemap/BmMenu'
 import { PlayerSharingBar } from '../components/PlayerSharing'
@@ -54,7 +54,7 @@ interface PlayEntity {
 
 const KIND_ORDER: PeekKind[] = ['npc', 'location', 'item', 'note']
 const KIND_HEADING: Record<PeekKind, string> = { npc: 'NPCs', location: 'Locations', item: 'Items', note: 'Notes' }
-const KIND_ICON: Record<PeekKind, string> = { npc: '🧑', location: '📍', item: '⚔️', note: '📄' }
+const KIND_ICON: Record<PeekKind, IconName> = { npc: 'user', location: 'pin', item: 'swords', note: 'file-text' }
 const KIND_SECTION: Record<PeekKind, string> = { npc: 'npcs', location: 'locations', item: 'items', note: 'notes' }
 
 const pinKey = (kind: PeekKind, id: Id) => `${kind}:${id}`
@@ -183,7 +183,7 @@ export function RunPage() {
     return (
       <div className="content">
         <div className="empty">
-          <div className="big">🗺️</div>
+          <div className="big"><Icon name="map" size={40} strokeWidth={1.4} /></div>
           <p>That campaign doesn't exist.</p>
           <Link className="btn" to="/">Back to campaigns</Link>
         </div>
@@ -211,7 +211,7 @@ export function RunPage() {
               {rows.map(({ e, pinned, linked }) => (
                 <div key={e.id} className="run-play-row">
                   <button className="run-play-main" onClick={() => setPeek({ kind: e.kind, id: e.id })} title="Peek">
-                    <span aria-hidden>{KIND_ICON[e.kind]}</span>
+                    <Icon name={KIND_ICON[e.kind]} size={16} />
                     <span className="run-play-text">
                       <span className="run-play-name">{e.name || '(untitled)'}</span>
                       {e.sub && <span className="run-play-sub faint">{e.sub}</span>}
@@ -332,7 +332,7 @@ export function RunPage() {
 
   const peekPanel = peek && peekEntity && world && (
     <SidePanel
-      title={<>{KIND_ICON[peekEntity.kind]} {peekEntity.name || '(untitled)'}</>}
+      title={<><Icon name={KIND_ICON[peekEntity.kind]} size={16} style={{ verticalAlign: '-3px' }} /> {peekEntity.name || '(untitled)'}</>}
       onClose={() => setPeek(null)}
       footer={
         <>
@@ -438,10 +438,10 @@ export function RunPage() {
         <section className={`run-col run-notes${center === 'map' ? ' run-map' : ''}`}>
           <div className="seg-filter run-center-switch" role="tablist" aria-label="Center pane">
             <button role="tab" aria-selected={center === 'notes'} className={center === 'notes' ? 'active' : ''} onClick={() => setCenter('notes')}>
-              📝 Notes
+              <Icon name="file-text" size={14} style={{ verticalAlign: '-2px' }} /> Notes
             </button>
             <button role="tab" aria-selected={center === 'map'} className={center === 'map' ? 'active' : ''} onClick={() => setCenter('map')}>
-              🗺️ Battle Map
+              <Icon name="map" size={14} style={{ verticalAlign: '-2px' }} /> Battle Map
             </button>
           </div>
           {center === 'map' ? (
@@ -456,7 +456,7 @@ export function RunPage() {
             <RunSessionNotes key={session.id} session={session} onWikiLink={peekByName} />
           ) : (
             <div className="empty">
-              <div className="big">📝</div>
+              <div className="big"><Icon name="file-text" size={40} strokeWidth={1.4} /></div>
               <p>No sessions yet in this campaign.</p>
               <button className="btn primary" onClick={newSession}>
                 <Icon name="plus" size={15} color="inherit" /> Start a session
@@ -569,7 +569,7 @@ function RunBattleMap({
   if (!scene) {
     return (
       <div className="empty">
-        <div className="big">🗺️</div>
+        <div className="big"><Icon name="map" size={40} strokeWidth={1.4} /></div>
         <p>No battle maps in this campaign yet.</p>
         <button
           className="btn primary"
@@ -700,7 +700,7 @@ export function RunSessionNotes({ session, onWikiLink }: { session: Session; onW
         campaignId={session.campaignId}
         value={dmNotes}
         onChange={setDmNotes}
-        label="🔒 DM notes"
+        label={<><Icon name="lock" size={13} style={{ verticalAlign: '-2px' }} /> DM notes</>}
         placeholder="Your prep: hooks, secrets, what the villain does next…"
         minHeight={160}
         onWikiLink={onWikiLink}
@@ -780,7 +780,7 @@ function PinPicker({
           ) : (
             results.map((e) => (
               <button key={e.id} className="run-pinpick-opt" onClick={() => { onPin(e.kind, e.id); setQ('') }}>
-                <span aria-hidden>{KIND_ICON[e.kind]}</span> {e.name}
+                <Icon name={KIND_ICON[e.kind]} size={14} style={{ verticalAlign: '-2px' }} /> {e.name}
                 {e.sub && <span className="faint" style={{ fontSize: 11 }}> · {e.sub}</span>}
               </button>
             ))

@@ -1,6 +1,8 @@
 import { db } from '../db/db'
 import { htmlToText } from './richtext'
 import type { EntityKind } from '../db/types'
+import type { IconName } from '../components/Icon'
+import { ENTITY_KIND_ICON as KIND_ICON } from './kindIcons'
 
 // Full-text-ish search across every campaign and entity. For a local app the
 // dataset is small enough to scan in memory, so we load all records and match
@@ -11,7 +13,7 @@ import type { EntityKind } from '../db/types'
 export interface SearchResult {
   key: string
   kind: EntityKind
-  icon: string
+  icon: IconName
   title: string
   /** Context line, e.g. "NPC · Curse of the Shattered Crown". */
   subtitle: string
@@ -21,16 +23,7 @@ export interface SearchResult {
   score: number
 }
 
-const KIND_ICON: Record<EntityKind, string> = {
-  campaign: '📚',
-  session: '📝',
-  npc: '🧑',
-  location: '📍',
-  item: '⚔️',
-  note: '📄',
-  playernote: '📓',
-}
-const ROLLTABLE_ICON = '🎲'
+const ROLLTABLE_ICON: IconName = 'dice'
 
 const KIND_LABEL: Record<EntityKind, string> = {
   campaign: 'Campaign',

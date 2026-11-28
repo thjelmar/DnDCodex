@@ -36,7 +36,7 @@ export function FamiliesPage() {
         <p className="faint">Loading…</p>
       ) : families.length === 0 ? (
         <div className="empty" style={{ marginTop: 20 }}>
-          <div className="big">👪</div>
+          <div className="big"><Icon name="users" size={40} strokeWidth={1.4} /></div>
           <p className="faint">No families yet. Add one, then assign NPCs to it from their sheet.</p>
         </div>
       ) : (

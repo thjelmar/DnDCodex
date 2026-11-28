@@ -1,6 +1,7 @@
 import { db } from '../db/db'
 import type { CampaignGraph, GraphNode } from './graph'
 import type { Id, PlayerNoteSection } from '../db/types'
+import type { IconName } from '../components/Icon'
 
 // The player thought map is a web of a player's own entries — the people and
 // places they've met and the quests they're chasing — connected however they
@@ -10,9 +11,9 @@ import type { Id, PlayerNoteSection } from '../db/types'
 /** Player-note sections that appear as bubbles on their map. */
 export const PLAYER_MAP_SECTIONS: PlayerNoteSection[] = ['people', 'quests']
 
-export const PLAYER_KIND_META: Record<string, { label: string; icon: string; color: string }> = {
-  people: { label: 'People & Places', icon: '🧑', color: '#60a5fa' },
-  quests: { label: 'Quests', icon: '⚔️', color: '#fbbf24' },
+export const PLAYER_KIND_META: Record<string, { label: string; icon: IconName; color: string }> = {
+  people: { label: 'People & Places', icon: 'user', color: '#60a5fa' },
+  quests: { label: 'Quests', icon: 'swords', color: '#fbbf24' },
 }
 
 const QUEST_STATUS_LABEL: Record<string, string> = {

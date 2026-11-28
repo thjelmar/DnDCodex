@@ -68,7 +68,7 @@ export function NotesPage() {
           <NoteEditor key={selected.id} note={selected} onDelete={() => setSelectedId(null)} />
         ) : (
           <div className="empty">
-            <div className="big">📖</div>
+            <div className="big"><Icon name="book" size={40} strokeWidth={1.4} /></div>
             <p>Select a note or create one to start building your world.</p>
           </div>
         )
