@@ -33,6 +33,18 @@ guarantee matters.
 2. The battle map, tokens, initiative, Start combat, **Ask players for initiative**,
    pings, the inspector, range ring, terrain, timer, and dice all work with nothing
    signed in. Combat state is local and nobody receives it.
+3. The tool rail on the left of the battle map shows a short text label under each
+   icon: **Select**, **Measure**, **Range**, **Fog**, **Areas**, **Token**,
+   **Object**, **Full**, and **In play**. The first button reads **Notes** in Run
+   Mode and **Exit** elsewhere.
+4. To try area templates, open **Areas**, pick a shape, and place it on the map.
+   Then press a template to select it. These controls appear for the DM only:
+   - Drag the template to move it, or use the arrow keys.
+   - Drag the round handle to rotate it, or click **Left** or **Right** in the
+     **Selected area** bar to turn it 15 degrees. The keys `[` and `]` do the same.
+     Circles don't rotate.
+   - Click **Remove** in the bar to delete that one template. In the **Areas**
+     panel, each template chip also has a **×** button that removes it.
 
 ## Try the player side (faux live session)
 
@@ -58,13 +70,62 @@ A typical run: Initiative tab shows "No combat yet", click **Ask players for
 initiative**, **Join initiative**, **Start combat**, then **Next turn** until the
 **Your turn** banner appears, then **End turn**.
 
-The Me tab shows Thalia's HP and conditions. Notes saves to the demo database.
-Handouts shows one sample handout.
+If combat starts and Thalia isn't in the order, the **Join initiative** button
+on the map strip is highlighted and the **Initiative** tab shows a badge. Both
+clear when Thalia joins or combat ends. To see it, click **Start combat** without
+joining first, then join.
+
+If Thalia joins in round 1 with an initiative that ranks above the combatant who
+is acting, Thalia takes the turn. In later rounds, Thalia only slots into the
+order.
+
+### Me, Notes, and Handouts tabs
+
+- **Me** shows Thalia's HP and a chip for each condition. Select a chip to turn
+  that condition on or off on Thalia. Before Thalia joins the initiative order,
+  the tab shows "Join initiative to set your own conditions" instead of chips.
+  The chips change only Thalia's own row. In the demo the change stays in memory,
+  because the demo makes no `set_my_conditions` call.
+- To set conditions from the map, select Thalia's own token and click
+  **Conditions** on its card. The card shows the same chips, and **Done** closes
+  them.
+- **Notes** is the session note, with a quick capture line above it. Type a line
+  and press **Enter** or click **Add**. A leading character sets the type:
+  `@` NPC, `#` place, `!` loot, `+` quest lead, `?` ask the DM. The **＋ NPC**,
+  **＋ Place**, **＋ Loot**, **＋ Quest lead**, and **？ Ask DM** chips set it
+  too. The entry appears at the top of the note. The note saves to the demo
+  database.
+- **Handouts** shows one sample handout.
+
+### Player notebook and Characters
+
+The player pages live under `/player/demo-player-campaign-0001`, which you can
+open from the **Demo player: The Hollow Crown** campaign. Everything you save
+there goes to the demo database.
+
+1. Open **Home** in the player navigation. It's the notebook, and its list has filter chips: **All**, **Journal**,
+   **Quests**, **People**, and **Loose**. Select a chip to show one section, and
+   select it again to return to **All**.
+2. Open the **Characters** page. Click **New character** to add one.
+3. Click the star on a character to make it the active character. The active
+   character shows the **Active in live sessions** badge, and the live **Me**
+   tab and the Join initiative form follow it.
+4. In the editor, click **Add portrait**, choose an image, and adjust it in the
+   **Adjust portrait** dialog. The dialog dims the cut-off part and shows an
+   **On the map** preview of the token. Click **Save** to keep the crop.
+5. Open the **Token icon** swatch to pick an icon, or leave it on **Automatic**.
+
+The demo hides the **Unassign** button on the Characters page.
 
 ## What the demo can't test
 
 - Real Realtime (reconnects, latency, two real clients).
-- Signed-in accounts, row-level security, and the `end_my_turn` RPC.
+- Signed-in accounts, row-level security, and the `end_my_turn` and
+  `set_my_conditions` RPCs (migration 0049). The demo applies player conditions
+  in memory, so it can't show the server refusing a row that isn't yours.
+- The account character library at `/characters`, including **Assign** and
+  **Unassign**, and its sync over the `user_records` channel. The demo has no
+  signed-in account to sync with.
 - The installed-app Google sign-in flow.
 - Real iPhone Safari. Open the PR preview URL on a phone for that.
 
