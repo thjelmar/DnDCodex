@@ -75,6 +75,14 @@ Its only job is to ship what is on `dev` to `main`, as one release.
 2. On a detached checkout of `origin/dev`, run the typecheck, `npm --prefix
    dnd-codex run build`, and `npm --prefix dnd-codex run e2e`. If anything fails,
    tell the owner. Don't release past a failure.
+   **Deeper audit, when the release warrants it.** Run the audit in
+   `dnd-codex/docs/RELEASE_AUDIT.md` (a read-only worker session) before the
+   release if the list from step 1 has any of: a Supabase migration, a new Dexie
+   store version or sync channel, code that deletes or moves user data, a change
+   near the demo or Supabase boundary (`isDemo()`, `src/lib/supabase.ts`), about
+   a dozen or more PRs, or a gap of more than two weeks since the last release.
+   If none apply, steps 1 and 2 are enough. Say in the release report which case
+   applied.
 3. **Update the What's New page.** Add one player-facing entry per visible change
    to `dnd-codex/src/data/changelog.ts` (the `CHANGELOG` array, newest first:
    `{ date, title, changes: [{ kind, text }] }`, `kind` = new | improved | fixed,
