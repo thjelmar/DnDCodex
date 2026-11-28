@@ -6183,14 +6183,21 @@ html[data-bm-fs] .app[data-demo='true'] .player-live-board.expanded.pl-fs-rail.p
   border-radius: 7px; cursor: pointer; font-size: 14px; min-height: 40px;
 }
 .nb-new-menu button:hover { background: var(--bg-elev); }
-.nb-chips { display: flex; gap: 6px; flex-wrap: wrap; }
-.nb-chip {
-  font: 500 12px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  padding: 4px 10px; min-height: 28px; border-radius: 99px; border: 1px solid var(--border);
-  background: var(--bg); color: var(--text-dim); cursor: pointer;
+.nb-chips {
+  display: flex; flex-wrap: nowrap; gap: 2px; border-bottom: 1px solid var(--border);
+  overflow-x: auto; scrollbar-width: none; padding-right: 24px;
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent);
+  mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent);
 }
+.nb-chips::-webkit-scrollbar { display: none; }
+.nb-chip {
+  flex: none; white-space: nowrap; font: 500 13px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  padding: 0 10px; min-height: 40px; border: none; border-bottom: 2px solid transparent; margin-bottom: -1px;
+  background: transparent; color: var(--text-dim); cursor: pointer;
+}
+.nb-chip em { font-style: normal; font-size: 11px; color: var(--text-faint); margin-left: 3px; }
 .nb-chip:hover { color: var(--text); }
-.nb-chip.on { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.nb-chip.on { color: var(--text); border-bottom-color: var(--accent); }
 .nb-items { overflow-y: auto; min-height: 0; flex: 1; display: flex; flex-direction: column; gap: 2px; }
 .nb-none { margin: 8px 2px; font-size: 13px; }
 .nb-group-title { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-faint); margin: 12px 4px 4px; }

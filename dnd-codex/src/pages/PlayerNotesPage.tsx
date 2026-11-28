@@ -474,12 +474,12 @@ function PlayerNotebook({
           </div>
         </div>
         <div className="nb-chips" role="group" aria-label="Filter by section">
-          <button className={`nb-chip${filter === 'all' ? ' on' : ''}`} onClick={() => setFilter('all')}>
-            All {notes.length + groups.reduce((n, g) => n + g.shared.length, 0)}
+          <button className={`nb-chip${filter === 'all' ? ' on' : ''}`} aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>
+            All <em>{notes.length + groups.reduce((n, g) => n + g.shared.length, 0)}</em>
           </button>
           {SECTIONS.map((s) => (
-            <button key={s.key} className={`nb-chip${filter === s.key ? ' on' : ''}`} onClick={() => setFilter(filter === s.key ? 'all' : s.key)}>
-              {s.short} {totals.get(s.key) || ''}
+            <button key={s.key} className={`nb-chip${filter === s.key ? ' on' : ''}`} aria-pressed={filter === s.key} onClick={() => setFilter(filter === s.key ? 'all' : s.key)}>
+              {s.short} <em>{totals.get(s.key) || ''}</em>
             </button>
           ))}
         </div>

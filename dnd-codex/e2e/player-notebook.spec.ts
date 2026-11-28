@@ -69,8 +69,10 @@ test.describe('desktop', () => {
     await page.getByTestId('nb-search').fill('')
     await page.getByRole('button', { name: /^Quests/ }).click()
     await expect(items(page)).toHaveCount(1)
+    await expect(page.getByRole('button', { name: /^Quests/ })).toHaveAttribute('aria-pressed', 'true')
     await page.getByRole('button', { name: /^Quests/ }).click()
     await expect(items(page)).toHaveCount(3)
+    await expect(page.getByRole('button', { name: /^All/ })).toHaveAttribute('aria-pressed', 'true')
   })
 
   test('open an entry: typed cards, labeled toolbar, links and backlinks', async ({ page }) => {
@@ -143,6 +145,23 @@ test.describe('phone', () => {
     await page.getByRole('button', { name: 'Back to notes' }).click()
     await expect(items(page)).toHaveCount(3)
     await expect(page.getByTestId('nb-entry')).toBeHidden()
+  })
+})
+
+test.describe('filter tabs on a phone', () => {
+  test.use({ viewport: { width: 390, height: 780 } })
+
+  test('the section tabs stay on one line', async ({ page }) => {
+    await seed(page)
+    const tabs = page.locator('.nb-chip')
+    const n = await tabs.count()
+    expect(n).toBeGreaterThan(1)
+    const tops = await tabs.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)))
+    expect(new Set(tops).size, 'all tabs share one row').toBe(1)
+    const h = await tabs.first().evaluate((e) => e.getBoundingClientRect().height)
+    expect(h, 'touch target height').toBeGreaterThanOrEqual(40)
+    const box = await page.getByTestId('notebook').boundingBox()
+    expect(box && box.x + box.width <= 390, 'no horizontal page overflow').toBe(true)
   })
 })
 
