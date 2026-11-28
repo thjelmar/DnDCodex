@@ -47,7 +47,7 @@ interface SectionDef {
 }
 const SECTIONS: SectionDef[] = [
   { key: 'journal', label: 'Session Journal', short: 'Journal', icon: '📓', blurb: 'What happened, session by session.', addLabel: 'Add entry' },
-  { key: 'character', label: 'My Character', short: 'Character', icon: '🧝', blurb: 'Your PC — sheet notes, backstory, goals.', addLabel: 'Add page' },
+  { key: 'character', label: 'My Character', short: 'Char.', icon: '🧝', blurb: 'Your PC — sheet notes, backstory, goals.', addLabel: 'Add page' },
   { key: 'quests', label: 'Quests', short: 'Quests', icon: '⚔️', blurb: 'Objectives, leads, and loose threads.', addLabel: 'Add quest' },
   { key: 'people', label: 'People & Places', short: 'People', icon: '🧑', blurb: "NPCs you've met and where you've been.", addLabel: 'Add entry' },
   { key: 'notes', label: 'Loose Notes', short: 'Loose', icon: '📝', blurb: 'Anything else worth remembering.', addLabel: 'Add note' },
