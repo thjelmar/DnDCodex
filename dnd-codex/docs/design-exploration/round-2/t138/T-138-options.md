@@ -1,6 +1,6 @@
 # T-138: Player notebook chips and characters
 
-Status: exploration. Nothing is built. The owner picks one chip option and one
+Status: exploration, with the Stitch comparison. Nothing is built. The owner picks one chip option and one
 character option, then a helper session builds them.
 
 Mockups (static HTML, open in a browser):
