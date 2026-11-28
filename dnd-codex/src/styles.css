@@ -6138,11 +6138,12 @@ html[data-bm-fs] .app[data-demo='true'] .player-live-board.expanded.pl-fs-rail.p
 .note-capture { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
 .nc-row { display: flex; gap: 8px; align-items: center; }
 .nc-input { flex: 1; min-width: 0; }
-.nc-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.nc-chips { display: flex; flex-wrap: nowrap; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; contain: inline-size; }
 .nc-chip {
   font: 500 12px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   padding: 5px 11px;
   min-height: 30px;
+  flex: none; white-space: nowrap;
   border-radius: 99px;
   border: 1px solid var(--border);
   background: var(--bg-elev);
@@ -6152,8 +6153,7 @@ html[data-bm-fs] .app[data-demo='true'] .player-live-board.expanded.pl-fs-rail.p
 .nc-chip:hover { color: var(--text); }
 .nc-chip.on { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
 @media (max-width: 640px) {
-  .nc-chips { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; contain: inline-size; }
-  .nc-chip { white-space: nowrap; min-height: 36px; }
+  .nc-chip { min-height: 36px; }
 }
 
 /* ---- T-124: player notebook (campaign Notes page) ---- */
