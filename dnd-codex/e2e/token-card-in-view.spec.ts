@@ -16,20 +16,17 @@ const SIZES: Size[] = [
 async function expectInView(page: Page, label: string) {
   const panel = page.getByTestId('token-panel')
   await expect(panel, label).toBeVisible()
-  const r = await page.evaluate(() => {
-    const el = document.querySelector('[data-testid=token-panel]') as HTMLElement
-    const b = el.getBoundingClientRect()
-    const map = (el.offsetParent as HTMLElement).getBoundingClientRect()
-    return {
-      b: { l: b.left, t: b.top, r: b.right, bt: b.bottom },
-      map: { l: Math.max(0, map.left), t: Math.max(0, map.top), r: Math.min(innerWidth, map.right), bt: Math.min(innerHeight, map.bottom) },
-    }
-  })
-  const tol = 1
-  expect(r.b.l, `${label}: left`).toBeGreaterThanOrEqual(r.map.l - tol)
-  expect(r.b.t, `${label}: top`).toBeGreaterThanOrEqual(r.map.t - tol)
-  expect(r.b.r, `${label}: right`).toBeLessThanOrEqual(r.map.r + tol)
-  expect(r.b.bt, `${label}: bottom`).toBeLessThanOrEqual(r.map.bt + tol)
+  const measure = () =>
+    page.evaluate(() => {
+      const el = document.querySelector('[data-testid=token-panel]') as HTMLElement
+      const b = el.getBoundingClientRect()
+      const map = (el.offsetParent as HTMLElement).getBoundingClientRect()
+      const m = { l: Math.max(0, map.left), t: Math.max(0, map.top), r: Math.min(innerWidth, map.right), bt: Math.min(innerHeight, map.bottom) }
+      const tol = 1
+      return [b.left >= m.l - tol ? '' : `left ${b.left} < ${m.l}`, b.top >= m.t - tol ? '' : `top ${b.top} < ${m.t}`, b.right <= m.r + tol ? '' : `right ${b.right} > ${m.r}`, b.bottom <= m.bt + tol ? '' : `bottom ${b.bottom} > ${m.bt}`].filter(Boolean).join('; ')
+    })
+  // The card fits itself in a layout effect and again when its size changes, so poll until it settles.
+  await expect.poll(measure, { message: label, timeout: 5000 }).toBe('')
 }
 
 async function joinDemo(page: Page) {
@@ -103,3 +100,45 @@ test.describe('DM token card', () => {
     })
   }
 })
+
+// The last chip can be reached on a small screen: the card scrolls (by finger) and Done stays visible.
+for (const size of [{ n: 'portrait', w: 390, h: 844 }, { n: 'landscape', w: 844, h: 390 }]) {
+  test.describe(`condition chips reachable, phone ${size.n}`, () => {
+    test.use({ isMobile: true, hasTouch: true })
+    test('Exhaustion scrolls into view inside the map and can be tapped', async ({ page, browserName }) => {
+      await page.setViewportSize({ width: size.w, height: size.h })
+      await joinDemo(page)
+      const b = (await page.locator('.tabletop-view g.tabletop-token.own').first().boundingBox())!
+      await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2)
+      await page.getByTestId('token-conditions-toggle').tap()
+      const chip = page.getByTestId('my-conditions').last().getByRole('button', { name: 'Exhaustion' })
+      const panel = page.getByTestId('token-panel')
+      // A finger swipe up inside the card scrolls it when it is taller than the space.
+      await page.waitForTimeout(400)
+      const before = await panel.evaluate((e) => e.scrollTop)
+      const pb = (await panel.boundingBox())!
+      // A real finger swipe needs Chromium's touch protocol; WebKit still checks the layout and the tap.
+      const cdp = browserName === 'chromium' ? await page.context().newCDPSession(page) : null
+      const tp = (x: number, y: number) => ({ x, y, id: 1 })
+      await cdp?.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [tp(pb.x + pb.width / 2, pb.y + pb.height - 10)] })
+      for (let i = 1; i <= 8; i++) await cdp?.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [tp(pb.x + pb.width / 2, pb.y + pb.height - 10 - i * 12)] })
+      await cdp?.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+      const scrollable = await panel.evaluate((e) => e.scrollHeight > e.clientHeight + 1)
+      if (cdp && scrollable) expect(await panel.evaluate((e) => e.scrollTop)).toBeGreaterThan(before)
+      await chip.scrollIntoViewIfNeeded()
+      await expectInView(page, `${size.n} after scroll`)
+      const r = await page.evaluate(() => {
+        const panelEl = document.querySelector('[data-testid=token-panel]') as HTMLElement
+        const map = (panelEl.offsetParent as HTMLElement).getBoundingClientRect()
+        const c = Array.from(panelEl.querySelectorAll('button')).find((x) => x.textContent === 'Exhaustion')!.getBoundingClientRect()
+        const done = (panelEl.querySelector('[data-testid=token-conditions-toggle]') as HTMLElement).getBoundingClientRect()
+        const p = panelEl.getBoundingClientRect()
+        return { chipIn: c.top >= Math.max(map.top, p.top) - 1 && c.bottom <= Math.min(map.bottom, innerHeight, p.bottom) + 1, doneIn: done.top >= p.top - 1 && done.bottom <= p.bottom + 1 }
+      })
+      expect(r.chipIn, 'Exhaustion is inside the card and the map').toBe(true)
+      expect(r.doneIn, 'Done stays visible').toBe(true)
+      await chip.tap()
+      await expect(chip).toHaveAttribute('aria-pressed', 'true')
+    })
+  })
+}

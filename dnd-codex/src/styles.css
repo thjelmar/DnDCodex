@@ -6340,3 +6340,7 @@ html[data-bm-fs] .app[data-demo='true'] .player-live-board.expanded.pl-fs-rail.p
    and the board keeps it in view (T-136 follow-up). */
 .tabletop-token-panel .combat-cond-pop { position: static; width: auto; max-height: none; margin-top: 4px; box-shadow: none; }
 .tabletop-token-panel { overscroll-behavior: contain; }
+
+/* A tall card scrolls with a finger, and Done stays at the top of it (T-136 follow-up). */
+.tabletop-token-panel { touch-action: pan-y; -webkit-overflow-scrolling: touch; }
+.tabletop-token-panel .pl-token-conds-btn { position: sticky; top: 0; z-index: 1; }
