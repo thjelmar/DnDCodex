@@ -47,7 +47,7 @@ interface SectionDef {
 }
 const SECTIONS: SectionDef[] = [
   { key: 'journal', label: 'Session Journal', short: 'Journal', icon: '📓', blurb: 'What happened, session by session.', addLabel: 'Add entry' },
-  { key: 'character', label: 'My Character', short: 'Character', icon: '🧝', blurb: 'Your PC — sheet notes, backstory, goals.', addLabel: 'Add page' },
+  { key: 'character', label: 'My Character', short: 'Char.', icon: '🧝', blurb: 'Your PC — sheet notes, backstory, goals.', addLabel: 'Add page' },
   { key: 'quests', label: 'Quests', short: 'Quests', icon: '⚔️', blurb: 'Objectives, leads, and loose threads.', addLabel: 'Add quest' },
   { key: 'people', label: 'People & Places', short: 'People', icon: '🧑', blurb: "NPCs you've met and where you've been.", addLabel: 'Add entry' },
   { key: 'notes', label: 'Loose Notes', short: 'Loose', icon: '📝', blurb: 'Anything else worth remembering.', addLabel: 'Add note' },
@@ -418,12 +418,17 @@ function PlayerNotebook({
   const viewShared = viewSharedId ? sharedRows.find((r) => r.id === viewSharedId) ?? null : null
   const open = !!(editing || viewShared)
 
+  // The open note keeps the sort keys it had when it was opened, so autosaves don't move it in the list.
+  // It re-sorts when it closes, when another note opens, or on reload.
+  const pinned = useRef<{ id: string | null; date: string; ts: string }>({ id: null, date: '', ts: '' })
+  if (pinned.current.id !== editingId) pinned.current = { id: editingId, date: editing?.date ?? '', ts: editing?.updatedAt ?? '' }
+  const sortDate = (n: PlayerNote) => (n.id === pinned.current.id ? pinned.current.date : n.date) || ''
+  const sortTs = (n: PlayerNote) => (n.id === pinned.current.id ? pinned.current.ts : n.updatedAt)
+
   const groups = SECTIONS.map((section) => {
     const mine = notes
       .filter((n) => n.section === section.key && matchesQuery(query, n))
-      .sort((a, b) =>
-        section.key === 'journal' ? (b.date || '').localeCompare(a.date || '') : b.updatedAt.localeCompare(a.updatedAt),
-      )
+      .sort((a, b) => (section.key === 'journal' ? sortDate(b).localeCompare(sortDate(a)) : sortTs(b).localeCompare(sortTs(a))))
     const shared = sharedRows
       .filter((r) => r.data.kind !== 'session' && (SHARED_KIND_SECTION[r.data.kind] ?? 'notes') === section.key)
       .filter((r) => {
@@ -474,12 +479,12 @@ function PlayerNotebook({
           </div>
         </div>
         <div className="nb-chips" role="group" aria-label="Filter by section">
-          <button className={`nb-chip${filter === 'all' ? ' on' : ''}`} onClick={() => setFilter('all')}>
-            All {notes.length + groups.reduce((n, g) => n + g.shared.length, 0)}
+          <button className={`nb-chip${filter === 'all' ? ' on' : ''}`} aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>
+            All <em>{notes.length + groups.reduce((n, g) => n + g.shared.length, 0)}</em>
           </button>
           {SECTIONS.map((s) => (
-            <button key={s.key} className={`nb-chip${filter === s.key ? ' on' : ''}`} onClick={() => setFilter(filter === s.key ? 'all' : s.key)}>
-              {s.short} {totals.get(s.key) || ''}
+            <button key={s.key} className={`nb-chip${filter === s.key ? ' on' : ''}`} aria-pressed={filter === s.key} onClick={() => setFilter(filter === s.key ? 'all' : s.key)}>
+              {s.short} <em>{totals.get(s.key) || ''}</em>
             </button>
           ))}
         </div>
