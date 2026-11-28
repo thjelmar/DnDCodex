@@ -1,3 +1,4 @@
+import { sortCharacters } from '../lib/characters'
 import { useMemo, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db/db'
@@ -31,7 +32,7 @@ export function useMyCharacters(localCampaignId: string): Character[] {
     () => db.playerNotes.where('campaignId').equals(localCampaignId).filter((n) => n.section === 'character').toArray(),
     [localCampaignId],
   )
-  return (notes ?? []).map((n) => {
+  return sortCharacters(notes ?? []).map((n) => {
     const sheet = n.characterData
     const dex = sheet?.abilities?.dex
     return {

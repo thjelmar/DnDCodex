@@ -526,6 +526,12 @@ export interface PlayerNote extends BaseRecord {
   /** "My Character" entries (section === 'character'): a structured sheet.
    *  Non-indexed like NPC.statBlockData — no Dexie migration. */
   characterData?: CharacterSheet | null
+  /** Characters (T-138): portrait, a StoredImage id. Non-indexed, additive. */
+  imageId?: Id | null
+  /** Characters: an icon id picked on purpose for the map token; wins over the portrait. */
+  tokenIcon?: string | null
+  /** Characters: the one live sessions use. At most one per campaign is meant to be true. */
+  isActive?: boolean
   /** Journal entries written from a live session: the DM's Session id this entry
    *  belongs to, so re-joining the same session reopens the same notes.
    *  Non-indexed — no Dexie migration. */

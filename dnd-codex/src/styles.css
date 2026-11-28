@@ -6295,3 +6295,12 @@ html[data-bm-fs] .app[data-demo='true'] .player-live-board.expanded.pl-fs-rail.p
 .crop-token { display: flex; flex-direction: column; align-items: center; gap: 2px; flex-shrink: 0; }
 .crop-zoom { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
 .crop-zoom input { flex: 1; min-width: 0; }
+
+/* T-138: player Characters tab */
+.char-avatar { border-radius: 50%; overflow: hidden; background: #2a2140; color: #c4b5fd; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.char-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.char-row { display: flex; align-items: center; gap: 10px; }
+.char-star { background: none; border: 0; color: var(--text-faint); font-size: 20px; line-height: 1; cursor: pointer; padding: 6px; min-width: 36px; min-height: 36px; }
+.char-star.on { color: #f5c542; }
+.char-star:hover { color: #f5c542; }
+@media (max-width: 520px) { .char-head { flex-direction: column; align-items: stretch; } }

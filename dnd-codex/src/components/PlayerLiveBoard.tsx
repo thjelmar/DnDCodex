@@ -7,6 +7,7 @@ import { PHONE_QUERY, useIsPhone } from '../lib/usePhone'
 import { TOKEN_COLORS } from '../lib/tabletop'
 import { BoardOverlays } from './BoardOverlays'
 import { ringSquares } from '../lib/rangeRing'
+import { useMyTokenArt } from '../lib/characters'
 import { Tabletop } from './Tabletop'
 import { usePings } from '../lib/usePings'
 import { TokenStatusCard, hasFloatingStatus } from './TokenStatusCard'
@@ -239,11 +240,25 @@ export function PlayerLiveBoardView({
     () => live.tokens.filter((t) => ownIds.has(t.id) && t.speedFt != null && ringSquares(t.speedFt) > 0),
     [live.tokens, ownIds],
   )
+  // T-138: the active character's portrait is the player's own token art on this device
+  // (a picked token icon first, then the portrait). The DM and other players do not
+  // see it yet; the DM's own portrait or emoji on the token still wins.
+  const myArt = useMyTokenArt(linkedCampaignId)
   const board = useMemo(() => {
     const b = liveTokensForBoard(live.tokens)
-    if (!myColor) return b
-    return { ...b, tokens: b.tokens.map((t) => (ownIds.has(t.id) ? { ...t, color: myColor } : t)) }
-  }, [live.tokens, myColor, ownIds])
+    const portraits = { ...b.portraits }
+    const tokens = b.tokens.map((t) => {
+      if (!ownIds.has(t.id)) return t
+      let nt = myColor ? { ...t, color: myColor } : t
+      if (myArt.tokenIcon && !t.icon) nt = { ...nt, tokenIcon: myArt.tokenIcon, imageId: null }
+      else if (myArt.dataUrl && !t.icon && !t.imageId) {
+        portraits[t.id] = myArt.dataUrl
+        nt = { ...nt, imageId: t.id }
+      }
+      return nt
+    })
+    return { ...b, tokens, portraits }
+  }, [live.tokens, myColor, ownIds, myArt])
 
   // Every area on the board: the DM's templates plus the ones players dropped.
   const allTemplates = useMemo(

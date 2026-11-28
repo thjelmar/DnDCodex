@@ -1028,7 +1028,8 @@ export async function createImage(
   campaignId: Id,
   input: Pick<StoredImage, 'name' | 'mime' | 'dataUrl' | 'width' | 'height' | 'bytes'>,
 ): Promise<StoredImage> {
-  blockDemoWrite()
+  // The demo player's own character portrait works (local demo DB only), like its notes.
+  if (campaignId !== DEMO_PLAYER_CAMPAIGN_ID) blockDemoWrite()
   const ts = now()
   const image: StoredImage = {
     id: newId(),

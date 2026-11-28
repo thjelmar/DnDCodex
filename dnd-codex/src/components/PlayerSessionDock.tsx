@@ -1,3 +1,4 @@
+import { sortCharacters } from '../lib/characters'
 import { useEffect, type ReactNode } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db/db'
@@ -121,6 +122,11 @@ export function PlayerSessionDock({
   return inspector
 }
 
+function MeAvatar({ imageId }: { imageId: string }) {
+  const img = useLiveQuery(() => db.images.get(imageId), [imageId])
+  return img ? <img className="char-avatar" src={img.dataUrl} alt="" style={{ width: 24, height: 24, marginRight: 6, verticalAlign: 'middle' }} /> : null
+}
+
 /** The player's own character(s): HP they can adjust (local sheet), AC, speed, and the conditions the DM set. */
 function MeTab({ combat, localCampaignId, userId }: { combat: LiveCombat | null; localCampaignId: string; userId: string | null }) {
   const notes = useLiveQuery(
@@ -139,7 +145,7 @@ function MeTab({ combat, localCampaignId, userId }: { combat: LiveCombat | null;
   }
   return (
     <div className="pl-me" data-testid="me-tab">
-      {notes.map((n) => {
+      {sortCharacters(notes).map((n, i) => {
         const sheet = n.characterData
         const max = sheet?.maxHp ?? null
         const cur = sheet?.currentHp ?? max
@@ -152,7 +158,7 @@ function MeTab({ combat, localCampaignId, userId }: { combat: LiveCombat | null;
         }
         return (
           <div key={n.id} className="pl-me-card">
-            <div className="pl-me-head"><b>{n.title || 'My character'}</b>{row && <span className="faint"> · in initiative ({row.initiative ?? '–'})</span>}</div>
+            <div className="pl-me-head">{n.imageId && <MeAvatar imageId={n.imageId} />}<b>{n.title || 'My character'}</b>{i === 0 && notes.length > 1 && <span className="faint"> · active</span>}{row && <span className="faint"> · in initiative ({row.initiative ?? '–'})</span>}</div>
             <div className="pl-me-stats">
               <div className="pl-me-stat">
                 <small>Hit points</small>
