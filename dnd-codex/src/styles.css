@@ -2237,6 +2237,15 @@ button.monthcal-day:hover:not(.sel) {
   flex: 1;
   min-width: 0;
 }
+.shared-cover {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 1;
+  object-fit: cover;
+  margin-bottom: 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+}
 .shared-portrait {
   width: 88px;
   height: 88px;
@@ -2390,6 +2399,9 @@ button.monthcal-day:hover:not(.sel) {
   color: var(--text-faint);
   cursor: pointer;
 }
+.entity-image.cover { max-width: 600px; }
+.entity-image.cover .entity-image-img { width: 100%; aspect-ratio: 3 / 1; object-fit: cover; }
+.entity-image.cover .entity-image-empty { width: 100%; aspect-ratio: 3 / 1; max-height: 120px; }
 .entity-image-empty:hover { border-color: var(--accent); color: var(--text-dim); }
 
 /* ---------- Campaign gallery ---------- */

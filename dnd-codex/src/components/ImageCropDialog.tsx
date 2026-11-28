@@ -10,7 +10,7 @@ import { TOKEN_COLORS, tokenRingWidth } from '../lib/tabletop'
  * mouse wheel, or a two-finger pinch to zoom. The saved image is the cropped
  * result, re-encoded and downscaled; the original file is not kept.
  */
-const FRAME_LONG = 260 // display size of the frame's longer side, in CSS px
+const FRAME_LONG = 260 // default display size of the frame's longer side, in CSS px
 const MAX_ZOOM = 4
 const STAGE_PAD = 20 // room around the frame where the cut-off part of the image shows dimmed
 
@@ -19,6 +19,7 @@ export function ImageCropDialog({
   aspect,
   round = false,
   title = 'Adjust image',
+  frameLong = FRAME_LONG,
   tokenPreview = false,
   onCancel,
   onSave,
@@ -28,13 +29,15 @@ export function ImageCropDialog({
   aspect: number
   round?: boolean
   title?: string
+  /** Display size of the frame's longer side, in CSS px. Wide covers use more room. */
+  frameLong?: number
   /** Show how the crop looks as a battle map token (same clip and ring as the map). */
   tokenPreview?: boolean
   onCancel: () => void
   onSave: (processed: ProcessedImage) => void | Promise<void>
 }) {
-  const frameW = aspect >= 1 ? FRAME_LONG : Math.round(FRAME_LONG * aspect)
-  const frameH = aspect >= 1 ? Math.round(FRAME_LONG / aspect) : FRAME_LONG
+  const frameW = aspect >= 1 ? frameLong : Math.round(frameLong * aspect)
+  const frameH = aspect >= 1 ? Math.round(frameLong / aspect) : frameLong
 
   const [bitmap, setBitmap] = useState<ImageBitmap | null>(null)
   const [url, setUrl] = useState<string | null>(null)
@@ -224,7 +227,7 @@ export function ImageCropDialog({
               )}
             </div>
           </div>
-          <div className="crop-controls">
+          <div className="crop-controls" style={{ width: Math.max(frameW, 200) }}>
           {tokenPreview && url && tokenImage && (
             <div className="crop-token" title="How this looks on a battle map">
               <svg

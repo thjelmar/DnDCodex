@@ -532,8 +532,8 @@ function LocationEditor({
         </div>
       )}
 
-      <div className="row" style={{ gap: 16, alignItems: 'flex-start' }}>
-        <EntityImage campaignId={campaignId} imageId={imageId} onChange={setImageId} label="image" />
+      <EntityImage campaignId={campaignId} imageId={imageId} onChange={setImageId} label="cover image" cover />
+      <div className="row" style={{ gap: 16, alignItems: 'flex-start', marginTop: 12 }}>
         <div style={{ flex: 1, minWidth: 0 }}>
       <div className="form-row">
         <div className="field">

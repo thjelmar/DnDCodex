@@ -179,3 +179,93 @@ for (const [name, viewport] of [
     })
   })
 }
+
+// Location covers (T-140): the Location sheet crops a wide 3:1 banner instead of the portrait frame.
+for (const [name, viewport] of [
+  ['desktop', { width: 1280, height: 800 }],
+  ['phone', { width: 390, height: 664 }],
+] as const) {
+  test.describe(`${name} location cover`, () => {
+    test.use({ viewport, hasTouch: name === 'phone' })
+
+    async function openLocation(page: Page) {
+      await page.goto('/#/')
+      await page.getByRole('button', { name: 'Start a campaign' }).click()
+      await page.getByPlaceholder('Curse of the Shattered Crown').fill(`Cover ${Date.now()}`)
+      await page.getByRole('button', { name: 'Create', exact: true }).click()
+      await expect(page).toHaveURL(/#\/campaign\/[^/]+/)
+      const cid = new URL(page.url()).hash.split('/')[2]
+      await page.goto(`/#/campaign/${cid}/locations`)
+      await page.getByRole('button', { name: /New Location/ }).first().click()
+      await page.locator('.entity-image-empty').first().waitFor()
+      return cid
+    }
+
+    test('a new cover opens a wide frame and saves a 3:1 banner', async ({ page }) => {
+      await openLocation(page)
+      await page.locator('.entity-image input[type=file]').first().setInputFiles({
+        name: 'two-tone.png', mimeType: 'image/png', buffer: twoTonepng(),
+      })
+      const frame = page.getByTestId('crop-frame')
+      await expect(frame).toBeVisible()
+      const fb = (await frame.boundingBox())!
+      expect(Math.abs(fb.width / fb.height - 3)).toBeLessThan(0.1)
+      const vp = page.viewportSize()!
+      const stage = (await page.getByTestId('crop-stage').boundingBox())!
+      expect(stage.x).toBeGreaterThanOrEqual(0)
+      expect(stage.x + stage.width).toBeLessThanOrEqual(vp.width)
+      await expect(page.getByTestId('crop-token-preview')).toHaveCount(0)
+      await page.getByRole('dialog').getByRole('button', { name: 'Save', exact: true }).click()
+      const img = page.locator('img.entity-image-img')
+      await expect(img).toBeVisible()
+      const e = await edgeColors(page)
+      expect(Math.abs(e.w / e.h - 3)).toBeLessThan(0.05)
+      const box = (await img.boundingBox())!
+      expect(Math.abs(box.width / box.height - 3)).toBeLessThan(0.1)
+      expect(box.x + box.width).toBeLessThanOrEqual(vp.width)
+    })
+
+    test('an older portrait-cropped image fills the banner and can be re-cropped', async ({ page }) => {
+      const cid = await openLocation(page)
+      // Seed a location image stored the old way (a 60x90 portrait), then reload.
+      const locId = await page.evaluate(async () => {
+        const c = document.createElement('canvas')
+        c.width = 60
+        c.height = 90
+        const ctx = c.getContext('2d')!
+        ctx.fillStyle = '#c33'
+        ctx.fillRect(0, 0, 60, 90)
+        const dataUrl = c.toDataURL('image/png')
+        const open = () => new Promise<IDBDatabase>((res, rej) => {
+          const r = indexedDB.open('dnd-codex')
+          r.onsuccess = () => res(r.result)
+          r.onerror = () => rej(r.error)
+        })
+        const db = await open()
+        const now = new Date().toISOString()
+        const tx = db.transaction(['images', 'locations'], 'readwrite')
+        const locs = tx.objectStore('locations')
+        const all: any[] = await new Promise((res) => { const q = locs.getAll(); q.onsuccess = () => res(q.result) })
+        tx.objectStore('images').put({ id: 'legacy-img', campaignId: all[0].campaignId, name: 'old.png', mime: 'image/png', dataUrl, width: 60, height: 90, bytes: 300, createdAt: now, updatedAt: now })
+        locs.put({ ...all[0], imageId: 'legacy-img' })
+        await new Promise((res) => { tx.oncomplete = res })
+        db.close()
+        return all[0].id as string
+      })
+      await page.goto(`/#/campaign/${cid}/locations?sel=${locId}`)
+      await page.reload()
+      const img = page.locator('img.entity-image-img')
+      await expect(img).toBeVisible()
+      const box = (await img.boundingBox())!
+      expect(Math.abs(box.width / box.height - 3)).toBeLessThan(0.1) // shown in the wide frame, not stretched
+      const fit = await img.evaluate((el) => getComputedStyle(el).objectFit)
+      expect(fit).toBe('cover')
+      await page.getByRole('button', { name: 'Adjust' }).click()
+      await expect(page.getByTestId('crop-frame')).toBeVisible()
+      await page.getByRole('dialog').getByRole('button', { name: 'Save', exact: true }).click()
+      await expect(page.getByTestId('crop-frame')).toHaveCount(0)
+      const e = await edgeColors(page)
+      expect(Math.abs(e.w / e.h - 3)).toBeLessThan(0.1)
+    })
+  })
+}

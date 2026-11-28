@@ -83,10 +83,15 @@ export function SharedCard({ row }: { row: SharedEntityRow }) {
   const portrait = sections.find((s) => s.key === 'portrait')
   const description = sections.find((s) => s.key === 'description')
   const rest = sections.filter((s) => s.key !== 'portrait' && s.key !== 'description')
+  // A wide image (a Location cover) shows as a banner; anything else stays a square thumbnail.
+  const wide = !!portrait?.image && portrait.image.width > portrait.image.height * 1.5
   return (
     <div className="shared-entity-card">
+      {portrait?.image?.dataUrl && wide && (
+        <img className="shared-cover" src={portrait.image.dataUrl} alt={portrait.image.alt || d.title} />
+      )}
       <div className="shared-card-top">
-        {portrait?.image?.dataUrl && (
+        {portrait?.image?.dataUrl && !wide && (
           <img className="shared-portrait" src={portrait.image.dataUrl} alt={portrait.image.alt || d.title} />
         )}
         <div className="shared-card-headwrap">
