@@ -263,7 +263,7 @@ function Toolbar({
           •
         </Btn>
         <Btn title="Quote" label="Quote" active={editor.isActive('blockquote')} onClick={() => editor.chain().focus().toggleBlockquote().run()}>
-          ❝
+          <Icon name="quote" size={14} color="currentColor" />
         </Btn>
         <span className="rte-sep" />
         <Btn title="Link an NPC or place (select its name first)" label="Link" active={editor.isActive('wikiLink')} onClick={toggleWikiLink}>
@@ -299,7 +299,7 @@ function Toolbar({
         1.
       </Btn>
       <Btn title="Quote" active={editor.isActive('blockquote')} onClick={() => editor.chain().focus().toggleBlockquote().run()}>
-        ❝
+        <Icon name="quote" size={14} color="currentColor" />
       </Btn>
       <span className="rte-sep" />
       <Btn title="Wiki link (select text first)" active={editor.isActive('wikiLink')} onClick={toggleWikiLink}>

@@ -110,7 +110,7 @@ export function JoinLandingPage() {
   if (!user) {
     return card(
       <>
-        <div style={{ fontSize: 30, marginBottom: 6 }}>⚔️</div>
+        <div style={{ marginBottom: 6 }}><Icon name="swords" size={30} /></div>
         <h2 style={{ marginTop: 0 }}>You’re invited to a campaign</h2>
         <p className="faint">
           Sign in or create an account to join. Your campaign will appear in your Player list, and

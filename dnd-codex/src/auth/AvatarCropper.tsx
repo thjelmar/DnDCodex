@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Icon } from '../components/Icon'
 
 // A small dependency-free avatar cropper. The picked image is drawn into a
 // square viewport that the user can drag (reposition) and zoom (slider). A
@@ -183,9 +184,7 @@ export function AvatarCropper({
         </div>
       </div>
       <div className="row" style={{ gap: 10, alignItems: 'center', marginTop: 14 }}>
-        <span aria-hidden style={{ fontSize: 13 }}>
-          🔍
-        </span>
+        <Icon name="search" size={14} color="currentColor" />
         <input
           type="range"
           min={minScale}

@@ -354,7 +354,7 @@ export function ThoughtMap({ graph, config }: { graph: CampaignGraph | undefined
             style={{ borderColor: showGaps ? 'var(--danger)' : 'var(--border)', color: showGaps ? 'var(--danger)' : undefined }}
             title="Highlight entries that aren't connected to anything yet"
           >
-            ⚠ {gapLabel}
+            <Icon name="alert" size={14} color="currentColor" /> {gapLabel}
           </button>
           <button className="btn ghost small" onClick={() => zoomBy(1.2)} title="Zoom in"><Icon name="plus" size={14} /></button>
           <button className="btn ghost small" onClick={() => zoomBy(0.833)} title="Zoom out">－</button>

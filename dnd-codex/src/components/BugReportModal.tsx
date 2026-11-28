@@ -7,9 +7,9 @@ import { processImageFile } from '../lib/image'
 
 // Ticket categories. The reporter picks one; the owner can re-categorize it later.
 const TYPES = [
-  { key: 'issue', label: '🐛 Issue — something’s broken' },
-  { key: 'enhancement', label: '✨ Enhancement — make something better' },
-  { key: 'feature', label: '💡 New feature — something that doesn’t exist yet' },
+  { key: 'issue', label: 'Issue — something’s broken' },
+  { key: 'enhancement', label: 'Enhancement — make something better' },
+  { key: 'feature', label: 'New feature — something that doesn’t exist yet' },
 ]
 
 /**

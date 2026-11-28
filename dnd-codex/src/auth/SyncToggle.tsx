@@ -62,7 +62,7 @@ export function SyncToggle({ campaign }: { campaign: { id: string; name: string 
       </span>
       {error && (
         <span className="danger-text" title={error} aria-label={error}>
-          ⚠️
+          <Icon name="alert" size={14} color="currentColor" />
         </span>
       )}
     </label>

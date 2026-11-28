@@ -19,7 +19,7 @@ export function DiceRoller({ open, onClose }: { open: boolean; onClose: () => vo
   if (!open) return null
   return (
     <Modal
-      title="🎲 Dice Roller"
+      title="Dice Roller"
       onClose={onClose}
       footer={
         <button className="btn" onClick={onClose}>

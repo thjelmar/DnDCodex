@@ -1,4 +1,4 @@
-import { Icon } from '../components/Icon'
+import { Icon, type IconName } from '../components/Icon'
 import { useEffect, useRef, useState } from 'react'
 import { Modal } from '../components/Modal'
 import { useAuth } from './AuthProvider'
@@ -248,11 +248,11 @@ function SyncStatusLine() {
     return () => clearInterval(t)
   }, [])
 
-  let icon = '☁️'
+  let icon: IconName = 'cloud'
   let text: string
   let color = 'var(--text-dim)'
   if (status.error) {
-    icon = '⚠️'
+    icon = 'alert'
     text = 'Sync error — will retry'
     color = 'var(--danger, #dc2626)'
   } else if (status.syncing) {
@@ -270,7 +270,7 @@ function SyncStatusLine() {
       style={{ gap: 6, alignItems: 'center', fontSize: 11.5, color, padding: '2px 2px 0', minWidth: 0 }}
       title={status.error ?? undefined}
     >
-      <span aria-hidden>{icon}</span>
+      <Icon name={icon} size={13} color="currentColor" />
       <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{text}</span>
     </div>
   )

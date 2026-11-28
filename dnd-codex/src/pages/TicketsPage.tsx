@@ -738,7 +738,7 @@ function TicketCard({
         <span>{fmtDate(t.created_at)}</span>
         {progress.total > 0 && (
           <span title="Checklist items done">
-            ☑ {progress.done}/{progress.total}
+            <Icon name="check" size={12} color="currentColor" /> {progress.done}/{progress.total}
           </span>
         )}
         {t.follow_up_of != null && (

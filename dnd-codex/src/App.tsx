@@ -217,7 +217,7 @@ function Sidebar({
     // Section headers are buttons, not links, so they keep expanding in place (T-56).
     <nav className="sidebar" onClick={(e) => { if ((e.target as HTMLElement).closest('a')) onNavigate() }}>
       <div className="brand">
-        <span className="glyph">⚔️</span>
+        <span className="glyph"><Icon name="swords" size={22} /></span>
         <span>D&amp;D Codex</span>
         <button
           className="sidebar-collapse-btn"
@@ -628,7 +628,7 @@ export function App() {
               <Icon name={navOpen ? 'x' : 'menu'} color="currentColor" />
             </button>
             <Link to="/" className="topbar-brand" onClick={closeNav}>
-              <span className="glyph" aria-hidden>⚔️</span>
+              <span className="glyph" aria-hidden><Icon name="swords" size={19} /></span>
               <span>D&amp;D Codex</span>
             </Link>
             <TopbarSignIn />
