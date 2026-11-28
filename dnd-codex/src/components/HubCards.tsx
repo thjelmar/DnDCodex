@@ -58,6 +58,9 @@ function deriveHub(campaign: Campaign, data: OverviewData) {
     scenes: data.scenes,
     mappedLocationIds: data.mappedLocationIds,
     timelineCount: data.timelineCount,
+    today: todayISODate(),
+    nextSessionDate: campaign.nextSessionDate,
+    nextSessionTime: campaign.nextSessionTime,
     familyCount: data.familyCount,
   })
   return hub
@@ -99,19 +102,32 @@ export function PrepCard({ campaign, data }: CardProps) {
     <Link to="?planner=1" className="btn small ov-hub-cta">
       <Icon name="calendar" size={13} /> Plan next session
     </Link>
+    {prep.upcoming && (
+      <Link
+        to={prep.upcoming.id ? `sessions?sel=${prep.upcoming.id}` : '?planner=1'}
+        className="ov-recap ov-upcoming"
+        data-testid="prep-upcoming"
+      >
+        <span className="ov-recap-label">
+          Upcoming session · {prep.upcoming.isToday ? 'Today' : formatDate(prep.upcoming.date)}
+          {prep.upcoming.time ? ` at ${prep.upcoming.time}` : ''}
+        </span>
+        <span className="ov-recap-title">{prep.upcoming.title || 'Session planned'}</span>
+      </Link>
+    )}
     {prep.lastSession ? (
-      <Link to={`sessions?sel=${prep.lastSession.id}`} className="ov-recap">
-        <span className="ov-recap-label">Last session · {formatDate(prep.lastSession.date)}</span>
+      <Link to={`sessions?sel=${prep.lastSession.id}`} className="ov-recap" data-testid="prep-previous">
+        <span className="ov-recap-label">Previous session · {formatDate(prep.lastSession.date)}</span>
         <span className="ov-recap-title">{prep.lastSession.title || 'Untitled session'}</span>
         <span className={`ov-recap-text${prep.lastSession.excerpt ? '' : ' faint'}`}>
           {prep.lastSession.excerpt || 'No recap written yet.'}
         </span>
       </Link>
-    ) : (
+    ) : !prep.upcoming ? (
       <p className="ov-hub-empty">
         No sessions yet. <Link to="sessions">Log your first session</Link>
       </p>
-    )}
+    ) : null}
     <div className="ov-tiles">
       <Tile to="sessions" label="Sessions" value={prep.sessions} />
       <Tile to="timeline" label="Timeline events" value={prep.timeline} />
