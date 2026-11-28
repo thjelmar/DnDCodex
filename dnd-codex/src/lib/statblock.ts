@@ -98,11 +98,6 @@ export function saveValue(block: StatBlock, key: AbilityKey): number {
   return block.saveProficiencies.includes(key) ? mod + effectivePb(block) : mod
 }
 
-/** XP for the block's CR (0 if the CR isn't recognized). */
-export function statBlockXp(block: StatBlock): number {
-  const cr = parseCr(block.cr)
-  return cr == null ? 0 : crToXp(cr)
-}
 
 /** "12 (8,400 XP)" style label for the CR line; empty if no CR. */
 export function crXpLabel(block: StatBlock): string {

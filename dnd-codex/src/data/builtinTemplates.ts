@@ -205,7 +205,3 @@ export const ALL_BUILTIN_TEMPLATES: BuiltinTemplate[] = [
   ...BUILTIN_LOCATION_TEMPLATES,
 ]
 
-/** The built-in templates for one entity kind (used by each page's menu). */
-export function builtinTemplatesFor(kind: TemplateKind): BuiltinTemplate[] {
-  return ALL_BUILTIN_TEMPLATES.filter((t) => t.kind === kind)
-}
