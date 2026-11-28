@@ -4,7 +4,7 @@ import { liveTokensForBoard, moveMyToken, placeMyTemplate, removeMyTemplate, use
 import { getMyColor, setMyColor } from '../auth/cloud'
 import { useFullscreen } from '../lib/useFullscreen'
 import { PHONE_QUERY, useIsPhone } from '../lib/usePhone'
-import { TOKEN_COLORS } from '../lib/tabletop'
+import { TOKEN_COLORS, canEditTemplate } from '../lib/tabletop'
 import { BoardOverlays } from './BoardOverlays'
 import { ringSquares } from '../lib/rangeRing'
 import { Tabletop } from './Tabletop'
@@ -288,6 +288,22 @@ export function PlayerLiveBoardView({
     }
   }
 
+  // Move or turn an area the player placed (T-137). The server upsert updates only a row
+  // the caller created, so the same rule holds if this client check is bypassed.
+  async function changeTemplate(id: string, patch: { col: number; row: number; dir?: number }) {
+    const cur = pt.templates.find((t) => t.id === id)
+    if (!cur || !canEditTemplate(cur, { isDm: false, userId: user?.id })) return
+    const prev = pt.templates
+    pt.setTemplates((ts) => ts.map((t) => (t.id === id ? { ...t, ...patch } : t))) // optimistic
+    setError(null)
+    try {
+      await placeMyTemplate(linkedCampaignId, { id, shape: cur.shape, color: cur.color, label: cur.label, sizeFt: cur.sizeFt, ...patch })
+    } catch (e) {
+      pt.setTemplates(prev)
+      setError(e instanceof Error ? e.message : 'Could not move that spell area.')
+    }
+  }
+
   async function clearMyTemplates() {
     const ids = myTemplateIds
     pt.setTemplates((ts) => ts.filter((t) => t.createdBy !== user?.id)) // optimistic
@@ -534,6 +550,8 @@ export function PlayerLiveBoardView({
           templates={allTemplates}
           templateTool={spellTool}
           onPlaceTemplate={placeTemplate}
+          canEditTemplate={(t) => canEditTemplate(t as { createdBy?: string | null }, { isDm: false, userId: user?.id })}
+          onChangeTemplate={changeTemplate}
           measureTool={measuring}
           renderTokenPanel={(t) => {
             const cc = board.combat?.[t.id]

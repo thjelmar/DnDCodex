@@ -365,6 +365,9 @@ export const demoPlayer = {
   placeTemplate(t: LivePlayerTemplate) {
     set((s) => ({ templates: s.templates.some((x) => x.id === t.id) ? s.templates.map((x) => (x.id === t.id ? t : x)) : [...s.templates, t] }))
   },
+  moveTemplate(id: string, patch: { col: number; row: number; dir?: number }) {
+    set((s) => ({ templates: s.templates.map((t) => (t.id === id ? { ...t, ...patch } : t)) }))
+  },
   removeTemplate(id: string) {
     set((s) => ({ templates: s.templates.filter((t) => t.id !== id) }))
   },

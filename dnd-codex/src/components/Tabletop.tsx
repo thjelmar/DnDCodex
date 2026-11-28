@@ -15,8 +15,15 @@ import {
   nearestFreeCell,
   pxToCell,
   snapCenterToCell,
+  rotateTemplateBy,
+  rotateTemplateTo,
+  snapTemplateDir,
+  snapTemplateOrigin,
   templateCells,
   templateGeom,
+  templateHandlePx,
+  templatePivotPx,
+  templateRotates,
   tokenCenter,
   tokenRingWidth,
 } from '../lib/tabletop'
@@ -47,6 +54,9 @@ type Drag =
   | { kind: 'fog'; reveal: boolean }
   | { kind: 'measure'; x1: number; y1: number }
   | { kind: 'template'; col: number; row: number }
+  // Moving or turning a placed template (T-137). `ox`/`oy` is the origin's offset from the grab point (board px).
+  | { kind: 'tmove'; id: string; ox: number; oy: number }
+  | { kind: 'trot'; id: string }
 
 interface Props {
   width: number
@@ -92,6 +102,10 @@ interface Props {
   /** When set, clicking/dragging the board places a template of this shape. */
   templateTool?: { shape: TemplateShape; sizeFt: number; color: string; widthFt?: number; label?: string } | null
   /** Commit a placed template (origin in cells, plus aim for cone/line). */
+  /** Which placed templates this viewer may move and rotate (T-137). Omit for none. */
+  canEditTemplate?: (t: SceneTemplate) => boolean
+  /** Commit a moved or rotated template: its new origin (cells) and aim. */
+  onChangeTemplate?: (id: string, patch: { col: number; row: number; dir?: number }) => void
   onPlaceTemplate?: (t: { shape: TemplateShape; col: number; row: number; sizeFt: number; dir?: number; color: string; widthFt?: number; label?: string }) => void
   /** When true, dragging the board measures a distance in feet (ephemeral). */
   measureTool?: boolean
@@ -166,6 +180,8 @@ export function Tabletop({
   templates,
   templateTool,
   onPlaceTemplate,
+  canEditTemplate,
+  onChangeTemplate,
   measureTool = false,
   renderTokenPanel,
   showGroups = false,
@@ -197,6 +213,9 @@ export function Tabletop({
   const fogLastCell = useRef<string | null>(null)
   // Live ruler endpoints (board px) while measuring; null when idle.
   const [measure, setMeasure] = useState<{ x1: number; y1: number; x2: number; y2: number } | null>(null)
+  // The placed template picked for moving and turning, and its live position mid-drag.
+  const [selTpl, setSelTpl] = useState<string | null>(null)
+  const [tplDrag, setTplDrag] = useState<{ id: string; col: number; row: number; dir?: number } | null>(null)
   // Live template being aimed (origin cell + current aim point) while placing.
   const [templateAim, setTemplateAim] = useState<{ col: number; row: number; ax: number; ay: number } | null>(null)
 
@@ -220,6 +239,13 @@ export function Tabletop({
   useEffect(() => {
     if (!fogTool) setFogHover(null)
   }, [fogTool])
+  // Picking a token drops the template pick (and a deleted template drops its own).
+  useEffect(() => {
+    if (selectedId) setSelTpl(null)
+  }, [selectedId])
+  useEffect(() => {
+    if (selTpl && !templates?.some((t) => t.id === selTpl)) setSelTpl(null)
+  }, [templates, selTpl])
   // Drop the in-progress ruler / template preview when leaving those modes.
   useEffect(() => {
     if (!measureTool) setMeasure(null)
@@ -432,6 +458,7 @@ export function Tabletop({
     setFogStroke(null)
     setMeasure(null)
     setTemplateAim(null)
+    setTplDrag(null)
   }
 
   // Pings and colored cursors: right click, long press, Ping tool, P key.
@@ -470,7 +497,7 @@ export function Tabletop({
       return
     }
     const d = drag.current
-    if (pointers.current.size >= 1 && d && (d.kind === 'token' || d.kind === 'resize')) return
+    if (pointers.current.size >= 1 && d && (d.kind === 'token' || d.kind === 'resize' || d.kind === 'tmove' || d.kind === 'trot')) return
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
     if (pointers.current.size !== 2) return
     const view = e.currentTarget as HTMLElement
@@ -514,6 +541,38 @@ export function Tabletop({
     const p = cellToPx(grid, t.col, t.row)
     drag.current = { kind: 'resize', id: t.id, left: p.x, top: p.y }
     setResizing({ id: t.id, size: t.size })
+  }
+
+  // A placed template the viewer may change (T-137): its drag state overrides the stored position.
+  const tplLive = (tpl: SceneTemplate): SceneTemplate => (tplDrag && tplDrag.id === tpl.id ? { ...tpl, col: tplDrag.col, row: tplDrag.row, dir: tplDrag.dir } : tpl)
+  const toolBusy = aligning || !!fogTool || measureTool || !!templateTool
+
+  function onTemplatePointerDown(e: React.PointerEvent, tpl: SceneTemplate) {
+    if (e.button !== 0 || toolBusy || !canEditTemplate?.(tpl)) return
+    // Keep the press off the board so a drag moves the template and never pans the map.
+    e.stopPropagation()
+    wrapRef.current?.focus({ preventScroll: true })
+    ;(e.currentTarget as Element).setPointerCapture?.(e.pointerId)
+    const origin = { x: grid.offsetX + tpl.col * grid.cellPx, y: grid.offsetY + tpl.row * grid.cellPx }
+    const p = toBoard(e.clientX, e.clientY)
+    drag.current = { kind: 'tmove', id: tpl.id, ox: origin.x - p.x, oy: origin.y - p.y }
+    setSelTpl(tpl.id)
+    onSelect(null)
+  }
+
+  function onTemplateHandlePointerDown(e: React.PointerEvent, tpl: SceneTemplate) {
+    if (e.button !== 0 || !canEditTemplate?.(tpl)) return
+    e.stopPropagation()
+    ;(e.currentTarget as Element).setPointerCapture?.(e.pointerId)
+    drag.current = { kind: 'trot', id: tpl.id }
+    setTplDrag({ id: tpl.id, col: tpl.col, row: tpl.row, dir: tpl.dir })
+  }
+
+  function commitTemplate(id: string, patch: { col: number; row: number; dir?: number }) {
+    const cur = templates?.find((t) => t.id === id)
+    if (!cur) return
+    if (patch.col === cur.col && patch.row === cur.row && patch.dir === cur.dir) return
+    onChangeTemplate?.(id, patch)
   }
 
   function onPointerMove(e: React.PointerEvent) {
@@ -562,6 +621,21 @@ export function Tabletop({
     } else if (d.kind === 'measure') {
       const p = toBoard(e.clientX, e.clientY)
       setMeasure({ x1: d.x1, y1: d.y1, x2: p.x, y2: p.y })
+    } else if (d.kind === 'tmove') {
+      const cur = templates?.find((t) => t.id === d.id)
+      if (!cur) return
+      const p = toBoard(e.clientX, e.clientY)
+      const c = snapTemplateOrigin(grid, p.x + d.ox, p.y + d.oy)
+      setTplDrag({ id: d.id, col: c.col, row: c.row, dir: cur.dir })
+    } else if (d.kind === 'trot') {
+      const cur = templates?.find((t) => t.id === d.id)
+      if (!cur) return
+      const p = toBoard(e.clientX, e.clientY)
+      const pv = templatePivotPx(grid, cur)
+      const raw = Math.atan2(p.y - pv.y, p.x - pv.x)
+      // Steps of 15 degrees; hold Shift for a free angle.
+      const dir = e.shiftKey ? raw : snapTemplateDir(raw)
+      setTplDrag({ id: d.id, ...rotateTemplateTo(grid, cur, dir) })
     } else if (d.kind === 'template') {
       const p = toBoard(e.clientX, e.clientY)
       setTemplateAim({ col: d.col, row: d.row, ax: p.x, ay: p.y })
@@ -597,7 +671,10 @@ export function Tabletop({
     } else if (d.kind === 'pan') {
       // A click (not a pan) selects the token it began on, or clears the
       // selection when it began on empty board.
-      if (Math.hypot(e.clientX - d.startX, e.clientY - d.startY) < 4) onSelect(d.selectId ?? null)
+      if (Math.hypot(e.clientX - d.startX, e.clientY - d.startY) < 4) {
+        onSelect(d.selectId ?? null)
+        setSelTpl(null)
+      }
     } else if (d.kind === 'token') {
       const t = tokens.find((x) => x.id === d.id)
       if (t && d.moved && dragPos && dragPos.id === d.id) {
@@ -607,6 +684,9 @@ export function Tabletop({
         if (cell.col !== t.col || cell.row !== t.row) onMoveToken(t.id, cell.col, cell.row)
       }
       setDragPos(null)
+    } else if (d.kind === 'tmove' || d.kind === 'trot') {
+      if (tplDrag && tplDrag.id === d.id) commitTemplate(d.id, { col: tplDrag.col, row: tplDrag.row, dir: tplDrag.dir })
+      setTplDrag(null)
     } else if (d.kind === 'fog') {
       if (fogStroke && fogStroke.cells.size) onPaintFog?.([...fogStroke.cells], fogStroke.reveal)
       setFogStroke(null)
@@ -628,6 +708,26 @@ export function Tabletop({
   }
 
   function onKeyDown(e: React.KeyboardEvent) {
+    const tp = selTpl ? templates?.find((x) => x.id === selTpl) : undefined
+    if (tp && canEditTemplate?.(tp) && !toolBusy) {
+      const arrows: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }
+      if (arrows[e.key]) {
+        e.preventDefault()
+        const [dc, dr] = arrows[e.key]
+        onChangeTemplate?.(tp.id, { col: tp.col + dc, row: tp.row + dr, dir: tp.dir })
+        return
+      }
+      if ((e.key === '[' || e.key === ']' || e.key.toLowerCase() === 'r') && templateRotates(tp)) {
+        e.preventDefault()
+        const back = e.key === '[' || (e.key.toLowerCase() === 'r' && e.shiftKey)
+        onChangeTemplate?.(tp.id, rotateTemplateBy(grid, tp, back ? -15 : 15))
+        return
+      }
+      if (e.key === 'Escape') {
+        setSelTpl(null)
+        return
+      }
+    }
     const t = tokens.find((x) => x.id === selectedId)
     if (!t || !movable(t)) return
     const moves: Record<string, [number, number]> = {
@@ -734,11 +834,14 @@ export function Tabletop({
             {/* Area templates (spell areas, cones, lines). Drawn over the grid
                 and under the tokens: the covered squares are tinted and the
                 shape outlined in the template's color. */}
-            {templates?.map((tpl) => {
+            {templates?.map((raw) => {
+              const tpl = tplLive(raw)
               const geom = templateGeom(grid, tpl)
               const cells = templateCells(grid, width, height, tpl)
+              const editable = !toolBusy && !!canEditTemplate?.(raw)
+              const picked = editable && selTpl === raw.id
               return (
-                <g key={tpl.id} className="tabletop-template" pointerEvents="none" style={{ color: tpl.color }}>
+                <g key={tpl.id} className={`tabletop-template${picked ? ' picked' : ''}`} data-template-id={tpl.id} pointerEvents="none" style={{ color: tpl.color }}>
                   {cells.map((k) => {
                     const [c, r] = k.split(',').map(Number)
                     const p = cellToPx(grid, c, r)
@@ -749,6 +852,25 @@ export function Tabletop({
                   ) : (
                     <polygon points={geom.points.map((pt) => pt.join(',')).join(' ')} className="tabletop-template-shape" />
                   )}
+                  {editable && (
+                    // An invisible copy of the shape that takes the press, so only
+                    // templates this viewer may change swallow a tap or drag.
+                    geom.kind === 'circle' ? (
+                      <circle cx={geom.cx} cy={geom.cy} r={geom.r} className="tabletop-template-hit" data-testid="template-hit" pointerEvents="all" onPointerDown={(e) => onTemplatePointerDown(e, raw)} />
+                    ) : (
+                      <polygon points={geom.points.map((pt) => pt.join(',')).join(' ')} className="tabletop-template-hit" data-testid="template-hit" pointerEvents="all" onPointerDown={(e) => onTemplatePointerDown(e, raw)} />
+                    )
+                  )}
+                  {picked && templateRotates(tpl) && (() => {
+                    const h = templateHandlePx(grid, tpl)
+                    return (
+                      <g className="tabletop-template-handle" data-testid="template-rotate-handle" transform={`translate(${h.x} ${h.y})`} pointerEvents="all" onPointerDown={(e) => onTemplateHandlePointerDown(e, raw)}>
+                        <title>Drag to rotate</title>
+                        <circle r={16 / transform.k} className="tabletop-template-handle-hit" />
+                        <circle r={9 / transform.k} />
+                      </g>
+                    )
+                  })()}
                   {tpl.label && (
                     <text x={grid.offsetX + tpl.col * grid.cellPx} y={grid.offsetY + tpl.row * grid.cellPx} className="tabletop-template-label" textAnchor="middle" dominantBaseline="central">
                       {tpl.label}
@@ -1105,6 +1227,22 @@ export function Tabletop({
           {panelContent}
         </div>
       )}
+      {(() => {
+        const sel = selTpl ? templates?.find((t) => t.id === selTpl) : undefined
+        if (!sel || toolBusy || !canEditTemplate?.(sel)) return null
+        return (
+          <div className="tabletop-tpl-bar" data-testid="template-bar" role="toolbar" aria-label="Selected area">
+            <span className="tabletop-tpl-name">{sel.label ?? (sel.shape[0].toUpperCase() + sel.shape.slice(1))}</span>
+            {templateRotates(sel) && (
+              <>
+                <button className="btn ghost small" data-testid="template-rotate-left" onClick={() => onChangeTemplate?.(sel.id, rotateTemplateBy(grid, sel, -15))} title="Rotate 15° left ([)" aria-label="Rotate 15 degrees left">⟲</button>
+                <button className="btn ghost small" data-testid="template-rotate-right" onClick={() => onChangeTemplate?.(sel.id, rotateTemplateBy(grid, sel, 15))} title="Rotate 15° right (])" aria-label="Rotate 15 degrees right">⟳</button>
+              </>
+            )}
+            <button className="btn ghost small" onClick={() => setSelTpl(null)} title="Done (Esc)" aria-label="Done moving this area">✓</button>
+          </div>
+        )
+      })()}
       <div className="tabletop-zoom">
         <button className="btn ghost small" onClick={() => zoomBy(1.2)} title="Zoom in">＋</button>
         <button className="btn ghost small" onClick={() => zoomBy(0.833)} title="Zoom out">－</button>

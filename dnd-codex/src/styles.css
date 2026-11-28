@@ -6265,3 +6265,13 @@ html[data-bm-fs] .app[data-demo='true'] .player-live-board.expanded.pl-fs-rail.p
 .crop-token { display: flex; flex-direction: column; align-items: center; gap: 2px; flex-shrink: 0; }
 .crop-zoom { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
 .crop-zoom input { flex: 1; min-width: 0; }
+
+/* Moving and turning a placed template (T-137). */
+.tabletop-template-hit { fill: transparent; stroke: none; cursor: grab; touch-action: none; }
+.tabletop-template.picked .tabletop-template-shape { stroke-width: 3; stroke-dasharray: 8 4; }
+.tabletop-template-handle { cursor: grab; touch-action: none; }
+.tabletop-template-handle circle:last-child { fill: #fff; stroke: currentColor; stroke-width: 3; vector-effect: non-scaling-stroke; }
+.tabletop-template-handle-hit { fill: transparent; }
+.tabletop-tpl-bar { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 4px; padding: 4px 6px; background: var(--surface, #1f1f24); border: 1px solid var(--border); border-radius: 999px; box-shadow: 0 2px 8px rgba(0,0,0,.35); touch-action: none; z-index: 5; }
+.tabletop-tpl-bar .btn { min-width: 40px; min-height: 40px; }
+.tabletop-tpl-name { font-size: 12px; font-weight: 600; padding: 0 6px; }

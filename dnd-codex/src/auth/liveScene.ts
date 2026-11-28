@@ -295,6 +295,18 @@ export async function placeMyTemplate(campaignId: string, t: SceneTemplate): Pro
   check(error)
 }
 
+/** The DM moves or turns any player's spell area. The campaign owner's policy on
+ *  `shared_scene_templates` allows the update; nobody else can write this way. */
+export async function dmMovePlayerTemplate(id: string, patch: { col: number; row: number; dir?: number }): Promise<void> {
+  if (isDemo()) return demoPlayer.moveTemplate(id, patch)
+  if (!supabase) throw new Error('Not signed in.')
+  const { error } = await supabase
+    .from('shared_scene_templates')
+    .update({ cell_col: patch.col, cell_row: patch.row, dir: patch.dir ?? null })
+    .eq('id', id)
+  check(error)
+}
+
 /** Remove a spell area the caller placed (the DM can remove any). */
 export async function removeMyTemplate(id: string): Promise<void> {
   if (isDemo()) return demoPlayer.removeTemplate(id)
