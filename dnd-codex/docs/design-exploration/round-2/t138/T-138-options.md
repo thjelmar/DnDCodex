@@ -172,35 +172,47 @@ Nothing here is proposed for this PR. Each item is optional.
 
 ## Stitch comparison
 
-Status: generation through `mcp__stitch__generate_screen_from_text` timed out
-three times (two parallel calls, then one retry on the shorter prompt), and no new
-screens appeared in project `3001628419515250115` ("DnD Player Notes
-Redesign", design system "Obsidian Grimoire"). No Stitch export is saved for this
-round. The prompts are below so the owner or a later session can rerun them. The
-adopt, skip and discuss marks that follow come from the Obsidian Grimoire design
-system's own character-card guidance and the existing T-124 Stitch screens, not
-from a new generation. Treat them as lower-confidence until a real export is
-compared.
+Stitch project `3001628419515250115` ("DnD Player Notes Redesign", design system
+"Obsidian Grimoire", the one the T-124 round used). The generation calls timed
+out on the client, but the screens finished afterward. Screenshots are saved here:
 
-| Idea | Source | Mark | Why |
-| --- | --- | --- | --- |
-| Left accent strip (3 px) on character cards, coloured by class | Design system "Cards and dossiers" | Discuss | Pleasant, but the app's rows use a border, not a strip. Try it on the list row only. |
-| Round avatar in list rows | Design system "pill exceptions" | Adopt | Matches the portrait goal and option 1. |
-| Active character shown as a gold star or pill | Design system secondary gold | Adopt | Gold is unused for state in the app, so it reads as "special". |
-| EB Garamond for the character name | Design system typography | Skip | The app already uses its serif for headings. |
-| Ability score blocks with label above the number | Design system "Chips and stat badges" | Skip | `CharacterSheetView` already has this. |
-| HP and AC as a status row under the header | T-124 mobile screen | Discuss | Useful on the Me tab. Already there. |
-| Empty state with two actions (New, Import from D&D Beyond) | Mockup option 1 | Adopt | Matches the "No character yet" text the Me tab shows. |
-| Bottom navigation on phone | Design system "Mobile" | Skip | The app has top tabs and a drawer. Out of scope. |
+- [stitch-characters-desktop-a.png](stitch-characters-desktop-a.png) ("Characters — D&D Codex")
+- [stitch-characters-desktop-b.png](stitch-characters-desktop-b.png) ("My Characters — Frozen City")
+- [stitch-notebook-mobile.png](stitch-notebook-mobile.png) ("Player Notebook - Frozen City", 390 px)
 
-Prompts used (desktop character area, mobile notebook with filter):
+The HTML exports are large (about 40 KB each) and stay in the Stitch project;
+open the screens by title there. Stitch output is inspiration, not a spec. It
+invented AI portraits, changed Thalia's class on the mobile screen, and added
+themed copy ("Unsealed Notes", "Draft Backup Hero"), which the table ignores.
 
-- Desktop: "Characters page, left list with New character and rows with round
-  portrait, name, species and class, active star. Right editor with portrait,
-  fields, token icon swatch, tags, description, collapsible sheet with six
-  ability blocks and Import from D&D Beyond. Dark fantasy, violet accent."
-- Mobile: "Notebook list at 390 px with a single-line filter that fits without
-  wrapping, grouped note rows, and a compact My characters strip."
+What Stitch did, in short: it drew the NPC-style option almost as in option 1
+(list with New button, portrait editor, token swatch, tags, description,
+collapsible sheet), which supports the recommendation. On the phone it kept the
+filter on one scrolling line and moved characters to a card strip at the bottom.
+
+| Stitch suggestion | Mark | Why |
+| --- | --- | --- |
+| List row shows level badge and a one-line "HP 24/24 · AC 15 · Init +3" | Adopt | Cheap, and the sheet already holds these values. |
+| Star on the avatar of an inactive character to **Set active** (one tap) | Adopt | Matches the active-character rule and is more discoverable than a hidden toggle. |
+| Gold "Active session character" badge in the editor header | Adopt | Tells the player which sheet the Me tab uses. |
+| Round avatar in list rows, with a ring on the active one | Adopt | Core of the portrait goal. |
+| Token swatch as a two-way toggle: **Cropped portrait** or **Custom icon**, with a 1×1 footprint label | Discuss | Clearer than today's swatch row, but `TokenIconPicker` is shared with NPCs, so change both or neither. |
+| Portrait hover overlay with Change and Remove | Skip | No hover on touch devices. Keep visible buttons. |
+| Hint text under the portrait: "Circle crop exported for the token" | Adopt | Explains why the crop dialog shows a token preview. |
+| Autosave status line ("Saved 2 minutes ago") | Adopt | The notebook already has `NotesSaveStatus`. NPCs only say "Autosaves as you type." Use it on both. |
+| Sheet header summary line (proficiency, key features) next to a D&D Beyond Sync button | Adopt | Lets the sheet collapse on a phone and still say something. |
+| Sheet vitals strip: AC, HP, speed, initiative, passive perception, proficiency | Discuss | Check which of these `CharacterSheetView` already shows. Initiative and passive perception look missing. |
+| Spell-slot pips on the sheet | Skip | New feature, not part of T-138. |
+| Duplicate character button | Discuss | Useful for a backup hero. Small effort. |
+| Export JSON button | Skip | The Backup page already exports. |
+| Empty state with Import from D&D Beyond and a second import option | Adopt | Two actions only: New character and Import from D&D Beyond. Skip the JSON import. |
+| Roster search box and filter button on the character list | Skip | With one to four characters it is clutter. |
+| "Party roster weight" ring widget | Skip | Not a player need. |
+| Tag chips with a close icon and a count | Skip | `TagInput` already does this. |
+| Mobile: distinct **Characters** pill at the end of the filter row, after a divider, that jumps to the strip | Discuss | Fits option 2. With option 1 the same pill could link to the Characters tab, so players who look for characters in the notebook still find them. |
+| Mobile: characters as a horizontal card strip with HP and a **Switch** action | Adopt (option 2 only) | This is the option 2 strip, with HP added. |
+| Mobile: bottom navigation bar | Skip | The app has top tabs and a drawer. Out of scope. |
+| Mobile filter: pills in one scrolling row, no counts | Adopt | Confirms chip option A (counts stay, as the underline variant). Stitch used filled pills; the underline keeps the selected state calmer. |
 
 ## Recommendation
 
