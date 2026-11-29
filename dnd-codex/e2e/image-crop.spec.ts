@@ -264,8 +264,10 @@ for (const [name, viewport] of [
       await expect(page.getByTestId('crop-frame')).toBeVisible()
       await page.getByRole('dialog').getByRole('button', { name: 'Save', exact: true }).click()
       await expect(page.getByTestId('crop-frame')).toHaveCount(0)
-      const e = await edgeColors(page)
-      expect(Math.abs(e.w / e.h - 3)).toBeLessThan(0.1)
+      await expect.poll(async () => {
+        const e = await edgeColors(page)
+        return Math.abs(e.w / e.h - 3)
+      }).toBeLessThan(0.1)
     })
   })
 }
