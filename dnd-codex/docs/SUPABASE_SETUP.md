@@ -15,11 +15,11 @@ and Discord + Google sign-in enabled. The app code is already wired for it.
 
 ## 2. Set the auth URLs (so OAuth redirects back to your app)
 **Authentication → URL Configuration:**
-- **Site URL:** your live app URL (e.g. `https://dnd-codex.pages.dev`)
+- **Site URL:** your live app URL (the live app is `https://app.squonkstable.com`)
 - **Redirect URLs** — add all you use:
   - `http://localhost:5173` (local dev)
-  - `https://dnd-codex.pages.dev` (your Cloudflare site)
-  - (later) your custom domain
+  - `https://app.squonkstable.com/**` (the live app's custom domain)
+  - `https://dndcodex.pages.dev` (the original address, until it is retired)
 
 ## 3. Enable Discord
 1. https://discord.com/developers/applications → **New Application**.

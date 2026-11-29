@@ -24,12 +24,16 @@
 //   REMINDERS_DEFAULT_TZ        — IANA tz for schedules saved before tz capture
 //                                 (default 'America/New_York')
 //   RESEND_API_KEY              — Resend API key; enables the email channel
+//   APP_URL                     — link in the email body; defaults to APP_ORIGIN (_site.ts)
 //   RESEND_FROM                 — e.g. 'D&D Codex <reminders@yourdomain>' or,
 //                                 for testing, 'D&D Codex <onboarding@resend.dev>'
 //
 // Auth: send the secret as `x-reminders-secret: <REMINDERS_CRON_SECRET>`.
 
+import { APP_ORIGIN } from '../_site'
+
 interface Env {
+  APP_URL?: string
   SUPABASE_URL?: string
   SUPABASE_SERVICE_ROLE_KEY?: string
   REMINDERS_CRON_SECRET?: string
@@ -43,7 +47,6 @@ const DEFAULT_TZ = 'America/New_York'
 const DEFAULT_HOUR = '18:00' // assumed start for an all-day (no time) session
 const GRACE_MS = 90 * 60 * 1000 // a mark stays "due" this long after it passes
 const POST_START_MS = 2 * 60 * 60 * 1000 // never remind more than this past start
-const APP_URL = 'https://dndcodex.pages.dev/'
 const RESEND_URL = 'https://api.resend.com/emails'
 
 type OffsetKind = 'day' | 'hour' | 'start'
@@ -111,6 +114,7 @@ export const onRequest: (ctx: { request: Request; env: Env }) => Promise<Respons
   const defaultTz = env.REMINDERS_DEFAULT_TZ || DEFAULT_TZ
   const emailKey = env.RESEND_API_KEY
   const emailFrom = env.RESEND_FROM
+  const appUrl = (env.APP_URL || APP_ORIGIN).replace(/\/?$/, '/')
   const emailOn = !!(emailKey && emailFrom)
   const channels: Channel[] = emailOn ? ['inapp', 'email'] : ['inapp']
 
@@ -142,7 +146,7 @@ export const onRequest: (ctx: { request: Request; env: Env }) => Promise<Respons
       <h2 style="margin:0 0 8px">${campaignName}</h2>
       <p style="margin:0 0 4px;font-size:16px">Your session is <strong>${markPhrase(kind)}</strong>.</p>
       <p style="margin:0 0 16px;color:#444">${when}</p>
-      <p style="margin:0 0 16px"><a href="${APP_URL}" style="color:#7c3aed">Open D&amp;D Codex →</a></p>
+      <p style="margin:0 0 16px"><a href="${appUrl}" style="color:#7c3aed">Open D&amp;D Codex →</a></p>
       <p style="margin:0;color:#999;font-size:12px">You're receiving this because you're in this campaign. Manage reminders in Preferences.</p>
     </div>`
     try {

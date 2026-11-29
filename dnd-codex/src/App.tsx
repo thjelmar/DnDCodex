@@ -23,7 +23,8 @@ import { lazyWithRetry } from './lib/lazyWithRetry'
 import { PENDING_JOIN_KEY } from './lib/prefs'
 import { HomePage } from './pages/HomePage'
 import { useTopbarAutoHide } from './lib/useTopbarAutoHide'
-import { DemoBanner, DemoBlockedToast } from './components/DemoChrome'
+import { isLegacyOrigin } from './lib/legacyOrigin'
+import { DemoBanner, DemoBlockedToast, OldOriginNotice } from './components/DemoChrome'
 import { libraryAvailable } from './lib/battleLibrary'
 import { isDemo } from './lib/demo'
 import { purgeBlankDrafts, abandonOwnDrafts, resumeOwnDrafts, ownDraftIds } from './lib/drafts'
@@ -526,6 +527,7 @@ function PendingJoinResume() {
 
 export function App() {
   const demo = isDemo()
+  const legacy = !demo && isLegacyOrigin()
   const [searchOpen, setSearchOpen] = useState(false)
   const [diceOpen, setDiceOpen] = useState(false)
   // On narrow screens the sidebar becomes an off-canvas drawer; this tracks
@@ -609,11 +611,12 @@ export function App() {
         {bugOpen && <BugReportModal onClose={() => setBugOpen(false)} />}
         {demo && <DemoBanner />}
         {demo && <DemoBlockedToast />}
+        {legacy && <OldOriginNotice />}
         <div
           ref={appRef}
           className="app"
           data-nav-open={navOpen ? 'true' : undefined}
-          data-demo={demo ? 'true' : undefined}
+          data-demo={demo || legacy ? 'true' : undefined}
           data-collapsed={collapsed ? 'true' : undefined}
         >
           {/* Mobile-only top bar: a hamburger to reveal the nav drawer, the

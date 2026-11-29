@@ -22,7 +22,7 @@ const execFileAsync = promisify(execFile)
 
 const {
   ALERT_WEBHOOK_URL,
-  CHECK_APP_URL = 'https://dndcodex.pages.dev',
+  CHECK_APP_URL = 'https://app.squonkstable.com',
   SUPABASE_URL,
   SUPABASE_ANON_KEY,
   CHECK_SERVICES = 'codexbot',

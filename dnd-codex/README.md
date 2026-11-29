@@ -59,7 +59,7 @@ npm run typecheck  # type-check without emitting
 ## Deploy (Cloudflare Pages)
 
 The live app is hosted on **Cloudflare Pages** at
-[dndcodex.pages.dev](https://dndcodex.pages.dev), auto-deployed on every push to
+[app.squonkstable.com](https://app.squonkstable.com), auto-deployed on every push to
 `main`. To stand up your own:
 
 1. Push this repo to GitHub.

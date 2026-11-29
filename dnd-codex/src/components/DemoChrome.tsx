@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { exitDemo, onDemoBlocked } from '../lib/demo'
+import { APP_ORIGIN } from '../lib/legacyOrigin'
 import { Icon } from './Icon'
 
 /**
@@ -47,5 +48,30 @@ export function DemoBlockedToast() {
         That's off in the demo. <u>Try it on the real site →</u>
       </span>
     </button>
+  )
+}
+
+/**
+ * Notice shown only on the original address (dndcodex.pages.dev) while players
+ * move to app.squonkstable.com (T-151). Browser data is per origin, so players
+ * back up or sync first. It makes no network request and never touches Supabase.
+ */
+export function OldOriginNotice() {
+  return (
+    <div className="demo-banner legacy-banner" role="status">
+      <span className="demo-banner-text">
+        <span className="demo-long">
+          Squonk's Table is moving to <strong>app.squonkstable.com</strong>. Your data lives in this browser, so
+          back it up or sync it first.
+        </span>
+        <span className="demo-short">Moving to app.squonkstable.com. Back up first.</span>
+      </span>
+      <a className="demo-banner-exit" href="#/backup">
+        Back up <Icon name="chevron-right" size={13} color="currentColor" />
+      </a>
+      <a className="demo-banner-exit" href={`${APP_ORIGIN}/`}>
+        Open new address
+      </a>
+    </div>
   )
 }

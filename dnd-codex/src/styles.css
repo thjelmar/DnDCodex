@@ -6360,3 +6360,7 @@ a.player-character-card { text-decoration: none; color: inherit; }
 
 /* A tall card scrolls with a finger, and Done stays at the top of it (T-136 follow-up). */
 .tabletop-token-panel { touch-action: pan-y; -webkit-overflow-scrolling: touch; }
+
+/* T-151: "moving to the new address" notice on dndcodex.pages.dev. Reuses the demo
+   banner's bar and offsets (the app shifts down via data-demo). */
+.legacy-banner .demo-banner-exit { text-decoration: none; }
