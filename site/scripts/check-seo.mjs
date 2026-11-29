@@ -22,7 +22,7 @@ if (!existsSync(dist)) {
 }
 
 const pages = walk(dist).filter((f) => f.endsWith('.html'))
-for (const required of ['index.html', 'about/index.html', 'privacy/index.html', 'credits/index.html', '404.html']) {
+for (const required of ['index.html', 'about/index.html', 'privacy/index.html', 'credits/index.html', 'ai/index.html', '404.html']) {
   if (!existsSync(join(dist, required))) errors.push(`${required} missing from the build`)
 }
 const titles = new Map()
@@ -63,7 +63,7 @@ else {
   const sm = readdirSync(dist).filter((f) => /^sitemap-\d+\.xml$/.test(f))
   const all = sm.map((f) => readFileSync(join(dist, f), 'utf8')).join('')
   if (!all.includes(`<loc>${HOST}/</loc>`)) errors.push('sitemap does not list the home page')
-  for (const p of ['/about/', '/privacy/', '/credits/'])
+  for (const p of ['/about/', '/privacy/', '/credits/', '/ai/'])
     if (!all.includes(`<loc>${HOST}${p}</loc>`)) errors.push(`sitemap does not list ${p}`)
   if (all.includes('/404')) errors.push('sitemap lists the 404 page')
 }
