@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://squonkstable.com/sitemap-index.xml

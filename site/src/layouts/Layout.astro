@@ -1,0 +1,113 @@
+---
+// Shared page shell. Every page passes a unique title and description; the layout adds the
+// canonical URL (bare domain), Open Graph and Twitter tags, and JSON-LD, so no page can skip them.
+interface Props {
+  title: string
+  description: string
+  noindex?: boolean
+  jsonLd?: Record<string, unknown>[]
+}
+const { title, description, noindex = false, jsonLd = [] } = Astro.props
+const SITE = 'https://squonkstable.com'
+const path = Astro.url.pathname
+const canonical = new URL(path, SITE).href
+const image = `${SITE}/og-card.png`
+const fullTitle = title.includes("Squonk's Table") ? title : `${title} | Squonk's Table™`
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex" />}
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="theme-color" content="#14121a" />
+    <meta property="og:site_name" content="Squonk's Table" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={image} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Squonk's Table: notes, maps, and tools for your tabletop game" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={image} />
+    {jsonLd.map((d) => <script type="application/ld+json" set:html={JSON.stringify(d)} />)}
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+      <a class="brand" href="/">Squonk's Table<sup>™</sup></a>
+      <nav aria-label="Main">
+        <a href="https://app.squonkstable.com" class="btn small">Open the app</a>
+      </nav>
+    </header>
+    <main id="main"><slot /></main>
+    <footer class="site-footer">
+      <p>
+        Squonk's Table™ is not affiliated with, endorsed, or sponsored by Wizards of the Coast.
+        Dungeons &amp; Dragons and D&amp;D are trademarks of Wizards of the Coast LLC.
+      </p>
+      <p><a href="mailto:support@squonkstable.com">support@squonkstable.com</a></p>
+    </footer>
+    <style is:global>
+      :root {
+        --bg: #14121a; --bg-elev: #1c1926; --border: #352f45;
+        --text: #ece9f1; --text-dim: #a49fb5; --link: #a78bfa;
+        --accent-strong: #7c3aed;
+        --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        --serif: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+        color-scheme: dark;
+      }
+      @media (prefers-color-scheme: light) {
+        :root {
+          --bg: #f6f4fb; --bg-elev: #ffffff; --border: #dbd6e8;
+          --text: #1d1a27; --text-dim: #585270; --link: #7c3aed;
+          color-scheme: light;
+        }
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0; background: var(--bg); color: var(--text);
+        font: 17px/1.6 var(--font);
+        padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right);
+        min-height: 100vh; display: flex; flex-direction: column;
+      }
+      main { flex: 1; width: 100%; max-width: 760px; margin: 0 auto; padding: 32px 20px 48px; }
+      h1, h2 { font-family: var(--serif); line-height: 1.2; }
+      h1 { font-size: clamp(2rem, 7vw, 3rem); margin: 0 0 16px; }
+      h2 { font-size: 1.5rem; margin: 40px 0 12px; }
+      p { margin: 0 0 16px; }
+      a { color: var(--link); }
+      .lead { font-size: 1.2rem; color: var(--text-dim); }
+      .skip { position: absolute; left: -999px; }
+      .skip:focus { left: 12px; top: 12px; background: var(--bg-elev); padding: 8px 12px; z-index: 10; }
+      .site-header {
+        display: flex; justify-content: space-between; align-items: center; gap: 12px;
+        max-width: 760px; width: 100%; margin: 0 auto; padding: 16px 20px; padding-top: calc(16px + env(safe-area-inset-top));
+      }
+      .brand { font: 700 1.25rem var(--serif); color: var(--text); text-decoration: none; }
+      .brand sup { font-size: 0.5em; }
+      .btn {
+        display: inline-block; background: var(--accent-strong); color: #fff; text-decoration: none;
+        padding: 12px 20px; border-radius: 10px; font-weight: 600; min-height: 44px;
+      }
+      .btn.small { padding: 8px 14px; min-height: 40px; font-size: 0.95rem; }
+      .btn:hover { filter: brightness(1.1); }
+      .site-footer {
+        border-top: 1px solid var(--border); padding: 24px 20px calc(24px + env(safe-area-inset-bottom));
+        color: var(--text-dim); font-size: 0.9rem; text-align: center;
+      }
+      .site-footer p { max-width: 760px; margin: 0 auto 8px; }
+      ul.points { padding-left: 1.2em; }
+      ul.points li { margin-bottom: 8px; }
+    </style>
+  </body>
+</html>

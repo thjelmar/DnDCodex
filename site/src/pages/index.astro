@@ -1,0 +1,53 @@
+---
+import Layout from '../layouts/Layout.astro'
+const description =
+  "Squonk's Table is a free, local-first web app for tabletop role-playing campaigns: session notes, NPCs, maps, and tools that keep your data in your browser."
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: "Squonk's Table",
+    url: 'https://squonkstable.com/',
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareApplication',
+    name: "Squonk's Table",
+    url: 'https://app.squonkstable.com',
+    applicationCategory: 'GameApplication',
+    operatingSystem: 'Web browser',
+    description,
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+  },
+]
+---
+<Layout title="Squonk's Table™: notes, maps, and tools for your tabletop game" description={description} jsonLd={jsonLd}>
+  <h1>Squonk's Table™</h1>
+  <p class="lead">
+    A free web app for running tabletop role-playing campaigns. It keeps your session notes, characters,
+    places, and maps in one place, and your data stays in your browser by default.
+  </p>
+  <p><a class="btn" href="https://app.squonkstable.com">Open the app</a></p>
+
+  <h2>Who it's for</h2>
+  <p>
+    Game Masters (GMs) who want one tidy place to plan and run a campaign, and players who want to follow
+    along with what their GM shares.
+  </p>
+
+  <h2>What you can do</h2>
+  <ul class="points">
+    <li>Write session notes, with private GM-only notes kept apart from player-facing ones.</li>
+    <li>Keep NPCs, locations, and items, and link them to each other.</li>
+    <li>Build roll tables and use generators for names, settlements, and plot hooks.</li>
+    <li>Prepare maps and run a battle map with a built-in tracker.</li>
+    <li>Export a backup of everything as a file at any time.</li>
+  </ul>
+
+  <h2>Local-first by design</h2>
+  <p>
+    You don't need an account. Without one, your campaigns are stored in your own browser and never
+    leave it. If you sign in, your campaigns also sync to your account, so they follow you across
+    devices and you can share chosen notes with your group.
+  </p>
+</Layout>
