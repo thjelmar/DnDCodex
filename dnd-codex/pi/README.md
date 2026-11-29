@@ -40,6 +40,10 @@ See `.env.example` for every setting. For the uptime check you need only
 `ALERT_WEBHOOK_URL`, `SUPABASE_URL`, and `SUPABASE_ANON_KEY` (the same values as
 `bot/.env`).
 
+> **Note:** The uptime check watches `https://app.squonkstable.com` by default. If your
+> Pi's `.env` still sets `CHECK_APP_URL=https://dndcodex.pages.dev`, change it to the new
+> address. The timer reads `.env` on every run, so no restart is needed.
+
 ### 3. Try the uptime check by hand
 
 From `~/DnDCodex/dnd-codex/pi` on the Pi:
