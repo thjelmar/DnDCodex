@@ -6,8 +6,8 @@
   "description": "The public, crawlable site for Squonk's Table (squonkstable.com).",
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build && node scripts/check-seo.mjs",
-    "check": "node scripts/check-seo.mjs",
+    "build": "astro build && node scripts/check-seo.mjs && node scripts/check-credits.mjs",
+    "check": "node scripts/check-seo.mjs && node scripts/check-credits.mjs",
     "preview": "astro preview",
     "og": "node scripts/make-og.mjs"
   },
