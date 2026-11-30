@@ -35,17 +35,25 @@ NumPy, SciPy, and scikit-image.
 | `logo-small.svg` | Simplified variant for small sizes (no numbers). |
 | `comparison.png` | Original, master, and small variant at 1024 px and 32 px. |
 
-Published files:
+Published files. Every icon is fully opaque with a solid `#14121a` background
+filling the whole canvas (no transparency, no rounded corners), because Safari
+shows a white outline around transparent or semi-transparent edges and ignores
+`prefers-color-scheme` inside favicons. The drawing fills the height with a 7
+percent margin, and the strokes are thickened by 12 units (of 1024) at small
+sizes so the die stays readable at 16 px.
 
 | File | Source | Notes |
 | --- | --- | --- |
-| `dnd-codex/public/favicon.svg`, `site/public/favicon.svg` | small | Transparent. Dark ink in light mode, light ink in dark mode (`prefers-color-scheme`). |
-| `.../favicon.ico` | small | 16, 32, and 48 px. Light ink on `#14121a`. |
-| `.../apple-touch-icon.png` | small | 180x180. Solid `#14121a` background, drawing in the center 80 percent. |
-| `.../icon-192.png` | small | 192x192, same treatment. |
-| `.../icon-512.png` | master | 512x512, same treatment, with numbers. |
+| `dnd-codex/public/favicon.svg`, `site/public/favicon.svg` | small | Solid background rect over the whole viewBox, light ink. |
+| `.../favicon.ico` | small | 16, 32, and 48 px frames, opaque. |
+| `.../apple-touch-icon.png` | small | 180x180. |
+| `.../icon-192.png` | small | 192x192. |
+| `.../icon-512.png` | master | 512x512, with numbers. |
 
-The manifest has no `maskable` icons, so none exist. The icons keep the drawing
-inside the center 80 percent anyway, so a later maskable entry can reuse them.
+`tools/4-icons.py` builds option A (full drawing) by default. Option B crops the
+bubbles off (`build('B')`) so the die fills more of the tab; it reads better at
+16 px but drops part of the owner's drawing.
+
+The manifest has no `maskable` icons, so none exist.
 
 To rebuild, run the four scripts in order from a scratch directory.
