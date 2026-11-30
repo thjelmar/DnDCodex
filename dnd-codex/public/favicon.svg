@@ -1,8 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="28.4 108.4 965.1 965.1" role="img" aria-label="Squonk's Table">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="59.9 139.9 902.2 902.2" role="img" aria-label="Squonk's Table">
   <title>Squonk's Table</title>
   <defs><clipPath id="c"><rect x="0" y="176" width="1024" height="830"/></clipPath></defs>
-  <rect x="28.4" y="108.4" width="965.1" height="965.1" fill="#14121a"/>
-  <g clip-path="url(#c)"><path fill="#ece9f1" stroke="#ece9f1" stroke-width="480" stroke-linejoin="round" transform="translate(0 1024) scale(.025 -.025)" d="M20295 40780 c-889 -99 -1439 -914 -1210 -1793 184 -708 909 -1129
+  <g clip-path="url(#c)"><path fill="#8b6cf0" stroke="#8b6cf0" stroke-width="880" stroke-linejoin="round" transform="translate(0 1024) scale(.025 -.025)" d="M20295 40780 c-889 -99 -1439 -914 -1210 -1793 184 -708 909 -1129
 1664 -965 819 176 1272 1016 995 1844 -194 579 -832 982 -1449 914z m297 -584
 c420 -81 670 -409 656 -860 -14 -451 -321 -755 -782 -773 -463 -19 -798 257
 -856 707 -74 577 412 1035 982 926z M20210 36343 c-973 -173 -1152 -1528 -259

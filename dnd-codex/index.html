@@ -9,8 +9,12 @@
     <meta name="theme-color" content="#14121a" />
     <meta name="description" content="A local-first web app for D&D session notes and campaign creation." />
     <!-- Owner-drawn logo; see docs/brand/ICONS.md. -->
+    <!-- Tab icons are transparent accent-ink PNGs on purpose: Safari 26 draws a white frame around opaque
+         full-bleed icons. apple-touch-icon below stays opaque for iOS. -->
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <!-- Add to Home Screen opens the app with no browser bars (standalone). iOS reads the apple-* tags;
          the manifest covers Android and desktop. black-translucent lets the page paint under the status
          bar, so the CSS pads it with env(safe-area-inset-top). -->

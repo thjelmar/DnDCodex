@@ -35,26 +35,18 @@ NumPy, SciPy, and scikit-image.
 | `logo-small.svg` | Simplified variant for small sizes (no numbers). |
 | `comparison.png` | Original, master, and small variant at 1024 px and 32 px. |
 
-Published files. Every icon is fully opaque with a solid `#14121a` background
-filling the whole canvas (no transparency, no rounded corners), because Safari
-shows a white outline around transparent or semi-transparent edges and ignores
-`prefers-color-scheme` inside favicons. The drawing (without bubbles at small sizes) fills the height with a 7
-percent margin, and the strokes are thickened by 12 units (of 1024) at small
-sizes so the die stays readable at 16 px.
+Published files. There are two kinds, because Safari 26 draws a white frame
+around opaque full-bleed tab icons (see the Safari note below).
 
-| File | Source | Notes |
+| File | Background | Notes |
 | --- | --- | --- |
-| `dnd-codex/public/favicon.svg`, `site/public/favicon.svg` | small | Solid background rect over the whole viewBox, light ink. |
-| `.../favicon.ico` | small | 16, 32, and 48 px frames, opaque. |
-| `.../apple-touch-icon.png` | small | 180x180. |
-| `.../icon-192.png` | small | 192x192. |
-| `.../icon-512.png` | master | 512x512, with numbers. |
+| `favicon-16.png`, `favicon-32.png`, `favicon-48.png`, `favicon.ico` (16/32/48), `favicon.svg` | transparent | Tab icons. The die only (no bubbles), accent ink `#8b6cf0` (at least 3:1 on light and dark tab bars). Built by `tools/5-tab-icons.py`. |
+| `apple-touch-icon.png` (180), `icon-192.png`, `icon-512.png` | solid `#14121a`, opaque | Home screen and install icons. 180 and 192 are the die without bubbles; 512 is the full drawing with numbers. Built by `tools/4-icons.py`. |
 
-`tools/4-icons.py` builds option B by default: the bubbles are cropped off the
-favicon, `apple-touch-icon.png`, and `icon-192.png` so the die fills the square
-and stays readable at 16 px. The owner chose this. `icon-512.png`,
-`logo-master.svg`, and `logo-small.svg` keep the bubbles. For the full drawing
-at small sizes, call `build('A')`.
+Safari note: a Safari 26 report ([version-aotearoa PR 52](https://github.com/version-aotearoa/Community-Radio-Website-CMS/pull/52))
+measured a roughly 2 px white frame around an opaque full-bleed tab icon and
+fixed it with transparent PNG tab icons. Apple's own docs do not describe this.
+Keep `apple-touch-icon` opaque: iOS shows a transparent one on black.
 
 The manifest has no `maskable` icons, so none exist.
 
