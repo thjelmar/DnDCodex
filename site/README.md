@@ -28,3 +28,7 @@ Naming rules for all public copy:
 ## Layout
 
 `Layout.astro` shows a left side navigation at 900 px wide and up, and a compact top bar (brand, links, **Open the app**) on phones. The top bar wraps to two rows at 390 px, so the site has no menu button. Body text stays at about 75 characters per line; wide screens use the extra width for two-column panels (`.panels` and `.panel`).
+
+## Deploy
+
+The site deploys as a Cloudflare Worker with static assets. `wrangler.jsonc` holds the settings. Build command: `npm run build`. Deploy command: `npx wrangler deploy`. Root directory: `site/`.
