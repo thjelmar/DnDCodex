@@ -2,23 +2,42 @@
 import Layout from '../layouts/Layout.astro'
 import { TOKEN_ICON_AUTHORS } from '../data/tokenIconAuthors'
 const description =
-  "Credits for Squonk's Table: game-icons.net token icons (CC BY 3.0), the System Reference Document 5.1 monster data (CC BY 4.0), and trademark notices."
+  "Credits for Squonk's Table: game-icons.net and Lucide icons, the System Reference Document 5.1 monster data (CC BY 4.0), and trademark notices."
 ---
 <Layout title="Credits" description={description}>
   <h1>Credits</h1>
   <p class="lead">The artwork and data that Squonk's Table™ builds on, and the licenses that go with them.</p>
 
-  <h2>Token icons</h2>
+  <h2>Token and interface icons</h2>
   <p>
-    The default token icons are line icons from <a href="https://game-icons.net">game-icons.net</a>, licensed
-    under <a href="https://creativecommons.org/licenses/by/3.0/">Creative Commons Attribution 3.0</a>.
-    Squonk's Table recolors them but doesn't otherwise change them.
+    The default token icons, and some of the interface icons, are line icons from
+    <a href="https://game-icons.net">game-icons.net</a>, licensed under
+    <a href="https://creativecommons.org/licenses/by/3.0/">Creative Commons Attribution 3.0</a>.
+    Both sets come from the same two artists listed here. Squonk's Table recolors the icons but doesn't
+    otherwise change them.
   </p>
   <ul class="points">
     {TOKEN_ICON_AUTHORS.map((a) => (
       <li>Icons made by <a href={a.url}>{a.name}</a>. Available on <a href="https://game-icons.net">game-icons.net</a>.</li>
     ))}
   </ul>
+
+  <h2>Interface icons from Lucide</h2>
+  <p>
+    The app also uses interface icons from <a href="https://lucide.dev">Lucide</a>, licensed under the
+    <a href="https://github.com/lucide-icons/lucide/blob/main/LICENSE">ISC License</a>.
+  </p>
+  <p class="meta">
+    Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part of Feather (MIT). All
+    other copyright (c) for Lucide are held by Lucide Contributors 2022.
+  </p>
+
+  <h2>Logo and app icons</h2>
+  <p>
+    The Squonk's Table logo, favicon, and app icons are hand-drawn by the person who makes Squonk's Table.
+    No generative AI was used. For more on how AI is and isn't used, read
+    <a href="/ai/">How Squonk's Table uses AI</a>.
+  </p>
 
   <h2>Monster data</h2>
   <p>
