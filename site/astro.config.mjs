@@ -5,6 +5,7 @@ import sitemap from '@astrojs/sitemap'
 export default defineConfig({
   site: 'https://squonkstable.com',
   trailingSlash: 'always',
+  compressHTML: false, // the default strips the space before a link that starts a new source line
   build: { format: 'directory' },
   integrations: [sitemap({ filter: (page) => !page.includes('/404') })],
 })
