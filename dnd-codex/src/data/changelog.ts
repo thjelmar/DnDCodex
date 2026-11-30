@@ -16,6 +16,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-11-30',
+    title: 'A new address, a new logo, and new icons',
+    changes: [
+      { kind: 'new', text: 'Squonk\'s Table now lives at app.squonkstable.com. If you open the old address, a notice asks you to back up your data first, because your browser keeps campaigns separately for each address. Open Backup, save a file, then restore it at the new address.' },
+      { kind: 'new', text: 'A new hand-drawn logo and app icon, including the browser tab icon and the Home Screen icon on your phone.' },
+      { kind: 'improved', text: 'New icons across the whole app, with a cleaner, more consistent look. Fantasy features such as conditions, tokens, and tools use fantasy artwork.' },
+    ],
+  },
+  {
     date: '2026-11-28',
     title: 'A player notebook, a character library, and NPC tokens',
     changes: [
