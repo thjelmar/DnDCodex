@@ -149,7 +149,7 @@ const fullTitle = title.includes("Squonk's Table") ? title : `${title} | Squonk'
       }
       html { scroll-padding-top: 72px; }
       .menu-btn {
-        display: none; align-items: center; justify-content: center; width: 44px; height: 44px; margin-right: -8px;
+        display: none; align-items: center; justify-content: center; width: 44px; height: 44px; margin-left: -8px; order: -1;
         background: transparent; color: var(--text); border: 1px solid transparent; border-radius: 10px; cursor: pointer;
       }
       .menu-btn:hover { background: var(--bg-elev); }
@@ -163,18 +163,30 @@ const fullTitle = title.includes("Squonk's Table") ? title : `${title} | Squonk'
       .site-header nav a:not(.btn):hover, .site-header nav a[aria-current] { text-decoration: underline; text-underline-offset: 4px; }
       @media (max-width: 899px) {
         .js .menu-btn { display: inline-flex; }
+        .js .site-header { justify-content: flex-start; gap: 8px; }
         .js .site-header nav {
-          display: none; position: absolute; top: 100%; left: 0; right: 0; flex-direction: column; align-items: stretch;
+          display: flex; position: absolute; top: 100%; left: 0; right: 0; flex-direction: column; align-items: stretch;
           flex-wrap: nowrap; gap: 2px; padding: 12px 20px 20px; background: var(--bg); border-bottom: 1px solid var(--border);
           box-shadow: 0 12px 24px rgb(0 0 0 / 0.25);
+          /* Closed: hidden from sight, the tab order, and screen readers (visibility), and slid up a little. */
+          opacity: 0; visibility: hidden; transform: translateY(-8px); pointer-events: none;
+          transition: opacity 0.2s ease, transform 0.2s ease, visibility 0s linear 0.2s;
         }
-        .js .site-header.menu-open nav { display: flex; }
+        .js .site-header.menu-open nav {
+          opacity: 1; visibility: visible; transform: none; pointer-events: auto;
+          transition: opacity 0.2s ease, transform 0.2s ease, visibility 0s;
+        }
+        .js .menu-btn svg { transition: transform 0.2s ease; }
+        .js .menu-open .menu-btn svg { transform: rotate(90deg); }
+        @media (prefers-reduced-motion: reduce) {
+          .js .site-header nav, .js .site-header.menu-open nav, .js .menu-btn svg { transition: none; }
+        }
         .js .site-header nav a:not(.btn) { padding: 10px 12px; border-radius: 8px; }
         .js .site-header nav a:not(.btn):hover, .js .site-header nav a[aria-current] { background: var(--bg-elev); text-decoration: none; }
         .js .site-header nav .btn { order: -1; text-align: center; margin-bottom: 8px; }
       }
       @media (max-width: 520px) {
-        .site-header { flex-wrap: wrap; justify-content: space-between; }
+        .site-header { flex-wrap: wrap; justify-content: flex-start; }
         :root:not(.js) .site-header { justify-content: center; }
         :root:not(.js) .site-header nav { justify-content: center; }
       }
