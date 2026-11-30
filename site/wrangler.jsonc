@@ -8,5 +8,7 @@
     "not_found_handling": "404-page"
   },
   // Lets `wrangler preview` (non-production branch builds) run. The block can stay empty.
-  "previews": {}
+  "previews": {},
+  // Gives each preview build a workers.dev URL, so dev builds can be checked before a release.
+  "preview_urls": true
 }
