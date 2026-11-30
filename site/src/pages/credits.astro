@@ -8,58 +8,67 @@ const description =
   <h1>Credits</h1>
   <p class="lead">The artwork and data that Squonk's Table™ builds on, and the licenses that go with them.</p>
 
-  <h2>Token and interface icons</h2>
-  <p>
-    The default token icons, and some of the interface icons, are line icons from
-    <a href="https://game-icons.net">game-icons.net</a>, licensed under
-    <a href="https://creativecommons.org/licenses/by/3.0/">Creative Commons Attribution 3.0</a>.
-    Both sets come from the same two artists listed here. Squonk's Table recolors the icons but doesn't
-    otherwise change them.
-  </p>
-  <ul class="points">
-    {TOKEN_ICON_AUTHORS.map((a) => (
-      <li>Icons made by <a href={a.url}>{a.name}</a>. Available on <a href="https://game-icons.net">game-icons.net</a>.</li>
-    ))}
-  </ul>
+  <div class="panels">
+  <section class="panel">
+    <h2>Token and interface icons</h2>
+    <p>
+      The default token icons, and some of the interface icons, are line icons from
+      <a href="https://game-icons.net">game-icons.net</a>, licensed under
+      <a href="https://creativecommons.org/licenses/by/3.0/">Creative Commons Attribution 3.0</a>.
+      Both sets come from the same two artists listed here. Squonk's Table recolors the icons but doesn't
+      otherwise change them.
+    </p>
+    <ul class="points">
+      {TOKEN_ICON_AUTHORS.map((a) => (
+        <li>Icons made by <a href={a.url}>{a.name}</a>. Available on <a href="https://game-icons.net">game-icons.net</a>.</li>
+      ))}
+    </ul>
+  </section>
+  <section class="panel">
+    <h2>Interface icons from Lucide</h2>
+    <p>
+      The app also uses interface icons from <a href="https://lucide.dev">Lucide</a>, licensed under the
+      <a href="https://github.com/lucide-icons/lucide/blob/main/LICENSE">ISC License</a>.
+    </p>
+    <p class="meta">
+      Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part of Feather (MIT). All
+      other copyright (c) for Lucide are held by Lucide Contributors 2022.
+    </p>
+  </section>
+  <section class="panel">
+    <h2>Logo and icons</h2>
+    <p>
+      Logo and icons: hand-drawn by the site owner. No generative AI was used. For more on how AI is and isn't
+      used, read <a href="/ai/">How Squonk's Table uses AI</a>.
+    </p>
+  </section>
+  <section class="panel">
+    <h2>Monster data</h2>
+    <p>
+      The bundled monster list for the encounter builder comes from <a href="https://open5e.com">Open5e</a>.
+      It includes material from the System Reference Document 5.1 ("SRD 5.1") by Wizards of the Coast LLC,
+      available at <a href="https://dnd.wizards.com/resources/systems-reference-document">dnd.wizards.com</a>.
+      The SRD 5.1 is licensed under the
+      <a href="https://creativecommons.org/licenses/by/4.0/legalcode">Creative Commons Attribution 4.0 International License</a>.
+    </p>
+  </section>
+  <section class="panel">
+    <h2>Trademarks</h2>
+    <p>
+      Squonk's Table™ is not affiliated with, endorsed, or sponsored by Wizards of the Coast. Dungeons &amp;
+      Dragons and D&amp;D are trademarks of Wizards of the Coast LLC. Other product and company names, such as
+      Discord and Google, are trademarks of their owners and appear only to name the services you can use to
+      sign in.
+    </p>
+  </section>
+  <section class="panel">
+    <h2>Software</h2>
+    <p>
+      The app is built with open-source software, including React, Dexie, Tiptap, Vite, and Supabase's
+      client library. Each is used under its own open-source license.
+    </p>
 
-  <h2>Interface icons from Lucide</h2>
-  <p>
-    The app also uses interface icons from <a href="https://lucide.dev">Lucide</a>, licensed under the
-    <a href="https://github.com/lucide-icons/lucide/blob/main/LICENSE">ISC License</a>.
-  </p>
-  <p class="meta">
-    Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part of Feather (MIT). All
-    other copyright (c) for Lucide are held by Lucide Contributors 2022.
-  </p>
-
-  <h2>Logo and icons</h2>
-  <p>
-    Logo and icons: hand-drawn by the site owner. No generative AI was used. For more on how AI is and isn't
-    used, read <a href="/ai/">How Squonk's Table uses AI</a>.
-  </p>
-
-  <h2>Monster data</h2>
-  <p>
-    The bundled monster list for the encounter builder comes from <a href="https://open5e.com">Open5e</a>.
-    It includes material from the System Reference Document 5.1 ("SRD 5.1") by Wizards of the Coast LLC,
-    available at <a href="https://dnd.wizards.com/resources/systems-reference-document">dnd.wizards.com</a>.
-    The SRD 5.1 is licensed under the
-    <a href="https://creativecommons.org/licenses/by/4.0/legalcode">Creative Commons Attribution 4.0 International License</a>.
-  </p>
-
-  <h2>Trademarks</h2>
-  <p>
-    Squonk's Table™ is not affiliated with, endorsed, or sponsored by Wizards of the Coast. Dungeons &amp;
-    Dragons and D&amp;D are trademarks of Wizards of the Coast LLC. Other product and company names, such as
-    Discord and Google, are trademarks of their owners and appear only to name the services you can use to
-    sign in.
-  </p>
-
-  <h2>Software</h2>
-  <p>
-    The app is built with open-source software, including React, Dexie, Tiptap, Vite, and Supabase's
-    client library. Each is used under its own open-source license.
-  </p>
-
-  <p class="meta">Spotted a missing credit? Write to <a href="mailto:support@squonkstable.com">support@squonkstable.com</a>.</p>
+    <p class="meta">Spotted a missing credit? Write to <a href="mailto:support@squonkstable.com">support@squonkstable.com</a>.</p>
+  </section>
+  </div>
 </Layout>

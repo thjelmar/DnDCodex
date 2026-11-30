@@ -20,3 +20,11 @@ Naming rules for all public copy:
 - Keep the Wizards of the Coast not-affiliated notice in the footer.
 - Say "free", but never "always free" or "forever free" (a paid tier may come later).
 - Don't describe the product as IT consulting.
+- Keep the Wizards of the Coast notice only in the footer, never in a page body.
+- The footer on every page says "This app was built and is maintained with the assistance of AI." and links "assistance of AI" to `/ai/`. Keep that line, and keep the page-level details on `/ai/`.
+- Don't mention ideas or plans that aren't committed, such as a possible AI feature, on any page. State present facts.
+- Say "openly licensed and credited" for art. Never say "copyright free".
+
+## Layout
+
+`Layout.astro` shows a left side navigation at 900 px wide and up, and a compact top bar (brand, links, **Open the app**) on phones. The top bar wraps to two rows at 390 px, so the site has no menu button. Body text stays at about 75 characters per line; wide screens use the extra width for two-column panels (`.panels` and `.panel`).
