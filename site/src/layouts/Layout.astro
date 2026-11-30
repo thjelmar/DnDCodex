@@ -12,6 +12,12 @@ const SITE = 'https://squonkstable.com'
 const path = Astro.url.pathname
 const canonical = new URL(path, SITE).href
 const image = `${SITE}/og-card.png`
+const NAV = [
+  { href: '/about/', label: 'About' },
+  { href: '/privacy/', label: 'Privacy' },
+  { href: '/credits/', label: 'Credits' },
+  { href: '/ai/', label: 'AI' },
+]
 const fullTitle = title.includes("Squonk's Table") ? title : `${title} | Squonk's Table™`
 ---
 <!doctype html>
@@ -54,14 +60,18 @@ const fullTitle = title.includes("Squonk's Table") ? title : `${title} | Squonk'
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
+    <script is:inline>document.documentElement.classList.add('js')</script>
     <header class="site-header">
       <a class="brand" href="/">Squonk's Table<sup>™</sup></a>
-      <nav aria-label="Main">
+      <button class="menu-btn" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Menu">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path class="bars" d="M4 7h16M4 12h16M4 17h16" />
+          <path class="cross" d="M6 6l12 12M18 6L6 18" />
+        </svg>
+      </button>
+      <nav id="site-nav" aria-label="Main">
         <a href="https://app.squonkstable.com" class="btn small">Open the app</a>
-        <a href="/about/" aria-current={path === '/about/' ? 'page' : undefined}>About</a>
-        <a href="/privacy/" aria-current={path === '/privacy/' ? 'page' : undefined}>Privacy</a>
-        <a href="/credits/" aria-current={path === '/credits/' ? 'page' : undefined}>Credits</a>
-        <a href="/ai/" class="wide-only" aria-current={path === '/ai/' ? 'page' : undefined}>AI</a>
+        {NAV.map((l) => <a href={l.href} aria-current={path === l.href ? 'page' : undefined}>{l.label}</a>)}
       </nav>
     </header>
     <main id="main"><slot /></main>
@@ -74,6 +84,28 @@ const fullTitle = title.includes("Squonk's Table") ? title : `${title} | Squonk'
       <p class="footer-links"><a href="/about/">About</a> · <a href="/privacy/">Privacy</a> · <a href="/credits/">Credits</a> · <a href="/ai/">AI</a></p>
       <p><a href="mailto:support@squonkstable.com">support@squonkstable.com</a></p>
     </footer>
+    <script is:inline>
+      (function () {
+        var header = document.querySelector('.site-header');
+        var btn = header && header.querySelector('.menu-btn');
+        if (!btn) return;
+        var nav = document.getElementById('site-nav');
+        function set(open) {
+          header.classList.toggle('menu-open', open);
+          btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+          btn.setAttribute('aria-label', open ? 'Close menu' : 'Menu');
+        }
+        btn.addEventListener('click', function () { set(!header.classList.contains('menu-open')); });
+        nav.addEventListener('click', function (e) { if (e.target.closest('a')) set(false); });
+        document.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape' && header.classList.contains('menu-open')) { set(false); btn.focus(); }
+        });
+        document.addEventListener('click', function (e) {
+          if (header.classList.contains('menu-open') && !header.contains(e.target)) set(false);
+        });
+        window.matchMedia('(min-width: 900px)').addEventListener('change', function () { set(false); });
+      })();
+    </script>
     <style is:global>
       :root {
         --bg: #14121a; --bg-elev: #1c1926; --border: #352f45;
@@ -112,15 +144,39 @@ const fullTitle = title.includes("Squonk's Table") ? title : `${title} | Squonk'
       .skip:focus { left: 12px; top: 12px; background: var(--bg-elev); padding: 8px 12px; z-index: 10; }
       .site-header {
         display: flex; justify-content: space-between; align-items: center; gap: 12px;
-        width: 100%; margin: 0 auto; padding: 16px 20px; padding-top: calc(16px + env(safe-area-inset-top));
+        width: 100%; margin: 0 auto; padding: 8px 20px; padding-top: calc(8px + env(safe-area-inset-top));
+        position: sticky; top: 0; z-index: 20; background: var(--bg); border-bottom: 1px solid var(--border);
       }
+      html { scroll-padding-top: 72px; }
+      .menu-btn {
+        display: none; align-items: center; justify-content: center; width: 44px; height: 44px; margin-right: -8px;
+        background: transparent; color: var(--text); border: 1px solid transparent; border-radius: 10px; cursor: pointer;
+      }
+      .menu-btn:hover { background: var(--bg-elev); }
+      .menu-btn:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+      .menu-btn .cross { display: none; }
+      .menu-open .menu-btn .bars { display: none; }
+      .menu-open .menu-btn .cross { display: inline; }
+      /* Phones: with JavaScript, the links collapse into a menu under the sticky header. Without it they stay visible. */
       .site-header nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 16px; }
       .site-header nav a:not(.btn) { color: var(--text); text-decoration: none; padding: 10px 2px; min-height: 44px; display: inline-flex; align-items: center; }
       .site-header nav a:not(.btn):hover, .site-header nav a[aria-current] { text-decoration: underline; text-underline-offset: 4px; }
-      .wide-only { display: none !important; }
+      @media (max-width: 899px) {
+        .js .menu-btn { display: inline-flex; }
+        .js .site-header nav {
+          display: none; position: absolute; top: 100%; left: 0; right: 0; flex-direction: column; align-items: stretch;
+          flex-wrap: nowrap; gap: 2px; padding: 12px 20px 20px; background: var(--bg); border-bottom: 1px solid var(--border);
+          box-shadow: 0 12px 24px rgb(0 0 0 / 0.25);
+        }
+        .js .site-header.menu-open nav { display: flex; }
+        .js .site-header nav a:not(.btn) { padding: 10px 12px; border-radius: 8px; }
+        .js .site-header nav a:not(.btn):hover, .js .site-header nav a[aria-current] { background: var(--bg-elev); text-decoration: none; }
+        .js .site-header nav .btn { order: -1; text-align: center; margin-bottom: 8px; }
+      }
       @media (max-width: 520px) {
-        .site-header { flex-wrap: wrap; justify-content: center; }
-        .site-header nav { justify-content: center; }
+        .site-header { flex-wrap: wrap; justify-content: space-between; }
+        :root:not(.js) .site-header { justify-content: center; }
+        :root:not(.js) .site-header nav { justify-content: center; }
       }
       .brand { font: 700 1.25rem var(--serif); color: var(--text); text-decoration: none; }
       .brand sup { font-size: 0.5em; }
@@ -143,7 +199,7 @@ const fullTitle = title.includes("Squonk's Table") ? title : `${title} | Squonk'
       @media (min-width: 900px) {
         body { grid-template-columns: 260px minmax(0, 1fr); grid-template-rows: 1fr auto; }
         .site-header {
-          grid-column: 1; grid-row: 1 / span 2; position: sticky; top: 0; height: 100vh; align-self: start;
+          grid-column: 1; grid-row: 1 / span 2; position: sticky; top: 0; height: 100vh; align-self: start; z-index: auto; background: none; border-bottom: 0;
           flex-direction: column; justify-content: flex-start; align-items: flex-start; gap: 24px;
           padding: calc(32px + env(safe-area-inset-top)) 24px 32px; border-right: 1px solid var(--border);
         }
@@ -151,7 +207,8 @@ const fullTitle = title.includes("Squonk's Table") ? title : `${title} | Squonk'
         .site-header nav a:not(.btn) { padding: 10px 12px; border-radius: 8px; }
         .site-header nav a:not(.btn):hover, .site-header nav a[aria-current] { background: var(--bg-elev); text-decoration: none; }
         .site-header nav .btn { margin-bottom: 16px; text-align: center; }
-        .wide-only { display: inline-flex !important; }
+        .menu-btn { display: none !important; }
+        html { scroll-padding-top: 0; }
         main { grid-column: 2; margin: 0; padding: 48px 48px 56px; }
         .site-footer { grid-column: 2; text-align: left; padding-left: 48px; padding-right: 48px; }
         .site-footer p { margin-left: 0; }
