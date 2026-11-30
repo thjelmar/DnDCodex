@@ -10,6 +10,13 @@ export function CreditsPage() {
         </div>
       </div>
       <section className="card" style={{ maxWidth: 720 }}>
+        <h2>Logo and app icons</h2>
+        <p>
+          The Squonk’s Table logo and the app icons are drawn by hand by the site owner. No generative AI was used to
+          make or change them.
+        </p>
+      </section>
+      <section className="card" style={{ maxWidth: 720, marginTop: 16 }}>
         <h2>Token icons</h2>
         <p>
           The default token icons are human-made line icons from{' '}
