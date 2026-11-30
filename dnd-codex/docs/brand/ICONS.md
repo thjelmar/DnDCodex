@@ -40,6 +40,7 @@ around opaque full-bleed tab icons (see the Safari note below).
 
 | File | Background | Notes |
 | --- | --- | --- |
+| `favicon-light-{16,32,48,96,192}.png` (ink `#6d4bd8`), `favicon-dark-{...}.png` (ink `#a78bfa`) | transparent | Scheme-aware tab icons, linked with `media="(prefers-color-scheme: ...)"` and `?v=2`. PNG only in the app `<head>`; no SVG or ICO link. Built by `tools/5-tab-icons.py` (call `build(ink, name)`). |
 | `favicon-16.png`, `favicon-32.png`, `favicon-48.png`, `favicon.ico` (16/32/48), `favicon.svg` | transparent | Tab icons. The die only (no bubbles), accent ink `#8b6cf0` (at least 3:1 on light and dark tab bars). Built by `tools/5-tab-icons.py`. |
 | `apple-touch-icon.png` (180), `icon-192.png`, `icon-512.png` | solid `#14121a`, opaque | Home screen and install icons. 180 and 192 are the die without bubbles; 512 is the full drawing with numbers. Built by `tools/4-icons.py`. |
 

@@ -9,12 +9,20 @@
     <meta name="theme-color" content="#14121a" />
     <meta name="description" content="A local-first web app for D&D session notes and campaign creation." />
     <!-- Owner-drawn logo; see docs/brand/ICONS.md. -->
-    <!-- Tab icons are transparent accent-ink PNGs on purpose: Safari 26 draws a white frame around opaque
-         full-bleed icons. apple-touch-icon below stays opaque for iOS. -->
-    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
-    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png" />
-    <link rel="icon" href="/favicon.ico" sizes="any" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!-- Tab icons: transparent PNGs only, one set per color scheme (PNG-only pattern from a Safari 26 fix
+         for the white frame Safari draws around opaque or SVG icons). apple-touch-icon below stays opaque
+         for iOS. ?v=2 busts Safari's favicon cache. -->
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-light-16.png?v=2" media="(prefers-color-scheme: light)" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-light-32.png?v=2" media="(prefers-color-scheme: light)" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/favicon-light-48.png?v=2" media="(prefers-color-scheme: light)" />
+    <link rel="icon" type="image/png" sizes="96x96" href="/favicon-light-96.png?v=2" media="(prefers-color-scheme: light)" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/favicon-light-192.png?v=2" media="(prefers-color-scheme: light)" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-dark-16.png?v=2" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-dark-32.png?v=2" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/favicon-dark-48.png?v=2" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" type="image/png" sizes="96x96" href="/favicon-dark-96.png?v=2" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/favicon-dark-192.png?v=2" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=2" />
     <!-- Add to Home Screen opens the app with no browser bars (standalone). iOS reads the apple-* tags;
          the manifest covers Android and desktop. black-translucent lets the page paint under the status
          bar, so the CSS pads it with env(safe-area-inset-top). -->
