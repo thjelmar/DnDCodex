@@ -15,8 +15,11 @@ this order:
    a small Gaussian blur, thresholds, closes gaps of about 1 px, and removes
    specks. The shapes, numbers, and proportions stay as drawn.
 2. `potrace` traces the result into a single outline path (`-a 1.1 -O 0.5`).
-3. `2-simple.py`: builds the favicon variant. It keeps the outline, facet
-   lines, and bubbles, drops the numbers, and thickens the strokes.
+3. `2-simple.py`: builds the favicon variant. It drops the numbers (separate
+   ones by component, the ones fused to the outline by erasing their area),
+   skeletonizes the lines, bridges the gaps the erased numbers leave, prunes
+   short spurs and specks, fills tiny holes, and re-thickens the lines to an
+   even width. It traces with `potrace -a 1.2 -O 0.8 -t 60`.
 4. `3-svg.py` and `4-icons.py`: write the SVG files and render the PNG and ICO
    files.
 
