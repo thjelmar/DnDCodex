@@ -38,7 +38,7 @@ NumPy, SciPy, and scikit-image.
 Published files. Every icon is fully opaque with a solid `#14121a` background
 filling the whole canvas (no transparency, no rounded corners), because Safari
 shows a white outline around transparent or semi-transparent edges and ignores
-`prefers-color-scheme` inside favicons. The drawing fills the height with a 7
+`prefers-color-scheme` inside favicons. The drawing (without bubbles at small sizes) fills the height with a 7
 percent margin, and the strokes are thickened by 12 units (of 1024) at small
 sizes so the die stays readable at 16 px.
 
@@ -50,9 +50,11 @@ sizes so the die stays readable at 16 px.
 | `.../icon-192.png` | small | 192x192. |
 | `.../icon-512.png` | master | 512x512, with numbers. |
 
-`tools/4-icons.py` builds option A (full drawing) by default. Option B crops the
-bubbles off (`build('B')`) so the die fills more of the tab; it reads better at
-16 px but drops part of the owner's drawing.
+`tools/4-icons.py` builds option B by default: the bubbles are cropped off the
+favicon, `apple-touch-icon.png`, and `icon-192.png` so the die fills the square
+and stays readable at 16 px. The owner chose this. `icon-512.png`,
+`logo-master.svg`, and `logo-small.svg` keep the bubbles. For the full drawing
+at small sizes, call `build('A')`.
 
 The manifest has no `maskable` icons, so none exist.
 

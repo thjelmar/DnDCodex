@@ -38,4 +38,4 @@ def build(opt,pre=''):
 </svg>
 '''.replace('stroke-width="480"','stroke-width="%d"'%(12/0.025)))
 if __name__=='__main__':
-    build('A'); build('B','b-')
+    build('B')
