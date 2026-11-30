@@ -55,6 +55,14 @@ change stay in that session.
   owner's explicit yes.
 - Put the player-facing What's New entry in the release session, not in the PR
   (concurrent PRs all edit the top of `changelog.ts` and conflict).
+- Credits: if your change adds or changes anything that needs a credit (icons,
+  art, fonts, libraries, text, or data under a license that requires
+  attribution), update the Credits page in the same PR. That means the app's
+  Credits page and, once it exists on `dev`, the site's Credits page
+  (`site/src/pages/credits.astro`). If another open PR owns the site page, give
+  that PR's session the exact entry. The site states that no generative AI is
+  used, so never add AI-generated art, and record the source and license of
+  anything you add.
 - Supabase migrations: the dev site and the live site share one database, so
   write migrations that are additive (new tables, nullable columns, new
   functions) and keep the old code working. Ask the owner to run the SQL in the
