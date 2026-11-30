@@ -1,0 +1,133 @@
+---
+import Layout from '../layouts/Layout.astro'
+const description =
+  "How Squonk's Table handles your data: local-only use without an account, optional sync when you sign in, sharing with players, reminder emails, and how to delete data."
+---
+<Layout title="Privacy" description={description}>
+  <h1>Privacy</h1>
+  <p class="meta">Last updated: November 30, 2026</p>
+  <p class="lead">
+    Squonk's Table™ keeps your data in your own browser unless you sign in. This page explains what is
+    stored, where, and how you can remove it.
+  </p>
+
+  <div class="panels">
+  <section class="panel">
+    <h2>Using the app without an account</h2>
+    <p>
+      You don't need an account. Without one, your campaigns, notes, and images are stored in your browser's
+      local database (IndexedDB), on your device. The app doesn't send them to a server. The app also keeps a
+      few display preferences, such as your theme and whether the sidebar is collapsed, in your browser's
+      local storage.
+    </p>
+    <p>
+      Because the data lives in your browser, clearing site data or switching devices removes access to it.
+      Use <strong>Backup &amp; Data</strong> in the app to export a JSON copy.
+    </p>
+  </section>
+  <section class="panel">
+    <h2>Signing in</h2>
+    <p>
+      You can sign in with Google or Discord. We use the sign-in provider only to confirm who you are. We
+      receive your email address, display name, and profile picture from the provider, and we use them to
+      create your profile.
+    </p>
+    <p>
+      The service stores signed-in data with <a href="https://supabase.com">Supabase</a>, which hosts the
+      database, sign-in, and file storage. It holds:
+    </p>
+    <ul class="points">
+      <li>Your account details: email address, display name, and profile picture.</li>
+      <li>The campaigns that you choose to sync, including their notes, characters, places, and images.</li>
+      <li>Items you share with players, session schedules and replies, and in-app notifications.</li>
+    </ul>
+    <p>
+      Each campaign has a sync setting, so you can keep any campaign on your device only. Access rules in the
+      database limit your synced campaign data to you and to the players that you share it with.
+    </p>
+  </section>
+  <section class="panel">
+    <h2>What players can see</h2>
+    <p>
+      Players you invite receive only the notes, items, maps, and other things that you explicitly share with
+      them. Your private GM notes aren't included. Signed-in users can see the display name and profile
+      picture of the other people in their campaigns.
+    </p>
+  </section>
+  <section class="panel">
+    <h2>Session reminder emails</h2>
+    <p>
+      If a campaign has a scheduled session, members can get reminders in the app and by email. We use your
+      email address only to send these reminders. You can turn them off in your reminder preferences. A
+      transactional email service, <a href="https://resend.com">Resend</a>, delivers the messages.
+    </p>
+  </section>
+  <section class="panel">
+    <h2>Calendar feed</h2>
+    <p>
+      A GM can create a calendar feed link for a campaign. The feed lists the campaign's name and the date
+      and time of its next session. Anyone who has the link can read that feed, so share it only with your
+      group.
+    </p>
+  </section>
+  <section class="panel">
+    <h2>Bug reports and feedback</h2>
+    <p>
+      When you send a bug report or idea from the app, we store and email the text you wrote, plus the page
+      you were on, your browser details, the app version, and recent app errors. If you add them, we also
+      store your contact email and a screenshot. The team reads these reports through a ticket system, and AI
+      assistants can read that text and any screenshot when the team works on a ticket. Leave out anything
+      you don't want read that way.
+    </p>
+  </section>
+  <section class="panel">
+    <h2>Other services the app contacts</h2>
+    <ul class="points">
+      <li>
+        <strong>Monster search.</strong> If you choose to search more monsters online, the app sends your
+        search words to <a href="https://open5e.com">Open5e</a>. It doesn't do this otherwise.
+      </li>
+      <li>
+        <strong>D&amp;D Beyond import.</strong> If you import a character, the app sends the character ID
+        through our server to D&amp;D Beyond to fetch the character sheet.
+      </li>
+    </ul>
+  </section>
+  <section class="panel">
+    <h2>Cookies, analytics, and advertising</h2>
+    <p>
+      The app's code doesn't set cookies, and it doesn't load analytics, advertising, or tracking scripts.
+      Your sign-in session is kept in your browser's local storage. The Squonk's Table site uses system fonts
+      and doesn't load fonts from other companies.
+    </p>
+    <p>There isn't any analytics currently, and this page will be updated if that changes.</p>
+  </section>
+  <section class="panel">
+    <h2>Demo mode</h2>
+    <p>
+      The demo uses made-up sample data in a separate local database in your browser. It doesn't create an
+      account or connect to the sign-in and sync service.
+    </p>
+  </section>
+  <section class="panel">
+    <h2>Exporting and deleting your data</h2>
+    <ul class="points">
+      <li><strong>Export.</strong> Use <strong>Backup &amp; Data</strong> in the app to download a full backup file.</li>
+      <li><strong>Delete a campaign.</strong> Deleting a campaign while signed in also deletes its synced copy.</li>
+      <li><strong>Stop syncing.</strong> Turning sync off for a campaign stops uploads from that device. It keeps the copy already stored in your account.</li>
+      <li><strong>Delete local data.</strong> Clear this site's data in your browser settings.</li>
+      <li>
+        <strong>Delete your account.</strong> Email <a href="mailto:support@squonkstable.com">support@squonkstable.com</a>
+        from the address on your account and ask us to delete it, along with its synced data.
+      </li>
+    </ul>
+  </section>
+  <section class="panel">
+    <h2>Changes and contact</h2>
+    <p>
+      We update this page when the app's data handling changes, and we change the date at the top when we do.
+      Questions about privacy: <a href="mailto:support@squonkstable.com">support@squonkstable.com</a>.
+    </p>
+  </section>
+  </div>
+</Layout>

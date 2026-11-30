@@ -1,0 +1,43 @@
+---
+import Layout from '../layouts/Layout.astro'
+const description =
+  "About Squonk's Table: why it exists, what it's for, and how your campaign data stays yours."
+---
+<Layout title="About" description={description}>
+  <h1>About Squonk's Table™</h1>
+  <p class="lead">
+    Squonk's Table is a free web app that keeps a tabletop campaign in one place: session notes, characters,
+    places, maps, and tools for the table.
+  </p>
+
+  <div class="panels">
+  <section class="panel">
+    <h2>Goals</h2>
+    <ul class="points">
+      <li>Give Game Masters (GMs) one tidy place to plan and run a campaign.</li>
+      <li>Let players follow along with exactly what their GM chooses to share.</li>
+      <li>Keep your data yours. The app works without an account, and you can export a full backup at any time.</li>
+    </ul>
+  </section>
+  <section class="panel">
+    <h2>How your data and privacy work</h2>
+    <p>
+      Without an account, your campaigns stay in your own browser and never leave it. If you sign in, the
+      campaigns you choose to sync are also stored in your account so they follow you across devices. Players
+      only receive the notes and items their GM shares with them. For the full details, read the
+      <a href="/privacy/">Privacy page</a>.
+    </p>
+  </section>
+  <section class="panel">
+    <h2>Credits and what's next</h2>
+    <ul class="points">
+      <li>Artwork and data that Squonk's Table builds on are listed on the <a href="/credits/">Credits page</a>.</li>
+      <li>See what's planned, and what's in progress, on the <a href="https://app.squonkstable.com/#/roadmap">public roadmap</a>.</li>
+    </ul>
+  </section>
+  <section class="panel">
+    <h2>Contact</h2>
+    <p>Questions, bug reports, or feedback: <a href="mailto:support@squonkstable.com">support@squonkstable.com</a>.</p>
+  </section>
+  </div>
+</Layout>
