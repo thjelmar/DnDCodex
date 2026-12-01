@@ -1,9 +1,12 @@
 # D&D Codex voice bot
 
 A small always-on bot that mirrors one Discord **voice channel's roster** — who's
-connected, muted, deafened, and currently speaking — to a Supabase Realtime
-broadcast channel (`voice:<channelId>`). The app subscribes and shows the live
-roster in Run mode and the player session (T-43).
+connected, muted, deafened, and currently speaking — to the app. It posts the
+roster to the app's `/api/voice-roster` endpoint with a shared secret, and the app
+broadcasts it on a private Supabase Realtime channel for each campaign that links
+this voice channel (`voice:<campaign id>`). Only that campaign's members can
+receive it, and nobody else can send a roster. The bot holds no Supabase key. The
+app shows the live roster in Run mode and the player session (T-43).
 
 It reads **no audio**. The bot joins the voice channel only to receive the
 "speaking" signal; it never subscribes to anyone's audio stream, so nothing is
@@ -41,9 +44,14 @@ cp .env.example .env
 ```
 
 Then open `.env` and fill in the values: the bot token, the guild +
-voice-channel IDs (right-click the voice channel → **Copy Link**), and your
-Supabase URL + anon key (the same values the app uses). See `.env.example` for
-the full list. Once it's filled in:
+voice-channel IDs (right-click the voice channel → **Copy Link**), the app's
+address (`CODEX_APP_URL`), and the shared secret (`VOICE_ROSTER_SECRET`, the same
+value as the Cloudflare Pages environment variable of that name). See
+`.env.example` for the full list.
+
+A campaign receives the roster when its DM links this voice channel in the
+campaign's Discord settings (or forwards it on a live session). The campaign must
+be synced to the cloud, because only its members can join its private channel. Once it's filled in:
 
 ```bash
 npm start
@@ -70,7 +78,7 @@ Run the tests with `npm test`.
 The bot holds a persistent connection to Discord, so it needs a host that keeps a
 long-lived Node process running — it can't run on Cloudflare Pages (serverless).
 Any always-on box works: a Raspberry Pi, a small VPS, Fly.io, Railway, or an
-Oracle Cloud Always Free VM. It talks to Discord and Supabase over **outbound**
+Oracle Cloud Always Free VM. It talks to Discord and the app over **outbound**
 connections only — no inbound port or public URL — so nothing needs opening on
 your router.
 
