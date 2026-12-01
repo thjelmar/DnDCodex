@@ -56,14 +56,14 @@ function describe(n: AppNotification): Described {
     date?: string
     time?: string
     status?: string
-    actorName?: string
-    campaignName?: string
     offset?: string
   }
-  const who = p.actorName || 'Someone'
+  // Names come from the database (actor_id profile, campaign row), not the
+  // sender-written payload, so a player can't pose as the GM (security N1).
+  const who = n.actorName
   const when = p.date ? formatDate(p.date) : 'a day'
   const at = p.time ? ` at ${p.time}` : ''
-  const sub = p.campaignName ?? ''
+  const sub = n.campaignName
   switch (n.type) {
     case 'session_suggested':
       return { title: `${who} suggested ${when}`, sub }

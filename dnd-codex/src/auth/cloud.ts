@@ -3,6 +3,12 @@ import { isDemo } from '../lib/demo'
 import { demoPlayer, getDemoLive, isDemoCloud } from '../lib/demoLive'
 import type { RevealedEntity } from '../lib/reveal'
 import type { WorldPin } from '../db/types'
+import {
+  toAppNotification,
+  type AppNotification,
+  type NotificationRow,
+  type NotificationType,
+} from '../lib/notificationRow'
 
 // The demo runs on a throwaway local DB and must never reach Supabase. These
 // cloud writers bypass the repo's own demo guard (blockDemoWrite), so each
@@ -768,45 +774,25 @@ export async function getSharedEntities(cloudCampaignId: string): Promise<Shared
 // action that produced it, so they resolve recipients, insert, and swallow any
 // error. Scheduling is the first producer; `type` + `payload` keep it reusable.
 
-export type NotificationType =
-  | 'session_suggested'
-  | 'session_approved'
-  | 'session_declined'
-  | 'session_scheduled'
-  | 'session_rescheduled'
-  | 'session_rsvp'
-  | 'session_reminder'
-
-export interface AppNotification {
-  id: string
-  campaignId: string
-  actorId: string | null
-  type: NotificationType
-  /** Render context, e.g. { date, time, status, actorName, campaignName }. */
-  payload: Record<string, unknown>
-  readAt: string | null
-  createdAt: string
-}
+// NotificationType and AppNotification live in lib/notificationRow (re-exported).
+export type { AppNotification, NotificationType }
 
 /** The signed-in user's recent notifications (newest first), across campaigns. */
 export async function getNotifications(userId: string, limit = 30): Promise<AppNotification[]> {
   if (!supabase || demoSkipsCloud()) return []
-  const { data, error } = await supabase
-    .from('notifications')
-    .select('id, campaign_id, actor_id, type, payload, read_at, created_at')
-    .eq('recipient_id', userId)
-    .order('created_at', { ascending: false })
-    .limit(limit)
+  const query = (cols: string) =>
+    supabase!
+      .from('notifications')
+      .select(cols)
+      .eq('recipient_id', userId)
+      .order('created_at', { ascending: false })
+      .limit(limit)
+  const base = 'id, campaign_id, actor_id, type, payload, read_at, created_at'
+  let { data, error } = await query(`${base}, actor:profiles!actor_id ( display_name ), campaign:campaigns ( name )`)
+  // If the embeds fail, still show the feed, with neutral names.
+  if (error) ({ data, error } = await query(base))
   if (error || !data) return []
-  return data.map((r) => ({
-    id: r.id as string,
-    campaignId: r.campaign_id as string,
-    actorId: (r.actor_id as string) ?? null,
-    type: r.type as NotificationType,
-    payload: (r.payload as Record<string, unknown>) ?? {},
-    readAt: (r.read_at as string) ?? null,
-    createdAt: r.created_at as string,
-  }))
+  return (data as unknown as NotificationRow[]).map(toAppNotification)
 }
 
 /** Mark one notification read (no-op if already read). */
