@@ -12,8 +12,19 @@
 //   BUG_REPORT_FROM             — verified sender; defaults to Resend's test
 //                                 address, which can only email your own inbox
 //   SUPABASE_URL                — project URL (defaults to the known project)
-//   SUPABASE_SERVICE_ROLE_KEY   — enables durable storage; email still works
-//                                 without it (storage is skipped)
+//   SUPABASE_SERVICE_ROLE_KEY   — enables durable storage and sign-in checks;
+//                                 email still works without it (storage is
+//                                 skipped and every report counts as signed out)
+//
+// Abuse limits (security audit H5). Anyone can report without signing in, so:
+//   * the body is capped at MAX_BODY (checked from Content-Length and again
+//     while reading, in case the header is missing or wrong);
+//   * `context` is capped at MAX_CONTEXT characters of JSON, and the short
+//     strings are trimmed to fixed lengths;
+//   * `reporterEmail` must look like one email address, or it is dropped;
+//   * the client's `userId` is ignored. The account id comes only from a valid
+//     Supabase bearer token, which this function checks with Supabase Auth.
+// A Cloudflare rate-limiting rule on POST /api/bug-report sits in front of this.
 
 interface Env {
   RESEND_API_KEY?: string
@@ -26,6 +37,7 @@ interface Env {
 interface BugReportPayload {
   description?: string
   reporterEmail?: string | null
+  /** Ignored. Older clients send it; the account id now comes from the bearer token. */
   userId?: string | null
   route?: string
   userAgent?: string
@@ -40,7 +52,19 @@ const DEFAULT_SUPABASE_URL = 'https://hxdrkifgwrbqpcevvbit.supabase.co'
 const DEFAULT_FROM = 'D&D Codex <onboarding@resend.dev>'
 const MAX_DESCRIPTION = 8000
 // ~4MB of base64 ≈ a downscaled screenshot; reject anything wildly bigger.
+// (The whole body is capped at MAX_BODY, so that cap is the one that bites.)
 const MAX_SCREENSHOT = 6_000_000
+/** Largest request body accepted, in bytes. The app's screenshots are downscaled to 1600 px WebP. */
+export const MAX_BODY = 4 * 1024 * 1024
+/** Largest `context` kept, in characters of JSON. */
+export const MAX_CONTEXT = 16 * 1024
+const MAX_ROUTE = 512
+const MAX_USER_AGENT = 512
+const MAX_APP_VERSION = 64
+const MAX_EMAIL = 254
+// One plain address: no spaces, commas, angle brackets, quotes, or semicolons, so it can't
+// smuggle a display name or a second recipient into reply_to.
+const EMAIL_RE = /^[^\s@<>()",;:\\[\]]+@[^\s@<>()",;:\\[\]]+\.[^\s@<>()",;:\\[\]]+$/
 // Ticket categories the reporter picks from (the owner can change it later).
 const TYPES: Record<string, { label: string; emoji: string }> = {
   issue: { label: 'Issue', emoji: '🐛' },
@@ -70,23 +94,111 @@ function esc(s: string): string {
   return s.replace(/[&<>]/g, (c) => (c === '&' ? '&amp;' : c === '<' ? '&lt;' : '&gt;'))
 }
 
+/** A trimmed string cut to `max` characters, or null when the value isn't a non-empty string. */
+function shortString(value: unknown, max: number): string | null {
+  if (typeof value !== 'string') return null
+  const s = value.trim()
+  return s ? s.slice(0, max) : null
+}
+
+/** The reporter's address if it is one plausible email address, else null. */
+export function cleanEmail(value: unknown): string | null {
+  if (typeof value !== 'string') return null
+  const s = value.trim()
+  if (!s || s.length > MAX_EMAIL || !EMAIL_RE.test(s)) return null
+  return s
+}
+
+/** The context object, or a short stand-in when it isn't an object or is too big. */
+export function capContext(value: unknown): Record<string, unknown> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return {}
+  let s: string
+  try {
+    s = JSON.stringify(value)
+  } catch {
+    return {}
+  }
+  if (s.length <= MAX_CONTEXT) return value as Record<string, unknown>
+  return { truncated: true, originalLength: s.length, preview: s.slice(0, MAX_CONTEXT - 256) }
+}
+
+/** Read the body as text, giving up (null) once it passes `max` bytes. */
+async function readCapped(request: Request, max: number): Promise<string | null> {
+  if (!request.body) return ''
+  const reader = request.body.getReader()
+  const chunks: Uint8Array[] = []
+  let total = 0
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    total += value.byteLength
+    if (total > max) {
+      await reader.cancel().catch(() => {})
+      return null
+    }
+    chunks.push(value)
+  }
+  const bytes = new Uint8Array(total)
+  let at = 0
+  for (const c of chunks) {
+    bytes.set(c, at)
+    at += c.byteLength
+  }
+  return new TextDecoder().decode(bytes)
+}
+
+/**
+ * The signed-in user behind the request, proven by a Supabase access token in the
+ * Authorization header. Null when there's no token, the token is invalid, or the
+ * server can't check it. Never trusts an id the client sends in the body.
+ */
+async function verifiedUser(request: Request, env: Env): Promise<{ id: string; email: string | null } | null> {
+  const token = (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '').trim()
+  if (!token || !env.SUPABASE_SERVICE_ROLE_KEY) return null
+  try {
+    const base = env.SUPABASE_URL || DEFAULT_SUPABASE_URL
+    const res = await fetch(`${base}/auth/v1/user`, {
+      headers: { apikey: env.SUPABASE_SERVICE_ROLE_KEY, authorization: `Bearer ${token}` },
+    })
+    if (!res.ok) return null
+    const user = (await res.json()) as { id?: unknown; email?: unknown }
+    if (typeof user.id !== 'string' || !user.id) return null
+    return { id: user.id, email: typeof user.email === 'string' ? user.email : null }
+  } catch {
+    return null
+  }
+}
+
 export const onRequestPost: (context: { request: Request; env: Env }) => Promise<Response> = async ({
   request,
   env,
 }) => {
+  const declared = Number(request.headers.get('content-length'))
+  if (Number.isFinite(declared) && declared > MAX_BODY) return json(413, { error: 'Report too large.' })
+  const body = await readCapped(request, MAX_BODY)
+  if (body === null) return json(413, { error: 'Report too large.' })
+
   let payload: BugReportPayload
   try {
-    payload = (await request.json()) as BugReportPayload
+    payload = JSON.parse(body) as BugReportPayload
   } catch {
     return json(400, { error: 'Invalid JSON body.' })
   }
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+    return json(400, { error: 'Invalid JSON body.' })
+  }
 
-  const description = (payload.description ?? '').trim()
+  const description = typeof payload.description === 'string' ? payload.description.trim() : ''
   if (!description) return json(400, { error: 'A description is required.' })
   if (description.length > MAX_DESCRIPTION) return json(400, { error: 'Description too long.' })
 
-  const rawType = payload.type ? LEGACY_TYPES[payload.type] ?? payload.type : 'issue'
-  const type = TYPES[rawType] ? rawType : 'issue'
+  const user = await verifiedUser(request, env)
+  const reporterEmail = cleanEmail(payload.reporterEmail)
+  const emailVerified = !!(reporterEmail && user?.email && reporterEmail.toLowerCase() === user.email.toLowerCase())
+
+  const givenType = typeof payload.type === 'string' ? payload.type : ''
+  const rawType = givenType ? LEGACY_TYPES[givenType] ?? givenType : 'issue'
+  const type = Object.hasOwn(TYPES, rawType) ? rawType : 'issue'
   const screenshot =
     typeof payload.screenshot === 'string' &&
     payload.screenshot.startsWith('data:image/') &&
@@ -96,12 +208,12 @@ export const onRequestPost: (context: { request: Request; env: Env }) => Promise
 
   const report = {
     description,
-    reporter_email: payload.reporterEmail?.trim() || null,
-    user_id: payload.userId || null,
-    route: payload.route ?? null,
-    user_agent: payload.userAgent ?? null,
-    app_version: payload.appVersion ?? null,
-    context: payload.context ?? {},
+    reporter_email: reporterEmail,
+    user_id: user?.id ?? null,
+    route: shortString(payload.route, MAX_ROUTE),
+    user_agent: shortString(payload.userAgent, MAX_USER_AGENT),
+    app_version: shortString(payload.appVersion, MAX_APP_VERSION),
+    context: capContext(payload.context),
     report_type: type,
     category: type,
     source: 'site',
@@ -141,12 +253,15 @@ export const onRequestPost: (context: { request: Request; env: Env }) => Promise
     return json(500, { error: 'Email is not configured on the server.', stored })
   }
 
-  const summary = description.split('\n')[0].slice(0, 80)
+  const summary = description.split('\n')[0].replace(/[\r\n]+/g, ' ').slice(0, 80)
   const kind = TYPES[type]
   const ctx = report.context as Record<string, unknown>
+  const from = report.reporter_email
+    ? `${report.reporter_email} ${emailVerified ? '(matches the signed-in account)' : '(unverified)'}`
+    : '(not provided)'
   const rows: [string, string][] = [
     ['Type', kind.label],
-    ['From', report.reporter_email || '(not provided)'],
+    ['From', from],
     ['Account user id', report.user_id || '(signed out)'],
     ['Route', report.route || '(unknown)'],
     ['App version', report.app_version || '(unknown)'],

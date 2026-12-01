@@ -94,6 +94,42 @@ function markPhrase(kind: OffsetKind): string {
   return kind === 'day' ? 'tomorrow' : kind === 'hour' ? 'in about an hour' : 'starting now'
 }
 
+/** Escape text for an HTML body or attribute. */
+export function escapeHtml(s: string): string {
+  return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
+}
+
+/** One line of plain text for a mail header: no CR, LF, or other control characters. */
+export function headerSafe(s: string, max = 150): string {
+  // eslint-disable-next-line no-control-regex
+  return s.replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max)
+}
+
+/**
+ * The reminder email's subject and HTML body. The campaign name is user text (any
+ * campaign owner picks it), so it is escaped in the body and flattened to one line
+ * in the subject (security audit M2).
+ */
+export function reminderEmail(
+  kind: OffsetKind,
+  campaignName: string,
+  date: string,
+  time: string | null,
+  appUrl: string,
+): { subject: string; html: string } {
+  const when = fmtDate(date) + (time ? ` at ${fmt12(time)}` : '')
+  const name = headerSafe(campaignName) || 'Campaign'
+  const subject = `Session ${kind === 'start' ? 'starting now' : markPhrase(kind)} — ${name}`
+  const html = `<div style="font-family:system-ui,-apple-system,sans-serif;max-width:480px">
+      <h2 style="margin:0 0 8px">${escapeHtml(campaignName)}</h2>
+      <p style="margin:0 0 4px;font-size:16px">Your session is <strong>${markPhrase(kind)}</strong>.</p>
+      <p style="margin:0 0 16px;color:#444">${escapeHtml(when)}</p>
+      <p style="margin:0 0 16px"><a href="${escapeHtml(appUrl)}" style="color:#7c3aed">Open D&amp;D Codex →</a></p>
+      <p style="margin:0;color:#999;font-size:12px">You're receiving this because you're in this campaign. Manage reminders in Preferences.</p>
+    </div>`
+  return { subject, html }
+}
+
 interface Schedule { campaign_id: string; next_date: string | null; next_time: string | null; timezone: string | null }
 interface Member { user_id: string }
 interface Prefs { id: string; reminder_prefs: { offsets?: Record<string, boolean>; channels?: Record<string, boolean> } | null }
@@ -140,15 +176,7 @@ export const onRequest: (ctx: { request: Request; env: Env }) => Promise<Respons
   }
 
   async function sendEmail(to: string, kind: OffsetKind, campaignName: string, date: string, time: string | null): Promise<boolean> {
-    const when = fmtDate(date) + (time ? ` at ${fmt12(time)}` : '')
-    const subject = `Session ${kind === 'start' ? 'starting now' : markPhrase(kind)} — ${campaignName}`
-    const html = `<div style="font-family:system-ui,-apple-system,sans-serif;max-width:480px">
-      <h2 style="margin:0 0 8px">${campaignName}</h2>
-      <p style="margin:0 0 4px;font-size:16px">Your session is <strong>${markPhrase(kind)}</strong>.</p>
-      <p style="margin:0 0 16px;color:#444">${when}</p>
-      <p style="margin:0 0 16px"><a href="${appUrl}" style="color:#7c3aed">Open D&amp;D Codex →</a></p>
-      <p style="margin:0;color:#999;font-size:12px">You're receiving this because you're in this campaign. Manage reminders in Preferences.</p>
-    </div>`
+    const { subject, html } = reminderEmail(kind, campaignName, date, time, appUrl)
     try {
       const r = await fetch(RESEND_URL, {
         method: 'POST',

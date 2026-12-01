@@ -18,7 +18,7 @@ const TYPES = [
  * it to the /api/bug-report function (stores in Supabase + emails the maintainer).
  */
 export function BugReportModal({ onClose }: { onClose: () => void }) {
-  const { user } = useAuth()
+  const { user, session } = useAuth()
   const [type, setType] = useState('issue')
   const [description, setDescription] = useState('')
   const [email, setEmail] = useState(user?.email ?? '')
@@ -55,6 +55,7 @@ export function BugReportModal({ onClose }: { onClose: () => void }) {
       description,
       reporterEmail: email.trim() || null,
       userId: user?.id ?? null,
+      accessToken: session?.access_token ?? null,
       type,
       screenshot,
     })

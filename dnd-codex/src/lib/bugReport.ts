@@ -4,6 +4,7 @@
 // expected — the caller surfaces the error.
 
 import { getRecentErrors } from './errorLog'
+import { isDemo } from './demo'
 
 /** Build-time commit, injected by vite.config (Cloudflare's CF_PAGES_COMMIT_SHA). */
 declare const __APP_COMMIT__: string
@@ -12,8 +13,10 @@ export interface BugReportInput {
   description: string
   /** Optional contact address; for signed-in users, their account email. */
   reporterEmail?: string | null
-  /** The signed-in user's id, if any. */
+  /** The signed-in user's id, if any. The server ignores it unless `accessToken` proves it. */
   userId?: string | null
+  /** The signed-in user's Supabase access token. The server checks it to link the report to the account. */
+  accessToken?: string | null
   /** Ticket category: 'issue' | 'enhancement' | 'feature' (defaults to 'issue' server-side). */
   type?: string
   /** Optional screenshot as an image data URL. */
@@ -59,7 +62,11 @@ export async function submitBugReport(input: BugReportInput): Promise<BugReportR
   try {
     const res = await fetch('/api/bug-report', {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: {
+        'content-type': 'application/json',
+        // The demo never talks to Supabase, so it never sends a token either.
+        ...(input.accessToken && !isDemo() ? { authorization: `Bearer ${input.accessToken}` } : {}),
+      },
       body: JSON.stringify(payload),
     })
     if (!res.ok) {
