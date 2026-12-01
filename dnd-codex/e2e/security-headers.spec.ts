@@ -61,10 +61,16 @@ test.describe('security headers files', () => {
     common(all.headers)
     const csp = all.headers.get('content-security-policy')!
     expect(csp).toContain("default-src 'none'")
-    expect(csp).toContain('script-src __SCRIPT_HASHES__;')
+    expect(csp).toContain('script-src __SCRIPT_HASHES__ https://static.cloudflareinsights.com;')
+    expect(csp).toContain('connect-src https://cloudflareinsights.com;')
     expect(csp).toContain("frame-ancestors 'none'")
     expect(csp).not.toContain('unsafe-')
-    expect(csp).not.toMatch(/https?:\/\//)
+    // Web Analytics beacon: only these two hosts may appear, and script-src stays hash-only.
+    expect([...csp.matchAll(/https?:\/\/[^\s;]+/g)].map((m) => m[0]).sort()).toEqual([
+      'https://cloudflareinsights.com',
+      'https://static.cloudflareinsights.com',
+    ])
+    expect(csp).not.toMatch(/script-src[^;]*(\*|unsafe|\sdata:|\shttps?:(\s|;|$))/)
   })
 
   test('site: workers.dev and preview URLs stay off', () => {
