@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../auth/AuthProvider'
 import { getSharedEntities, type SharedEntityRow } from '../auth/cloud'
+import { sanitizeHtml } from '../lib/sanitizeHtml'
 import { StatBlockView } from './StatBlockEditor'
 import type { RevealedSection } from '../lib/reveal'
 
@@ -145,7 +146,7 @@ function SharedSection({ section, title }: { section: RevealedSection; title: st
       <div className={`shared-section${isDescription ? ' shared-subheader' : ''}`}>
         {labelled && <div className="shared-section-label">{section.label}</div>}
         <div className="rte">
-          <div className="rte-content" dangerouslySetInnerHTML={{ __html: section.html }} />
+          <div className="rte-content" dangerouslySetInnerHTML={{ __html: sanitizeHtml(section.html) }} />
         </div>
       </div>
     )
