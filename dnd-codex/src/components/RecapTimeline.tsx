@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Icon } from './Icon'
 import { formatDate } from '../lib/format'
 import type { SharedEntityRow } from '../auth/cloud'
+import { sanitizeHtml } from '../lib/sanitizeHtml'
 import type { PlayerNote } from '../db/types'
 
 // "Story So Far" — the player-facing recap timeline, shown as a right-hand rail so
@@ -128,7 +129,7 @@ export function RecapTimeline({ sharedRows, journal }: { sharedRows: SharedEntit
               </button>
               {open && (
                 <div className="recap-body rte">
-                  <div className="rte-content" dangerouslySetInnerHTML={{ __html: e.html }} />
+                  <div className="rte-content" dangerouslySetInnerHTML={{ __html: sanitizeHtml(e.html) }} />
                 </div>
               )}
             </div>

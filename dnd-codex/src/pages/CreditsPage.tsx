@@ -50,6 +50,20 @@ export function CreditsPage() {
           warranties with regard to this software.
         </p>
       </section>
+      <section className="card" style={{ maxWidth: 720, marginTop: 16 }}>
+        <h2>Software</h2>
+        <p>
+          The app is built with open-source software, including React, Dexie, Tiptap, DOMPurify, Vite, and Supabase's
+          client library. Each is used under its own open-source license.
+        </p>
+        <p className="muted small">
+          DOMPurify, copyright (c) Cure53 and other contributors, cleans shared notes before they are shown. It is used
+          under the{' '}
+          <a href="https://github.com/cure53/DOMPurify/blob/3.5.0/LICENSE" target="_blank" rel="noopener noreferrer">Apache License 2.0</a>
+          {' '}(DOMPurify is dual-licensed under the Apache License 2.0 or the Mozilla Public License 2.0) and is
+          distributed here unmodified.
+        </p>
+      </section>
     </div>
   )
 }
