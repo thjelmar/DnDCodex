@@ -43,6 +43,15 @@ test.describe('legacy origin', () => {
     }
   })
 
+  test('the old host is marked noindex while the redirect is off, other hosts are not', async () => {
+    for (const u of ['https://dndcodex.pages.dev/', 'https://dndcodex.pages.dev/?legacy=1', 'https://dndcodex.pages.dev/api/calendar?c=1']) {
+      expect((await run(u)).headers.get('x-robots-tag'), u).toBe('noindex, nofollow')
+    }
+    for (const u of ['https://dev.dndcodex.pages.dev/', 'https://abc123.dndcodex.pages.dev/', 'https://app.squonkstable.com/']) {
+      expect((await run(u)).headers.get('x-robots-tag'), u).toBeNull()
+    }
+  })
+
   test('no notice on localhost or in the demo', async ({ page }) => {
     await page.goto('/')
     await expect(page.locator('.legacy-banner')).toHaveCount(0)
