@@ -62,7 +62,10 @@ test.describe('security headers files', () => {
     const csp = all.headers.get('content-security-policy')!
     expect(csp).toContain("default-src 'none'")
     expect(csp).toContain('script-src __SCRIPT_HASHES__ https://static.cloudflareinsights.com;')
-    expect(csp).toContain('connect-src https://cloudflareinsights.com;')
+    expect(csp).toContain("connect-src 'self' https://cloudflareinsights.com;")
+    const connect = csp.match(/connect-src([^;]*)/)![1]
+    expect(connect).not.toContain('*')
+    expect(connect).not.toMatch(/\shttps?:(\s|$)/)
     expect(csp).toContain("frame-ancestors 'none'")
     expect(csp).not.toContain('unsafe-')
     // Web Analytics beacon: only these two hosts may appear, and script-src stays hash-only.

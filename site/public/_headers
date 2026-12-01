@@ -4,6 +4,7 @@
 # the SHA-256 of each inline script to the policy after every build, so the hashes can't
 # go stale. The token in the policy line is the placeholder. The two cloudflareinsights.com
 # hosts let the Cloudflare Web Analytics beacon (injected at the edge) load and report.
+# connect-src also allows 'self' because the beacon posts to /cdn-cgi/rum on the site's own origin.
 # Strict-Transport-Security is NOT set here. The owner turns HSTS on in Cloudflare later.
 
 /*
@@ -11,4 +12,4 @@
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
-  Content-Security-Policy: default-src 'none'; script-src __SCRIPT_HASHES__ https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data:; font-src 'self'; manifest-src 'self'; connect-src https://cloudflareinsights.com; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'none'; script-src __SCRIPT_HASHES__ https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data:; font-src 'self'; manifest-src 'self'; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
