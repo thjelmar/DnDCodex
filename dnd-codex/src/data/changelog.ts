@@ -16,6 +16,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-01',
+    title: 'More privacy for players',
+    changes: [
+      { kind: 'improved', text: 'When you sign in, you now see names and pictures only for the people who share a campaign with you. Other accounts stay private.' },
+      { kind: 'improved', text: 'Notes and recaps that a Game Master shares are cleaned before they are shown, so a shared note can never run code on your device.' },
+      { kind: 'fixed', text: 'If your sign-in provider has no name for you, you now appear as "Player" instead of your email address. You can change the name in Preferences, and any account that already showed an email now shows "Player".' },
+    ],
+  },
+  {
     date: '2026-11-30',
     title: 'A new address, a new logo, and new icons',
     changes: [
