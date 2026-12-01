@@ -1,0 +1,24 @@
+# Response headers for the app (Cloudflare Pages reads this file from the build output).
+# Security audit M3. The Content-Security-Policy is REPORT-ONLY for now: the browser logs
+# violations in the console and blocks nothing. After a soak on the dev site, a follow-up
+# turns it into an enforcing policy. There is no report-uri on purpose (no collector).
+#
+# The token in the policy line below is replaced at build time by scripts/finish-headers.mjs with the
+# SHA-256 of the inline theme script in index.html, so the hash can't go stale.
+#
+# style-src keeps 'unsafe-inline' because React and Tiptap set inline style attributes
+# at runtime, which a hash can't cover.
+# Strict-Transport-Security is NOT set here. The owner turns HSTS on in Cloudflare later.
+
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' '__THEME_BOOT_HASH__'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.open5e.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+
+# Pages adds Access-Control-Allow-Origin: * to static files. The app page doesn't need it.
+/
+  ! Access-Control-Allow-Origin
+/index.html
+  ! Access-Control-Allow-Origin

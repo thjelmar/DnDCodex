@@ -1,0 +1,13 @@
+# Response headers for the site (Workers static assets read this file from dist/).
+# Security audit M3. The site is static HTML with one CSS file, images, two inline scripts
+# (the "js" class and the phone menu) and JSON-LD data blocks. scripts/make-headers.mjs adds
+# the SHA-256 of each inline script to the policy after every build, so the hashes can't
+# go stale. The token in the policy line is the placeholder.
+# Strict-Transport-Security is NOT set here. The owner turns HSTS on in Cloudflare later.
+
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+  Content-Security-Policy: default-src 'none'; script-src __SCRIPT_HASHES__; style-src 'self'; img-src 'self' data:; font-src 'self'; manifest-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'

@@ -9,6 +9,8 @@
   },
   // Lets `wrangler preview` (non-production branch builds) run. The block can stay empty.
   "previews": {},
-  // Gives each preview build a workers.dev URL, so dev builds can be checked before a release.
-  "preview_urls": true
+  // Wrangler turns the workers.dev address back on at every deploy unless this is false (audit M1).
+  "workers_dev": false,
+  // Off: no public workers.dev preview URLs (audit M1). Dev builds are checked on the dev site instead.
+  "preview_urls": false
 }
