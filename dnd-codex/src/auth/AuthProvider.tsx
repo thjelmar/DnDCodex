@@ -104,7 +104,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const meta = user.user_metadata ?? {}
         await supabase!.from('profiles').upsert({
           id: user.id,
-          display_name: meta.full_name || meta.name || meta.user_name || user.email,
+          display_name: meta.full_name || meta.name || meta.user_name || 'Player',
           avatar_url: meta.avatar_url ?? null,
         })
         const res = await supabase!.from('profiles').select(baseCols).eq('id', user.id).maybeSingle()
