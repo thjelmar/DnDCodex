@@ -67,6 +67,7 @@ guards — safe to run. Re-running any file is idempotent.
 | `0003_shares.sql` | `shares` inbox table |
 | `0004_realtime.sql` | live updates for `shares` |
 | `0005_records.sql` | **Phase 3:** the `records` sync mirror + live updates |
+| `0051_profiles_scoped_read.sql` | **Security H4:** `profiles` are readable only by their owner and people who share a campaign (`shares_campaign_with_me`); new users with no provider name get `Player`, never an email; `is_member_me` / `is_owner_me` helpers. Checks: `supabase/tests/profiles_rls.sql` |
 
 # Phase 3 — full campaign sync
 

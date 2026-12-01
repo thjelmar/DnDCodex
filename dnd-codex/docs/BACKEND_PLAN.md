@@ -61,7 +61,7 @@ Mirrors the current Dexie schema, plus identity and membership:
   SharePacket), `created_at`, `consumed`. This is the "share inbox."
 
 ### Security (RLS) sketch
-- `profiles`: anyone signed in can read display names; you can edit only your own.
+- `profiles`: you can read your own row and the rows of people who share a campaign with you (migration 0051; before that, anyone signed in could read every profile); you can edit only your own.
 - `campaigns` / content: **DM (owner) has full access; members can read**; players write only
   their own `player_notes`.
 - `shares`: a player can read shares **addressed to them**; a DM can create shares only for
