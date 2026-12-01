@@ -1,3 +1,4 @@
+import { APP_NAME } from '../lib/appName'
 import type {
   DatabaseSnapshot,
   Campaign,
@@ -45,7 +46,9 @@ const campaign: Campaign = {
   name: 'The Hollow Crown',
   summary: 'A kingdom on the edge of civil war, a stolen crown, and a party caught in the middle.',
   description:
-    '<p>Welcome to the demo! This is a sample campaign showing what D&amp;D Codex can do — browse the ' +
+    '<p>Welcome to the demo! This is a sample campaign showing what ' +
+    APP_NAME +
+    ' can do — browse the ' +
     'NPCs, locations, sessions, timeline, and more. <strong>Saving is turned off in the demo</strong>, ' +
     'so poke around freely; nothing you change sticks.</p>',
   color: '#7c3aed',

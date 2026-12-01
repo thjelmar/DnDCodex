@@ -1,6 +1,6 @@
 {
-  "name": "D&D Codex",
-  "short_name": "D&D Codex",
+  "name": "Squonk's Table",
+  "short_name": "Squonk's",
   "description": "A local-first web app for D&D session notes and campaign creation.",
   "start_url": "/#/",
   "scope": "/",

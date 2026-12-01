@@ -1,3 +1,4 @@
+import { APP_NAME } from '../lib/appName'
 import { TOKEN_ICON_AUTHORS, TOKEN_ICON_CATALOG } from '../lib/tokenIcons'
 
 export function CreditsPage() {
@@ -6,7 +7,7 @@ export function CreditsPage() {
       <div className="page-header">
         <div>
           <h1 className="mb-0">Credits</h1>
-          <div className="subtitle">Artwork and data D&amp;D Codex builds on.</div>
+          <div className="subtitle">Artwork and data {APP_NAME} builds on.</div>
         </div>
       </div>
       <section className="card" style={{ maxWidth: 720 }}>
@@ -23,7 +24,7 @@ export function CreditsPage() {
           crown, gem, coins, tankard, church, scroll, village, and temple), are human-made icons from{' '}
           <a href="https://game-icons.net" target="_blank" rel="noopener noreferrer">game-icons.net</a>, licensed under{' '}
           <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener noreferrer">Creative Commons Attribution 3.0</a>.
-          D&amp;D Codex recolors them but doesn’t otherwise change them. {TOKEN_ICON_CATALOG.length} icons are bundled.
+          {APP_NAME} recolors them but doesn’t otherwise change them. {TOKEN_ICON_CATALOG.length} icons are bundled.
         </p>
         <ul>
           {TOKEN_ICON_AUTHORS.map((a) => (

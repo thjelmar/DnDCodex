@@ -110,7 +110,7 @@ test.describe('daily duel', () => {
 
     await playToEnd(page)
     const result = page.getByRole('button', { name: 'Copy result and challenge link' })
-    await expect(page.getByText(/D&D Codex Daily Duel \d{4}-\d{2}-\d{2}/)).toBeVisible()
+    await expect(page.getByText(/Squonk's Table Daily Duel \d{4}-\d{2}-\d{2}/)).toBeVisible()
     await expect(page.getByText(/\((Easy|Standard|Hard)\)/).first()).toBeVisible()
 
     // It also lands in the battle history, once per day.

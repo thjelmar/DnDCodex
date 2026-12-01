@@ -35,7 +35,7 @@ test('the web app manifest and the iOS tags make Add to Home Screen open without
   await expect(page.locator('link[rel=manifest]')).toHaveAttribute('href', '/manifest.webmanifest')
   await expect(page.locator('meta[name=apple-mobile-web-app-capable]')).toHaveAttribute('content', 'yes')
   await expect(page.locator('meta[name=apple-mobile-web-app-status-bar-style]')).toHaveAttribute('content', 'black-translucent')
-  await expect(page.locator('meta[name=apple-mobile-web-app-title]')).toHaveAttribute('content', 'D&D Codex')
+  await expect(page.locator('meta[name=apple-mobile-web-app-title]')).toHaveAttribute('content', "Squonk's Table")
   await expect(page.locator('link[rel=apple-touch-icon]')).toHaveAttribute('href', '/icons/apple-touch-icon.png')
   const m = await (await request.get('/manifest.webmanifest')).json()
   expect(m.display).toBe('standalone')

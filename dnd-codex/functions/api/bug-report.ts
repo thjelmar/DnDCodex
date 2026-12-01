@@ -49,7 +49,7 @@ interface BugReportPayload {
 }
 
 const DEFAULT_SUPABASE_URL = 'https://hxdrkifgwrbqpcevvbit.supabase.co'
-const DEFAULT_FROM = 'D&D Codex <onboarding@resend.dev>'
+const DEFAULT_FROM = "Squonk's Table <onboarding@resend.dev>"
 const MAX_DESCRIPTION = 8000
 // ~4MB of base64 ≈ a downscaled screenshot; reject anything wildly bigger.
 // (The whole body is capped at MAX_BODY, so that cap is the one that bites.)

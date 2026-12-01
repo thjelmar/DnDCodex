@@ -1,3 +1,4 @@
+import { APP_NAME } from '../lib/appName'
 import { db, newId, now } from './db'
 import { enqueuePut, enqueuePutById, enqueueDel } from '../lib/syncQueue'
 import { enqueueGlobalPut, enqueueGlobalDel } from '../lib/globalSyncQueue'
@@ -1316,7 +1317,7 @@ export async function importSnapshot(
   mode: 'replace' | 'merge' = 'replace',
 ): Promise<void> {
   if (typeof snapshot?.version !== 'number' || !Array.isArray(snapshot.campaigns)) {
-    throw new Error('This file does not look like a D&D Codex backup.')
+    throw new Error(`This file does not look like a ${APP_NAME} backup.`)
   }
   await db.transaction(
     'rw',

@@ -1,4 +1,4 @@
-// Core domain types for D&D Codex.
+// Core domain types for Squonk's Table (formerly D&D Codex).
 //
 // Every persisted record carries a string `id` (crypto.randomUUID) plus
 // `createdAt` / `updatedAt` ISO timestamps. Records that belong to a campaign

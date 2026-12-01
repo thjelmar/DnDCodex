@@ -1,3 +1,4 @@
+import { APP_NAME } from '../lib/appName'
 import { useEffect, useState } from 'react'
 import { StageBar, categoryLabel, priorityLabel, priorityRank } from '../lib/tickets'
 
@@ -50,7 +51,7 @@ export function RoadmapPage({ onReport }: { onReport: () => void }) {
       <div className="page-header">
         <div>
           <h1 className="mb-0">What we’re working on</h1>
-          <div className="subtitle">Fixes and features on the way to D&amp;D Codex.</div>
+          <div className="subtitle">Fixes and features on the way to {APP_NAME}.</div>
         </div>
         <button className="btn" onClick={onReport}>Report something</button>
       </div>

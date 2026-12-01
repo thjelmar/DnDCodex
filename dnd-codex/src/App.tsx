@@ -1,3 +1,4 @@
+import { APP_NAME } from './lib/appName'
 import { useEffect, useRef, useState, Suspense, Component, type ReactNode, type ErrorInfo } from 'react'
 import { HashRouter, Routes, Route, NavLink, Link, Navigate, useParams, useLocation, useNavigate } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -219,7 +220,7 @@ function Sidebar({
     <nav className="sidebar" onClick={(e) => { if ((e.target as HTMLElement).closest('a')) onNavigate() }}>
       <div className="brand">
         <span className="glyph"><Icon name="swords" size={22} /></span>
-        <span>D&amp;D Codex</span>
+        <span>{APP_NAME}</span>
         <button
           className="sidebar-collapse-btn"
           onClick={onToggleCollapse}
@@ -632,7 +633,7 @@ export function App() {
             </button>
             <Link to="/" className="topbar-brand" onClick={closeNav}>
               <span className="glyph" aria-hidden><Icon name="swords" size={19} /></span>
-              <span>D&amp;D Codex</span>
+              <span>{APP_NAME}</span>
             </Link>
             <TopbarSignIn />
             <button className="topbar-icon" onClick={withClose(() => setSearchOpen(true))} aria-label="Search">

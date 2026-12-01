@@ -1,3 +1,4 @@
+import { APP_NAME } from '../lib/appName'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useAuth, type OAuthProvider } from '../auth/AuthProvider'
@@ -96,7 +97,7 @@ export function JoinLandingPage() {
       <>
         <h2 style={{ marginTop: 0 }}>Invites aren’t available</h2>
         <p className="faint" style={{ marginBottom: 0 }}>
-          This copy of D&amp;D Codex isn’t set up for shared campaigns.
+          This copy of {APP_NAME} isn’t set up for shared campaigns.
         </p>
       </>,
     )
