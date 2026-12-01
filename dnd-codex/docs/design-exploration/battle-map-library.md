@@ -48,8 +48,9 @@ Anti-goals (this fails even if it works):
   `createImage`, best-effort `uploadMapImage` to the private `battlemaps` bucket (so the live
   player view works), then set `storagePath`. Phase 2 extracts this into one shared helper.
 - `MAP_MAX_DIM` is 6144 pixels per side. `processImageFile` outputs WebP.
-- The owner gate today is client-side only: `VITE_OWNER_EMAIL` hides the Tickets link
-  (`App.tsx`), and `functions/api/bug-reports.ts` enforces `BUG_ADMIN_EMAIL` on the server.
+- The owner gate: `functions/api/bug-reports.ts` enforces `BUG_ADMIN_EMAIL` on the server,
+  and the Tickets link in `App.tsx` shows only when `GET /api/bug-reports?probe=1` says
+  `{ admin: true }` (`src/lib/useIsAdmin.ts`). No email is in the client bundle.
 - Closest precedents: `user_records` (0036) for the account sync channel,
   `shared_world_maps` (0023) and the `battlemaps` bucket policies (0021) for RLS and Storage.
 - `supabase` is `null` when the `VITE_SUPABASE_*` variables are missing, which is the case on

@@ -30,6 +30,7 @@ import { isDemo } from './lib/demo'
 import { purgeBlankDrafts, abandonOwnDrafts, resumeOwnDrafts, ownDraftIds } from './lib/drafts'
 import type { Campaign } from './db/types'
 import { useChangelogUnseen } from './lib/useChangelog'
+import { useIsAdmin } from './lib/useIsAdmin'
 
 // Route pages are code-split: each loads on first navigation, keeping the
 // initial bundle (landing + app shell) small. The heavy deps (TipTap, the
@@ -193,13 +194,12 @@ function Sidebar({
   onOpenPrefs: () => void
   onOpenBug: () => void
 }) {
-  const { user } = useAuth()
+  const { session } = useAuth()
   const changelogUnseen = useChangelogUnseen()
   // Only the maintainer sees the Tickets queue link (the queue itself is
-  // server-protected; this just hides the nav entry). Owner = the signed-in
-  // account whose email matches VITE_OWNER_EMAIL; unset hides it for everyone.
-  const ownerEmail = (import.meta.env.VITE_OWNER_EMAIL as string | undefined)?.trim().toLowerCase()
-  const isOwner = !!user?.email && !!ownerEmail && user.email.toLowerCase() === ownerEmail
+  // server-protected; this just hides the nav entry). The server decides: see
+  // useIsAdmin. No owner email is baked into the bundle.
+  const isOwner = useIsAdmin(session?.access_token)
   // Most-recently-updated DM campaigns for quick access under the DM section.
   const recent = useLiveQuery(
     () =>

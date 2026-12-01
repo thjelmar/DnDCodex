@@ -152,6 +152,13 @@ type Handler = (ctx: { request: Request; env: Env }) => Promise<Response>
 
 export const onRequestGet: Handler = async ({ request, env }) => {
   const gate = await requireAdmin(request, env)
+  // `?probe=1` answers only "is this caller the admin?" so the app can decide whether
+  // to show the Tickets link without holding any email. No email or data is returned.
+  if (new URL(request.url).searchParams.get('probe') === '1') {
+    if (gate.ok) return json(200, { admin: true })
+    if (gate.status === 401 || gate.status === 403) return json(200, { admin: false })
+    return json(gate.status, { error: gate.error })
+  }
   if (!gate.ok) return json(gate.status, { error: gate.error })
 
   try {
