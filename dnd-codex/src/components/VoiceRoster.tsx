@@ -6,8 +6,9 @@ import { useVoiceRoster } from '../lib/useVoiceRoster'
 // whoever's speaking, muted/deafened badges, and a Recording indicator when the
 // Craig bot is present. Renders nothing until the bot broadcasts a roster (or in
 // demo mode, or with no channel configured).
-export function VoiceRoster({ channelId }: { channelId?: string | null }) {
-  const roster = useVoiceRoster(channelId)
+// `campaignId` is the cloud campaign id: the roster arrives on its private channel.
+export function VoiceRoster({ campaignId, channelId }: { campaignId?: string | null; channelId?: string | null }) {
+  const roster = useVoiceRoster(campaignId, channelId)
   if (!roster || isDemo()) return null
   const { members, recording } = roster
 

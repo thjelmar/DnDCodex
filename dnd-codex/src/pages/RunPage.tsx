@@ -275,7 +275,7 @@ export function RunPage() {
     play: { count: inPlay.length, content: inPlayBody },
     topMid: <RunTimer sessionId={session?.id ?? null} />,
     diceTabId: 'run-dice',
-    mapOverlay: <VoiceRoster channelId={campaign.discordVoiceChannelId} />,
+    mapOverlay: <VoiceRoster campaignId={campaign.id} channelId={campaign.discordVoiceChannelId} />,
     topStart: (
       <>
         <Link to={`/campaign/${campaign.id}`} className="bm-btn bm-sq" aria-label="Exit run mode" title="Exit run mode">
@@ -426,7 +426,7 @@ export function RunPage() {
         </Link>
       </div>
 
-      <VoiceRoster channelId={campaign.discordVoiceChannelId} />
+      <VoiceRoster campaignId={campaign.id} channelId={campaign.discordVoiceChannelId} />
 
       <div className={`run-grid${center === 'map' ? ' map-mode' : ''}`}>
         {/* In play */}

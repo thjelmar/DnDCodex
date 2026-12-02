@@ -192,7 +192,7 @@ export function PlayerSessionPage() {
         {!mapFull && <DemoLiveControls />}
       </div>
 
-      <VoiceRoster channelId={voice?.channelId} />
+      <VoiceRoster campaignId={linkedId} channelId={voice?.channelId} />
 
       <div className={`session-grid${mapLive ? ' map-live' : ''}${place.mode === 'docked' ? '' : ' no-dock'}`}>
         <section className="session-map" ref={mapRef}>

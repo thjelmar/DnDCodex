@@ -1,9 +1,12 @@
 // D&D Codex voice presence bot (T-43).
 //
 // Watches one Discord voice channel and mirrors its roster — who's connected,
-// muted, deafened, and currently speaking — to a Supabase Realtime broadcast
-// channel named `voice:<channelId>`. The app subscribes to that channel and
-// renders the live roster in Run mode and the player session.
+// muted, deafened, and currently speaking — to the app. It POSTs the roster to
+// the app's /api/voice-roster endpoint with a shared secret; that endpoint
+// broadcasts it on each linked campaign's PRIVATE Realtime channel, which only
+// the campaign's members can join (security audit 2, N2). The bot holds no
+// Supabase key at all. The app renders the live roster in Run mode and the
+// player session.
 //
 // It reads NO audio. The bot joins the voice channel only to receive the
 // "speaking" start/stop signal (which arrives over the voice gateway); it never
@@ -22,14 +25,13 @@ import {
 } from 'discord.js'
 import { formatRoll, rollExpression } from './dice.js'
 import { joinVoiceChannel, getVoiceConnection, VoiceConnectionStatus } from '@discordjs/voice'
-import { createClient } from '@supabase/supabase-js'
 
 const {
   DISCORD_BOT_TOKEN,
   DISCORD_GUILD_ID,
   DISCORD_VOICE_CHANNEL_ID,
-  SUPABASE_URL,
-  SUPABASE_ANON_KEY,
+  CODEX_APP_URL,
+  VOICE_ROSTER_SECRET,
   RECORDER_NAME_MATCH = 'craig',
 } = process.env
 
@@ -37,8 +39,8 @@ for (const [k, v] of Object.entries({
   DISCORD_BOT_TOKEN,
   DISCORD_GUILD_ID,
   DISCORD_VOICE_CHANNEL_ID,
-  SUPABASE_URL,
-  SUPABASE_ANON_KEY,
+  CODEX_APP_URL,
+  VOICE_ROSTER_SECRET,
 })) {
   if (!v) {
     console.error(`Missing required env var ${k}. Copy .env.example to .env and fill it in.`)
@@ -48,17 +50,53 @@ for (const [k, v] of Object.entries({
 
 const recorderMatch = RECORDER_NAME_MATCH.toLowerCase()
 
-// --- Supabase Realtime broadcast ------------------------------------------
-const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-  auth: { persistSession: false, autoRefreshToken: false },
-})
-const channelName = `voice:${DISCORD_VOICE_CHANNEL_ID}`
-let rtReady = false
-const rt = supabase.channel(channelName, { config: { broadcast: { ack: false } } })
-rt.subscribe((status) => {
-  rtReady = status === 'SUBSCRIBED'
-  if (rtReady) console.log(`Supabase Realtime: broadcasting on "${channelName}".`)
-})
+// --- Roster delivery (POST /api/voice-roster) ------------------------------
+const rosterUrl = `${CODEX_APP_URL.replace(/\/+$/, '')}/api/voice-roster`
+if (!rosterUrl.startsWith('https://')) {
+  console.error('CODEX_APP_URL must be an https:// address, so the secret never travels in the clear.')
+  process.exit(1)
+}
+
+let inFlight = false
+let pending = false
+let lastSentAt = 0
+let lastErrorLogAt = 0
+
+/** Log a delivery problem at most once a minute, so a long outage doesn't flood the log. */
+function logDeliveryError(msg) {
+  const now = Date.now()
+  if (now - lastErrorLogAt < 60_000) return
+  lastErrorLogAt = now
+  console.error(`Voice roster delivery failed: ${msg}`)
+}
+
+/** POST one roster. Only one request runs at a time; a change during a request is sent right after it. */
+async function deliver(roster) {
+  if (inFlight) {
+    pending = true
+    return
+  }
+  inFlight = true
+  try {
+    const res = await fetch(rosterUrl, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${VOICE_ROSTER_SECRET}` },
+      body: JSON.stringify({ guildId: DISCORD_GUILD_ID, ...roster }),
+      signal: AbortSignal.timeout(8000),
+    })
+    lastSentAt = Date.now()
+    if (res.status === 401) logDeliveryError('the app rejected VOICE_ROSTER_SECRET (401). Check it matches the Pages setting.')
+    else if (!res.ok) logDeliveryError(`the app answered ${res.status}.`)
+  } catch (err) {
+    logDeliveryError(err?.message ?? String(err))
+  } finally {
+    inFlight = false
+    if (pending) {
+      pending = false
+      publish()
+    }
+  }
+}
 
 // The set of user ids currently transmitting, kept up to date by the voice
 // connection's speaking events. Speaking is transient, so it lives only here.
@@ -92,11 +130,9 @@ function buildRoster(channel) {
 }
 
 function publish() {
-  if (!rtReady) return
   const channel = client.channels.cache.get(DISCORD_VOICE_CHANNEL_ID)
   if (!channel) return
-  const roster = buildRoster(channel)
-  rt.send({ type: 'broadcast', event: 'voice', payload: roster })
+  void deliver(buildRoster(channel))
 }
 
 // --- Discord bot -----------------------------------------------------------
@@ -232,11 +268,17 @@ client.on(Events.VoiceStateUpdate, (oldState, newState) => {
   schedulePublish()
 })
 
-// Heartbeat: re-broadcast the current roster every few seconds. Broadcasts are
+// Heartbeat: re-send the current roster every few seconds. Broadcasts are
 // ephemeral, so a client that opens the session between events would otherwise
 // see nothing until the next change; this gives it the state within a few
-// seconds. It's a tiny payload and also recovers any missed event.
-setInterval(() => publish(), 5000)
+// seconds. It's a tiny payload and also recovers any missed event. While the
+// channel is empty it slows to once a minute, so an idle bot doesn't spend the
+// site's Pages Function requests.
+setInterval(() => {
+  const channel = client.channels.cache.get(DISCORD_VOICE_CHANNEL_ID)
+  const occupied = channel ? channel.members.size > 0 : false
+  if (occupied || Date.now() - lastSentAt >= 60_000) publish()
+}, 5000)
 
 client.login(DISCORD_BOT_TOKEN)
 
