@@ -17,6 +17,14 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-01',
+    title: 'Welcome to Squonk’s Table',
+    changes: [
+      { kind: 'new', text: 'The app is now called Squonk’s Table. You see the new name in the browser tab, the page header, the emails we send, and the name of the installed app.' },
+      { kind: 'improved', text: 'If you added the app to your home screen earlier, its icon can keep the old name until you remove it and add it again.' },
+    ],
+  },
+  {
+    date: '2026-12-01',
     title: 'More privacy for players',
     changes: [
       { kind: 'improved', text: 'When you sign in, you now see names and pictures only for the people who share a campaign with you. Other accounts stay private.' },
