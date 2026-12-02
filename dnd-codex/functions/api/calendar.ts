@@ -50,7 +50,7 @@ function esc(s: string): string {
 /** VCALENDAR with 0 or 1 next-session event. CRLF line endings per RFC 5545. */
 function buildCalendar(name: string, date: string | null, time: string | null): string {
   const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z')
-  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//D&D Codex//EN', 'CALSCALE:GREGORIAN', `X-WR-CALNAME:${esc(name)} — sessions`]
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', "PRODID:-//Squonk's Table//EN", 'CALSCALE:GREGORIAN', `X-WR-CALNAME:${esc(name)} — sessions`]
   if (date) {
     const timed = !!time
     const start = timed ? icsDateTime(date, time!) : icsDate(date)

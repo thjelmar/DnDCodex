@@ -39,7 +39,7 @@ export function BackupPage() {
 
   async function handleExport() {
     const snapshot = await exportSnapshot()
-    downloadText(`dnd-codex-backup-${todayISODate()}.json`, JSON.stringify(snapshot, null, 2))
+    downloadText(`squonks-table-backup-${todayISODate()}.json`, JSON.stringify(snapshot, null, 2))
     flash('Backup downloaded.')
   }
 
@@ -90,7 +90,7 @@ export function BackupPage() {
     }
     const byId = new Map(campaigns.map((c) => [c.id, c]))
     const ics = sessionsToICS(sessions, byId, new Date().toISOString())
-    downloadText(`dnd-codex-sessions-${todayISODate()}.ics`, ics, 'text/calendar')
+    downloadText(`squonks-table-sessions-${todayISODate()}.ics`, ics, 'text/calendar')
     flash('Calendar file downloaded.')
   }
 

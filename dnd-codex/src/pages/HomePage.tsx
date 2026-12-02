@@ -1,3 +1,4 @@
+import { APP_NAME } from '../lib/appName'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams, Link } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -181,7 +182,7 @@ export function HomePage() {
       <div className="content home">
         <div className="home-hero">
           <div className="home-hero-top">
-            <div className="home-brand"><Icon name="swords" size={22} /> D&amp;D Codex</div>
+            <div className="home-brand"><Icon name="swords" size={22} /> {APP_NAME}</div>
             {configured && !user && (
               <button className="btn" onClick={() => setSignInOpen(true)}>Sign in</button>
             )}

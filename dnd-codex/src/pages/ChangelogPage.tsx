@@ -1,3 +1,4 @@
+import { APP_NAME } from '../lib/appName'
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { CHANGELOG, type ChangeKind } from '../data/changelog'
@@ -21,7 +22,7 @@ export function ChangelogPage() {
       <div className="page-header">
         <div>
           <h1 className="mb-0">What’s New</h1>
-          <div className="subtitle">Recent additions and fixes to D&amp;D Codex.</div>
+          <div className="subtitle">Recent additions and fixes to {APP_NAME}.</div>
         </div>
       </div>
 

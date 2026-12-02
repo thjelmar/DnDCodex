@@ -35,7 +35,7 @@ export function sessionsToICS(
   const lines: string[] = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//D&D Codex//EN',
+    "PRODID:-//Squonk's Table//EN",
     'CALSCALE:GREGORIAN',
   ]
   for (const s of sessions) {

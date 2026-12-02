@@ -1,3 +1,4 @@
+import { APP_NAME } from '../lib/appName'
 import { useMemo, useRef, useState } from 'react'
 import { Modal } from './Modal'
 import { useAuth } from '../auth/AuthProvider'
@@ -71,7 +72,7 @@ export function BugReportModal({ onClose }: { onClose: () => void }) {
         onClose={onClose}
         footer={<button className="btn primary" onClick={onClose}>Close</button>}
       >
-        <p>Your report was sent. Thank you — it helps make D&amp;D Codex better.</p>
+        <p>Your report was sent. Thank you — it helps make {APP_NAME} better.</p>
       </Modal>
     )
   }

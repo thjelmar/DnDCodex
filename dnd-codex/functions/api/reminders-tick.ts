@@ -25,8 +25,8 @@
 //                                 (default 'America/New_York')
 //   RESEND_API_KEY              — Resend API key; enables the email channel
 //   APP_URL                     — link in the email body; defaults to APP_ORIGIN (_site.ts)
-//   RESEND_FROM                 — e.g. 'D&D Codex <reminders@yourdomain>' or,
-//                                 for testing, 'D&D Codex <onboarding@resend.dev>'
+//   RESEND_FROM                 — e.g. "Squonk's Table <reminders@yourdomain>" or,
+//                                 for testing, "Squonk's Table <onboarding@resend.dev>"
 //
 // Auth: send the secret as `x-reminders-secret: <REMINDERS_CRON_SECRET>`.
 
@@ -124,7 +124,7 @@ export function reminderEmail(
       <h2 style="margin:0 0 8px">${escapeHtml(campaignName)}</h2>
       <p style="margin:0 0 4px;font-size:16px">Your session is <strong>${markPhrase(kind)}</strong>.</p>
       <p style="margin:0 0 16px;color:#444">${escapeHtml(when)}</p>
-      <p style="margin:0 0 16px"><a href="${escapeHtml(appUrl)}" style="color:#7c3aed">Open D&amp;D Codex →</a></p>
+      <p style="margin:0 0 16px"><a href="${escapeHtml(appUrl)}" style="color:#7c3aed">Open Squonk's Table →</a></p>
       <p style="margin:0;color:#999;font-size:12px">You're receiving this because you're in this campaign. Manage reminders in Preferences.</p>
     </div>`
   return { subject, html }

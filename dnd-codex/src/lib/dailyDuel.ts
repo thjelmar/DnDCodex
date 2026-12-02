@@ -1,3 +1,4 @@
+import { APP_NAME } from './appName'
 import { rollDice } from './dice'
 import { attackFx, type DuelFxKind } from './duelFx'
 import type { DuelRecord } from '../db/types'
@@ -708,7 +709,7 @@ export function shareText(s: DuelState, link?: string): string {
   const verdict = s.outcome === 'won' ? 'Victory' : 'Defeat'
   const rows = roundRows(s)
   return [
-    `⚔️ D&D Codex Daily Duel ${s.day}`,
+    `⚔️ ${APP_NAME} Daily Duel ${s.day}`,
     `${hero.emoji} ${hero.name} vs ${foe.emoji} ${foe.name} (${TIER_LABEL[s.tier]})`,
     ...(twist ? [`Twist: ${twist.name}`] : []),
     `${verdict} in ${s.round} round${s.round === 1 ? '' : 's'} · ${Math.max(0, s.heroHp)}/${hero.hp} HP left`,
