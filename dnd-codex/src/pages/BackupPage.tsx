@@ -1,8 +1,10 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Icon } from '../components/Icon'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db/db'
-import { exportSnapshot, importSnapshot } from '../db/repo'
+import { importSnapshot } from '../db/repo'
+import { downloadBackup } from '../lib/backupExport'
+import { BACKUP_REMINDER_DAYS, getPersistState, persistStatusText, requestPersist, type PersistState } from '../lib/storagePersist'
 import { downloadText, readFileAsText } from '../lib/download'
 import { sessionsToICS } from '../lib/calendar'
 import { todayISODate } from '../lib/format'
@@ -16,6 +18,29 @@ export function BackupPage() {
   const [importMode, setImportMode] = useState<'replace' | 'merge'>('merge')
   const [repairing, setRepairing] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
+  const [persist, setPersist] = useState<PersistState | null>(null)
+  const [asking, setAsking] = useState(false)
+
+  useEffect(() => {
+    let live = true
+    void getPersistState().then((s) => {
+      if (live) setPersist(s)
+    })
+    return () => {
+      live = false
+    }
+  }, [])
+
+  async function handleAskPersist() {
+    setAsking(true)
+    try {
+      const s = await requestPersist()
+      setPersist(s)
+      flash(s === 'persisted' ? 'Protected storage is on.' : 'Your browser said no this time.')
+    } finally {
+      setAsking(false)
+    }
+  }
 
   const counts = useLiveQuery(async () => {
     const [campaigns, sessions, npcs, locations, items, notes, playerNotes, tables, images] = await Promise.all([
@@ -38,8 +63,7 @@ export function BackupPage() {
   }
 
   async function handleExport() {
-    const snapshot = await exportSnapshot()
-    downloadText(`squonks-table-backup-${todayISODate()}.json`, JSON.stringify(snapshot, null, 2))
+    await downloadBackup()
     flash('Backup downloaded.')
   }
 
@@ -114,6 +138,30 @@ export function BackupPage() {
           <span className="tag">{counts.playerNotes} player notes</span>
           <span className="tag">{counts.tables} roll tables</span>
           <span className="tag">{counts.images} images</span>
+        </div>
+      )}
+
+      {persist && (
+        <div className="card" style={{ cursor: 'default', marginBottom: 16 }} data-testid="persist-status">
+          <h3>Browser storage</h3>
+          <div className="persist-status">
+            <span className="tag" data-state={persist}>{persistStatusText(persist).label}</span>
+          </div>
+          <p className="muted">{persistStatusText(persist).detail}</p>
+          {persist === 'not-persisted' && (
+            <>
+              <p className="muted">
+                Browsers are more likely to agree after you bookmark the site or install it as an app.
+              </p>
+              <button className="btn" onClick={handleAskPersist} disabled={asking}>
+                {asking ? 'Asking…' : 'Ask the browser again'}
+              </button>
+            </>
+          )}
+          <p className="muted" style={{ marginTop: 12, marginBottom: 0 }}>
+            If your campaigns are stored only in this browser, the app reminds you to back up when your last
+            backup is more than {BACKUP_REMINDER_DAYS} days old.
+          </p>
         </div>
       )}
 

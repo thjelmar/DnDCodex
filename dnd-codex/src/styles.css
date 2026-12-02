@@ -6364,3 +6364,18 @@ a.player-character-card { text-decoration: none; color: inherit; }
 /* T-151: "moving to the new address" notice on dndcodex.pages.dev. Reuses the demo
    banner's bar and offsets (the app shifts down via data-demo). */
 .legacy-banner .demo-banner-exit { text-decoration: none; }
+
+/* Backup reminder (Security H6, T-158): an in-flow card above hub pages. */
+/* The wrapper is a .content box, so it takes the page column's width and padding at every
+   breakpoint; .wide matches the 1180px column of the campaign Overview and player home. */
+.content.backup-reminder-wrap { padding-bottom: 0; }
+.content.backup-reminder-wrap.wide { max-width: 1180px; }
+.backup-reminder {
+  display: flex; gap: 12px; align-items: flex-start;
+  background: var(--bg-elev); border: 1px solid var(--border); border-left: 3px solid var(--accent);
+  border-radius: 10px; padding: 12px 14px; font-size: 13.5px;
+}
+.backup-reminder-body { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.persist-status { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 10px; }
+.persist-status .tag[data-state='persisted'] { color: var(--good); }
+.persist-status .tag[data-state='not-persisted'], .persist-status .tag[data-state='unsupported'] { color: var(--danger); }

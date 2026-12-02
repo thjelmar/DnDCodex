@@ -28,6 +28,7 @@ import { isLegacyOrigin } from './lib/legacyOrigin'
 import { DemoBanner, DemoBlockedToast, OldOriginNotice } from './components/DemoChrome'
 import { libraryAvailable } from './lib/battleLibrary'
 import { isDemo } from './lib/demo'
+import { StorageGuard } from './components/StorageGuard'
 import { purgeBlankDrafts, abandonOwnDrafts, resumeOwnDrafts, ownDraftIds } from './lib/drafts'
 import type { Campaign } from './db/types'
 import { useChangelogUnseen } from './lib/useChangelog'
@@ -662,6 +663,8 @@ export function App() {
           />
           <div className="nav-scrim" onClick={closeNav} aria-hidden />
         <main className="main" ref={mainRef}>
+          {/* Asks for persistent storage and shows the backup reminder (Security H6, T-158). */}
+          <StorageGuard />
           <RouteBoundary>
           <Suspense fallback={<RouteFallback />}>
           <Routes>
