@@ -76,6 +76,41 @@ function wallClockToInstant(dateStr: string, timeStr: string, tz: string): numbe
   return asUTC - offset
 }
 
+/** True when this runtime accepts `tz` as an IANA time zone. */
+function validTz(tz: string): boolean {
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: tz })
+    return true
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Start instant (UTC ms) for one schedule row (security audit N3). An invalid or
+ * unknown `timezone` falls back to the default tz, then UTC, so one bad value
+ * doesn't stop the run; `tzFallback` reports that it happened. A malformed date or
+ * time throws, and the caller skips just that row.
+ */
+export function scheduleStart(
+  s: { next_date: string; next_time: string | null; timezone: string | null },
+  defaultTz: string,
+): { startMs: number; tzFallback: boolean } {
+  const date = s.next_date.slice(0, 10)
+  const time = s.next_time || DEFAULT_HOUR
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('bad next_date')
+  if (!/^\d{1,2}:\d{2}/.test(time)) throw new Error('bad next_time')
+  let tz = s.timezone || defaultTz
+  let tzFallback = false
+  if (!validTz(tz)) {
+    tzFallback = true
+    tz = validTz(defaultTz) ? defaultTz : 'UTC'
+  }
+  const startMs = wallClockToInstant(date, time, tz)
+  if (!Number.isFinite(startMs)) throw new Error('bad schedule date or time')
+  return { startMs, tzFallback }
+}
+
 /** Readable session date like "Friday, October 17" (parts shown as stored). */
 function fmtDate(iso: string): string {
   const [y, mo, d] = iso.slice(0, 10).split('-').map(Number)
@@ -198,17 +233,23 @@ export const onRequest: (ctx: { request: Request; env: Env }) => Promise<Respons
     let sentInapp = 0
     let sentEmail = 0
 
-    for (const s of schedules) {
-      if (!s.next_date) continue
-      const tz = s.timezone || defaultTz
-      const startMs = wallClockToInstant(s.next_date, s.next_time || DEFAULT_HOUR, tz)
-      if (now > startMs + POST_START_MS) continue // session already well underway
+    let tzFallbacks = 0
+    let processed = 0
+    let skipped = 0
+    let failed = 0
+
+    // One schedule row. Throws on bad data or a failed request; the caller isolates it.
+    async function processSchedule(s: Schedule): Promise<'processed' | 'skipped'> {
+      if (!s.next_date) return 'skipped'
+      const { startMs, tzFallback } = scheduleStart({ ...s, next_date: s.next_date }, defaultTz)
+      if (tzFallback) tzFallbacks += 1
+      if (now > startMs + POST_START_MS) return 'skipped' // session already well underway
 
       const dueKinds = OFFSETS.filter(({ beforeMs }) => {
         const mark = startMs - beforeMs
         return now >= mark && now <= mark + GRACE_MS
       }).map((o) => o.kind)
-      if (dueKinds.length === 0) continue
+      if (dueKinds.length === 0) return 'skipped'
 
       // Recipients, campaign name, their prefs, and what's already been sent
       // (every channel, so in-app and email dedup independently).
@@ -220,7 +261,7 @@ export const onRequest: (ctx: { request: Request; env: Env }) => Promise<Respons
       const members = (memRes.ok ? await memRes.json() : []) as Member[]
       const campaignName = ((campRes.ok ? await campRes.json() : []) as { name?: string }[])[0]?.name || 'Campaign'
       const alreadySent = new Set(((logRes.ok ? await logRes.json() : []) as LogRow[]).map((r) => `${r.recipient_id}|${r.offset_kind}|${r.channel}`))
-      if (members.length === 0) continue
+      if (members.length === 0) return 'skipped'
 
       const ids = members.map((m) => m.user_id)
       const prefRes = await rest(`profiles?select=id,reminder_prefs&id=in.(${ids.join(',')})`)
@@ -243,7 +284,7 @@ export const onRequest: (ctx: { request: Request; env: Env }) => Promise<Respons
           }
         }
       }
-      if (candidates.length === 0) continue
+      if (candidates.length === 0) return 'skipped'
       considered += candidates.length
 
       // Claim each via reminder_log FIRST (unique + ignore-duplicates), so
@@ -261,7 +302,7 @@ export const onRequest: (ctx: { request: Request; env: Env }) => Promise<Respons
         body: JSON.stringify(logInsert),
       })
       const claimed = (claimRes.ok ? await claimRes.json() : []) as Claimed[]
-      if (claimed.length === 0) continue
+      if (claimed.length === 0) return 'skipped'
 
       // Dispatch per channel. A failed send un-claims its row so a later tick
       // retries (within the grace window) rather than silently dropping it.
@@ -285,9 +326,22 @@ export const onRequest: (ctx: { request: Request; env: Env }) => Promise<Respons
         if (ok) sentEmail += 1
         else await rest(`reminder_log?id=eq.${c.id}`, { method: 'DELETE', headers: { prefer: 'return=minimal' } })
       }
+      return 'processed'
     }
 
-    return new Response(JSON.stringify({ ok: true, schedules: schedules.length, considered, sentInapp, sentEmail, emailOn }), {
+    // Each row runs on its own, so one bad row can't stop reminders for the rest (N3).
+    for (const s of schedules) {
+      try {
+        if ((await processSchedule(s)) === 'processed') processed += 1
+        else skipped += 1
+      } catch (e) {
+        failed += 1
+        // Campaign id only: no emails, tokens, or request bodies in logs.
+        console.error(`reminders-tick: row failed (campaign ${String(s.campaign_id).slice(0, 36)}): ${e instanceof Error ? e.name : 'error'}`)
+      }
+    }
+
+    return new Response(JSON.stringify({ ok: true, schedules: schedules.length, processed, skipped, failed, tzFallbacks, considered, sentInapp, sentEmail, emailOn }), {
       status: 200,
       headers: { 'content-type': 'application/json' },
     })
