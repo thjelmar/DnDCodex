@@ -6366,7 +6366,10 @@ a.player-character-card { text-decoration: none; color: inherit; }
 .legacy-banner .demo-banner-exit { text-decoration: none; }
 
 /* Backup reminder (Security H6, T-158): an in-flow card above hub pages. */
+/* The wrapper is a .content box, so it takes the page column's width and padding at every
+   breakpoint; .wide matches the 1180px column of the campaign Overview and player home. */
 .content.backup-reminder-wrap { padding-bottom: 0; }
+.content.backup-reminder-wrap.wide { max-width: 1180px; }
 .backup-reminder {
   display: flex; gap: 12px; align-items: flex-start;
   background: var(--bg-elev); border: 1px solid var(--border); border-left: 3px solid var(--accent);

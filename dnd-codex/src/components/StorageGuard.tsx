@@ -23,6 +23,8 @@ import {
 
 /** Hub pages where the card may show. Busy pages (run mode, battle maps, editors) never get it. */
 const REMINDER_PATHS = [/^\/$/, /^\/campaigns$/, /^\/campaign\/[^/]+$/, /^\/player\/[^/]+$/]
+/** Hub pages whose content column is wider (campaign Overview, player home: 1180px), so the card matches it. */
+const WIDE_PATHS = [/^\/campaign\/[^/]+$/, /^\/player\/[^/]+$/]
 
 /** Campaigns that live only in this browser: those with no per-campaign sync row. */
 async function countLocalOnlyCampaigns(): Promise<number> {
@@ -93,7 +95,7 @@ export function StorageGuard() {
 
   const atRisk = persist !== 'persisted'
   return (
-    <div className="content backup-reminder-wrap">
+    <div className={`content backup-reminder-wrap${WIDE_PATHS.some((re) => re.test(pathname)) ? ' wide' : ''}`}>
       <div className="backup-reminder" role="status" data-testid="backup-reminder">
         <Icon name="download" size={18} style={{ flexShrink: 0, marginTop: 2 }} />
         <div className="backup-reminder-body">
