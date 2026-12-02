@@ -336,8 +336,10 @@ export const onRequest: (ctx: { request: Request; env: Env }) => Promise<Respons
         else skipped += 1
       } catch (e) {
         failed += 1
-        // Campaign id only: no emails, tokens, or request bodies in logs.
-        console.error(`reminders-tick: row failed (campaign ${String(s.campaign_id).slice(0, 36)}): ${e instanceof Error ? e.name : 'error'}`)
+        // Campaign id and a fixed reason only: no emails, tokens, or response text in
+        // logs (other errors' messages, like JSON parse errors, can echo a body).
+        const reason = e instanceof Error ? (e.message.startsWith('bad ') ? e.message : e.name) : 'error'
+        console.error(`reminders-tick: row failed (campaign ${String(s.campaign_id).slice(0, 36)}): ${reason}`)
       }
     }
 

@@ -75,6 +75,10 @@ test.describe('reminders tick resilience (N3)', () => {
     expect(campaigns.sort()).toEqual([A, D])
     // Logs name the campaign only, never the service key or secret.
     expect(logs).toHaveLength(2)
+    expect(logs[0]).toContain(B)
+    expect(logs[0]).toContain('bad next_date')
+    expect(logs[1]).toContain(C)
+    expect(logs[1]).toContain('TypeError')
     expect(logs.join('\n')).not.toMatch(/service-key|test-secret/)
   })
 
