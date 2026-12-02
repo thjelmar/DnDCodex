@@ -2704,6 +2704,8 @@ button.monthcal-day:hover:not(.sel) {
 }
 .sb-references .sb-reference-link:hover { text-decoration: underline; }
 .sb-references .sb-reference-link + .sb-reference-link { margin-top: 2px; }
+.sb-references .sb-reference-link.blocked,
+.sb-references .sb-reference-link.blocked:hover { color: var(--text-faint); text-decoration: none; }
 
 /* Stat-block spoiler groups (rows the DM can hide from players). */
 .sb-group { margin-top: 8px; }
@@ -2760,6 +2762,13 @@ button.monthcal-day:hover:not(.sel) {
 .link-chip-open:hover {
   background: var(--bg-elev-2);
   text-decoration: none;
+}
+/* A stored link that isn't http(s): shown as text, not a link. */
+.link-chip-blocked,
+.link-chip-blocked:hover {
+  color: var(--text-faint);
+  background: transparent;
+  cursor: default;
 }
 .link-chip-btn {
   border: none;

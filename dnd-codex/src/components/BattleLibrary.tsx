@@ -7,6 +7,7 @@ import type { Scene } from '../db/types'
 import { libraryObjectUrl, useLibrary, useTemplateInCampaign, type LibraryTemplate } from '../lib/battleLibrary'
 import { Modal } from './Modal'
 import { formatBytes } from '../lib/image'
+import { safeHttpUrl } from '../lib/safeUrl'
 
 // Browse, search, preview, and copy battle map templates into a campaign. One
 // component, two homes: the Tools page (pick a campaign) and the battle map's
@@ -214,8 +215,8 @@ export function BattleLibrary({
                 {open.credit && (
                   <>
                     Art by{' '}
-                    {open.credit_url ? (
-                      <a href={open.credit_url} target="_blank" rel="noopener noreferrer">{open.credit}</a>
+                    {safeHttpUrl(open.credit_url) ? (
+                      <a href={safeHttpUrl(open.credit_url)!} target="_blank" rel="noopener noreferrer">{open.credit}</a>
                     ) : (
                       open.credit
                     )}

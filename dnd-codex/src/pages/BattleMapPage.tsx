@@ -105,6 +105,7 @@ const TOKEN_PRESETS: { label: string; icon: string; shape: TokenShape }[] = [
   { label: 'Remains', icon: '💀', shape: 'circle' },
 ]
 import { SessionNotesPanel } from './SessionNotesPanel'
+import { safeHttpUrl } from '../lib/safeUrl'
 
 // Palette for area templates (distinct from token colors: warmer, "spell effect").
 const TEMPLATE_COLORS = ['#ef4444', '#f59e0b', '#a855f7', '#22c55e', '#3b82f6']
@@ -1985,8 +1986,8 @@ export function SceneEditor({
             {scene.source?.credit && (
               <p className="faint" style={{ fontSize: 12 }}>
                 Map art:{' '}
-                {scene.source.creditUrl ? (
-                  <a href={scene.source.creditUrl} target="_blank" rel="noopener noreferrer">{scene.source.credit}</a>
+                {safeHttpUrl(scene.source.creditUrl) ? (
+                  <a href={safeHttpUrl(scene.source.creditUrl)!} target="_blank" rel="noopener noreferrer">{scene.source.credit}</a>
                 ) : (
                   scene.source.credit
                 )}
@@ -2790,8 +2791,8 @@ export function SceneEditor({
       {scene.source?.credit && (
         <p className="faint" style={{ fontSize: 12, margin: '4px 0' }}>
           Map art:{' '}
-          {scene.source.creditUrl ? (
-            <a href={scene.source.creditUrl} target="_blank" rel="noopener noreferrer">{scene.source.credit}</a>
+          {safeHttpUrl(scene.source.creditUrl) ? (
+            <a href={safeHttpUrl(scene.source.creditUrl)!} target="_blank" rel="noopener noreferrer">{scene.source.credit}</a>
           ) : (
             scene.source.credit
           )}

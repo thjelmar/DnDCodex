@@ -12,6 +12,7 @@ import {
   type TemplateMeta,
 } from '../lib/libraryPublish'
 import { Modal } from './Modal'
+import { safeHttpUrl } from '../lib/safeUrl'
 
 // Publisher-only forms: "Publish to library" (from a battle map) and "Edit details"
 // (from the Manage list). Both share the same fields and the credit rules.
@@ -70,7 +71,7 @@ function validate(f: FormState): { meta: TemplateMeta } | { error: string } {
     return { error: 'For art you did not make, add a credit line and a licence note.' }
   }
   const url = f.creditUrl.trim()
-  if (url && !/^https?:\/\//i.test(url)) return { error: 'The credit link must start with http:// or https://.' }
+  if (url && !safeHttpUrl(url)) return { error: 'The credit link must start with http:// or https://.' }
   return {
     meta: {
       title,
