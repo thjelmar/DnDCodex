@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { Icon } from './Icon'
 import { useRevealConfirm } from './ConfirmDialog'
+import { safeHttpUrl } from '../lib/safeUrl'
+import { normalizeUrl } from '../lib/url'
 import type { StatBlock, StatBlockEntry, StatBlockReference, StatBlockSectionSpoilers } from '../db/types'
 import { fetchOpen5eMonster, searchOpen5e, searchSrd } from '../lib/monsters'
 import type { Monster } from '../lib/monsters'
@@ -455,11 +457,20 @@ export function StatBlockView({
       {showReferences && (block.referenceLinks?.length ?? 0) > 0 && (
         <div className="sb-section sb-references">
           <div className="sb-section-title">References <span className="faint" style={{ fontWeight: 400, fontSize: 11 }}>· DM only</span></div>
-          {block.referenceLinks!.map((r) => (
-            <a key={r.id} className="sb-reference-link" href={r.url} target="_blank" rel="noopener noreferrer">
-              <Icon name="external" size={13} /> {r.label.trim() || r.url}
-            </a>
-          ))}
+          {block.referenceLinks!.map((r) => {
+            // Reference links can come from a backup import, so only an
+            // http(s) URL becomes a clickable href (security audit N6).
+            const href = safeHttpUrl(r.url)
+            return href ? (
+              <a key={r.id} className="sb-reference-link" href={href} target="_blank" rel="noopener noreferrer">
+                <Icon name="external" size={13} /> {r.label.trim() || r.url}
+              </a>
+            ) : (
+              <span key={r.id} className="sb-reference-link blocked" title="Not a web address, so it can't be opened.">
+                <Icon name="link" size={13} /> {r.label.trim() || r.url}
+              </span>
+            )
+          })}
         </div>
       )}
     </div>
@@ -773,6 +784,13 @@ function ReferencesSection({
               className="input"
               value={r.url}
               onChange={(ev) => update(r.id, { url: ev.target.value })}
+              // Normalize on blur (adds https:// to a bare host). A value with
+              // another scheme stays as typed so the DM can fix it; it renders
+              // as plain text until then.
+              onBlur={() => {
+                const url = normalizeUrl(r.url)
+                if (url && url !== r.url) update(r.id, { url })
+              }}
               placeholder="https://…"
               style={{ flex: 1 }}
             />

@@ -4,6 +4,7 @@ import { updateCampaign } from '../db/repo'
 import { newId } from '../db/db'
 import { Modal } from './Modal'
 import { normalizeUrl, displayHost } from '../lib/url'
+import { safeHttpUrl } from '../lib/safeUrl'
 import type { ExternalLink } from '../db/types'
 
 // Quick links to external tools for a campaign (D&D Beyond, character sheets,
@@ -27,17 +28,27 @@ export function CampaignLinks({ campaignId, links }: { campaignId: string; links
 
   return (
     <div className="row wrap" style={{ gap: 8, alignItems: 'center' }}>
-      {links.map((l) => (
+      {links.map((l) => {
+        // Links can arrive from a backup import without passing the dialog's
+        // check, so only an http(s) URL becomes a clickable href.
+        const href = safeHttpUrl(l.url)
+        return (
         <span key={l.id} className="link-chip">
-          <a
-            href={l.url}
-            target="_blank"
-            rel="noreferrer noopener"
-            className="link-chip-open"
-            title={l.url}
-          >
-            <Icon name="link" size={13} /> {l.label} <span className="faint"><Icon name="external" size={12} /></span>
-          </a>
+          {href ? (
+            <a
+              href={href}
+              target="_blank"
+              rel="noreferrer noopener"
+              className="link-chip-open"
+              title={l.url}
+            >
+              <Icon name="link" size={13} /> {l.label} <span className="faint"><Icon name="external" size={12} /></span>
+            </a>
+          ) : (
+            <span className="link-chip-open link-chip-blocked" title="This link isn't a web address, so it can't be opened. Edit it to fix it.">
+              <Icon name="link" size={13} /> {l.label}
+            </span>
+          )}
           <button className="link-chip-btn" title="Edit link" onClick={() => setModal({ link: l })}>
             <Icon name="pencil" size={13} />
           </button>
@@ -45,7 +56,8 @@ export function CampaignLinks({ campaignId, links }: { campaignId: string; links
             <Icon name="x" size={12} />
           </button>
         </span>
-      ))}
+        )
+      })}
       <button className="btn ghost small" onClick={() => setModal({ link: null })}>
         <Icon name="plus" size={13} /> Add link
       </button>
