@@ -552,7 +552,12 @@ button {
   }
   .sidebar-collapse-btn { display: none; }
 
+  /* Sticky with an opaque background: iOS 26 treats this as a pinned top header and
+     skips its top-edge blur over the bar in the home-screen app. Nothing scrolls the
+     document, so the bar stays where it was. The landscape shell keeps it absolute. */
   .topbar {
+    position: sticky;
+    top: 0;
     display: flex;
     align-items: center;
     gap: 8px;
