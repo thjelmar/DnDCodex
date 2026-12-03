@@ -16,6 +16,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-02',
+    title: 'Keeping your campaigns safe',
+    changes: [
+      { kind: 'new', text: 'The app now asks your browser to keep your campaigns in protected storage, so the browser is less likely to clear them to free up space. The Backup page shows whether protected storage is on, and lets you ask the browser again if it said no.' },
+      { kind: 'new', text: 'If your campaigns are stored only in this browser, the app reminds you to save a backup when your last one is more than 14 days old. You can dismiss the reminder.' },
+      { kind: 'improved', text: 'Links in campaigns, stat block references, and battle map credits now open only if they are web addresses. A link that isn\'t one is shown as blocked, and you can edit it to fix it.' },
+    ],
+  },
+  {
     date: '2026-12-01',
     title: 'Welcome to Squonk’s Table',
     changes: [
