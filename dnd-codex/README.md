@@ -56,6 +56,8 @@ npm run preview    # preview the production build
 npm run typecheck  # type-check without emitting
 ```
 
+You can also work on the project from a second machine: create a `task/...` branch from `origin/dev` there and push it.
+
 ## Deploy (Cloudflare Pages)
 
 The live app is hosted on **Cloudflare Pages** at
