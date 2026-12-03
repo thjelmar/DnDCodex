@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db/db'
 import { createImage, deleteImage } from '../db/repo'
+import { dataUrlToBlob } from '../lib/dataUrl'
 import { processImageFile, type ProcessedImage } from '../lib/image'
 import { Icon } from './Icon'
 import { ImageCropDialog } from './ImageCropDialog'
@@ -85,7 +86,7 @@ export function EntityImage({
   async function adjust() {
     if (!image) return
     try {
-      const blob = await (await fetch(image.dataUrl)).blob()
+      const blob = dataUrlToBlob(image.dataUrl)
       setPending(new File([blob], image.name || 'cover', { type: blob.type || image.mime }))
     } catch {
       /* unreadable image — ignore */

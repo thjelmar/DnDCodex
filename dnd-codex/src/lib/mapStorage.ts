@@ -1,3 +1,4 @@
+import { dataUrlToBlob } from './dataUrl'
 import { supabase } from './supabase'
 
 // Battle-map images in Supabase Storage (migration 0021, private bucket
@@ -18,7 +19,7 @@ export function mapObjectPath(campaignId: string, imageId: string): string {
 /** Upload a map's binary (from its data URL) to the bucket. Idempotent per path. */
 export async function uploadMapImage(campaignId: string, imageId: string, dataUrl: string): Promise<string> {
   if (!supabase) throw new Error('Not signed in.')
-  const blob = await (await fetch(dataUrl)).blob()
+  const blob = dataUrlToBlob(dataUrl)
   const path = mapObjectPath(campaignId, imageId)
   const { error } = await supabase.storage.from(BUCKET).upload(path, blob, {
     upsert: true,
