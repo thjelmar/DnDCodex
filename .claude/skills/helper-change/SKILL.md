@@ -28,6 +28,9 @@ same change stay in the same session and branch.
   at the open PR.
 - Two PRs that each add a Dexie store must use consecutive versions in merge
   order. Check `dev` for the latest version before picking yours.
+- Demo mode (`isDemo()` in `src/lib/demo.ts`) must never touch Supabase.
+- Never rename the `CodexDB` database (`src/db/db.ts`; names in
+  `src/lib/demo.ts`) or any `localStorage` key. Renaming strands player data.
 
 ## Workflow
 
