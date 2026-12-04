@@ -6,7 +6,7 @@
   "description": "A local-first web app for D&D session notes and campaign creation.",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build && node scripts/finish-headers.mjs",
+    "build": "tsc -b && vite build && node scripts/finish-headers.mjs && node scripts/apply-dev-icons.mjs",
     "preview": "vite preview",
     "typecheck": "tsc -b --noEmit",
     "tickets": "node scripts/tickets.mjs",
