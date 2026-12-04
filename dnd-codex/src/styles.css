@@ -4512,26 +4512,82 @@ button.duel-die:focus-visible { outline: 2px solid var(--accent); outline-offset
   background: linear-gradient(to top, rgba(10, 8, 16, 0.82), rgba(10, 8, 16, 0.15) 70%);
 }
 .ov-hero-body, .ov-hero-actions { position: relative; }
-.ov-hero-title { display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap; }
-.ov-hero-title h1 { font-size: 32px; overflow-wrap: anywhere; }
+.ov-hero-title { display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: nowrap; }
+.ov-hero-title h1 { font-size: 32px; min-width: 0; overflow-wrap: anywhere; }
 .ov-hero.has-cover h1, .ov-hero.has-cover .ov-hero-summary { color: #fff; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.5); }
 .ov-hero-input { font-family: var(--serif); font-size: 26px; font-weight: 600; padding: 2px 8px; max-width: 460px; }
 .ov-hero-summary { margin: 4px 0 0; color: var(--text-dim); max-width: 70ch; }
 /* The actions sit in the flow, above the title (margin-bottom:auto pins them to the
-   top of the banner and the title block to the bottom), and wrap onto more rows on a
-   narrow screen, so they can't overlap the title. */
+   top of the banner and the title block to the bottom). T-165: one compact row, so
+   they cover as little of the cover image as possible. */
 .ov-hero-actions {
   align-self: flex-end;
   margin-bottom: auto;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   justify-content: flex-end;
   gap: 6px;
   max-width: 100%;
 }
 /* A solid fill, so the buttons stay readable over a cover image. */
 .ov-hero-actions .btn { background: var(--bg-elev); }
-.ov-hero-actions .btn:hover { background: var(--bg-elev-2); }
+.ov-hero-actions .btn:hover, .ov-hero-actions .btn.on { background: var(--bg-elev-2); }
+.ov-hero-btn { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+/* Over a cover: a small dark glass chip, readable on any image but see-through. */
+.ov-hero.has-cover .ov-hero-actions .btn {
+  background: rgba(10, 8, 16, 0.55);
+  border-color: rgba(255, 255, 255, 0.18);
+  color: #fff;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+.ov-hero.has-cover .ov-hero-actions .btn:hover,
+.ov-hero.has-cover .ov-hero-actions .btn.on { background: rgba(10, 8, 16, 0.78); }
+.ov-hero-actions .btn[aria-pressed='true'] { border-color: var(--accent); }
+.ov-hero-menu { position: relative; }
+.ov-hero-menu-panel {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 40;
+  min-width: 180px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 6px;
+  background: var(--bg-elev-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+  color: var(--text);
+}
+.ov-hero-menu-panel [role='menuitem'] {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ov-hero-menu-panel [role='menuitem']:hover,
+.ov-hero-menu-panel [role='menuitem']:focus-visible { background: var(--bg-elev); outline: none; }
+.ov-hero-menu-panel [role='menuitem'].danger { color: var(--danger); }
+/* The rename pencil stays inline with the title instead of wrapping under it. */
+.ov-hero-rename { flex-shrink: 0; }
+.ov-hero.has-cover .ov-hero-rename { color: rgba(255, 255, 255, 0.85); }
+.ov-hero.has-cover .ov-hero-rename:hover { color: #fff; background: rgba(10, 8, 16, 0.45); }
+/* Phones: icon-only, 34px square tap targets (accessible names come from aria-label). */
+@media (max-width: 640px) {
+  .ov-hero-btn { justify-content: center; width: 34px; height: 34px; padding: 0; }
+  .ov-hero-btn-label { display: none; }
+}
 
 .ov-bento {
   display: grid;
