@@ -50,8 +50,8 @@ async function expectHeroClear(page: Page): Promise<void> {
     expect(box.y).toBeGreaterThanOrEqual(hero.y - 1)
     expect(box.y + box.height).toBeLessThanOrEqual(hero.y + hero.height + 1)
   }
-  // All three buttons are visible and inside the banner.
-  for (const name of ['Change cover', 'Remove', 'Campaign settings']) {
+  // All three buttons are visible and inside the banner (Remove is in the cover menu, T-165).
+  for (const name of ['Change cover', 'Edit layout', 'Campaign settings']) {
     const b = (await page.getByRole('button', { name }).boundingBox())!
     expect(b.x + b.width).toBeLessThanOrEqual(hero.x + hero.width + 1)
   }
@@ -121,11 +121,11 @@ test.describe('campaign Overview (desktop)', () => {
 test.describe('campaign Overview (phone, 375px)', () => {
   test.use({ viewport: { width: 375, height: 812 } })
 
-  test('with a cover set, the hero actions wrap and do not overlap the title at 375px', async ({ page }) => {
+  test('with a cover set, the hero actions do not overlap the title at 375px', async ({ page }) => {
     await createCampaign(page)
     await setCover(page)
     await expectHeroClear(page)
-    // Three buttons plus a long name still fit: the row wraps instead of overflowing.
+    // Three buttons plus a long name still fit: the row stays inside the banner.
     await page.getByRole('button', { name: 'Rename campaign' }).click()
     await page.locator('.ov-hero-input').fill('The Very Long Campaign Name That Keeps Going And Going')
     await page.locator('.ov-hero-input').press('Enter')
