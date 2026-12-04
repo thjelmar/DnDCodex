@@ -16,6 +16,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-04',
+    title: 'Tidier screens on phones',
+    changes: [
+      { kind: 'fixed', text: 'If you added the app to your iPhone home screen, the top bar now stays sharp under the status bar instead of looking blurred.' },
+      { kind: 'fixed', text: 'On phones, the tabs on a player’s campaign page now stay on one line.' },
+    ],
+  },
+  {
     date: '2026-12-02',
     title: 'Keeping your campaigns safe',
     changes: [
