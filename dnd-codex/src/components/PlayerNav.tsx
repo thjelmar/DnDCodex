@@ -60,7 +60,7 @@ export function PlayerNav({ campaignId }: { campaignId: string }) {
   }, [open])
 
   return (
-    <div className="subnav" ref={navRef}>
+    <div className="subnav subnav-player" ref={navRef}>
       {NAV.map((entry) =>
         isGroup(entry) ? (
           <div

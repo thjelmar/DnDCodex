@@ -1398,6 +1398,25 @@ button.tag.backlink:hover {
   border-bottom-color: var(--accent);
 }
 
+/* The player tab bar has four short tabs; on phones, tighten the padding so
+   they stay on one line down to 375 px (T-145). Wider fallbacks still wrap. */
+@media (max-width: 640px) {
+  .subnav-player {
+    gap: 2px;
+  }
+  .subnav-player > a,
+  .subnav-player .navgroup-btn {
+    padding-left: 7px;
+    padding-right: 7px;
+    white-space: nowrap;
+  }
+  /* Shared now sits at the right edge: open its menu leftward, on screen. */
+  .subnav-player .navgroup:last-child .navmenu {
+    left: auto;
+    right: 0;
+  }
+}
+
 /* Dropdown groups in the campaign tab bar. */
 .navgroup {
   position: relative;
