@@ -552,7 +552,12 @@ button {
   }
   .sidebar-collapse-btn { display: none; }
 
+  /* Sticky with an opaque background: iOS 26 treats this as a pinned top header and
+     skips its top-edge blur over the bar in the home-screen app. Nothing scrolls the
+     document, so the bar stays where it was. The landscape shell keeps it absolute. */
   .topbar {
+    position: sticky;
+    top: 0;
     display: flex;
     align-items: center;
     gap: 8px;
@@ -5256,6 +5261,18 @@ html { background: var(--bg); }
   .app:not([data-demo]) .topbar { padding-top: calc(8px + var(--sat)); min-height: calc(54px + var(--sat)); }
   .app:not([data-demo]) .sidebar { top: calc(54px + var(--sat)); }
   .content { padding-left: calc(16px + var(--sal)); padding-right: calc(16px + var(--sar)); padding-bottom: calc(72px + var(--sab)); }
+}
+/* Home-screen app on a portrait phone: iOS 26 draws a fade under the status bar that
+   reaches into the top bar. --tb-fade adds space above the bar's contents so the fade
+   clears the title; the drawer moves down by the same amount. The landscape shell
+   (--tb-h) has no status bar on top and keeps its own rules. */
+@media (display-mode: standalone) and (max-width: 820px) and (orientation: portrait) {
+  :root { --tb-fade: 10px; }
+  .app:not([data-demo]) .topbar {
+    padding-top: calc(8px + var(--sat) + var(--tb-fade));
+    min-height: calc(54px + var(--sat) + var(--tb-fade));
+  }
+  .app:not([data-demo]) .sidebar { top: calc(54px + var(--sat) + var(--tb-fade)); }
 }
 
 /* Battle map studio: bars and the rail paint to the edge; their controls stay inside. */
