@@ -5262,6 +5262,18 @@ html { background: var(--bg); }
   .app:not([data-demo]) .sidebar { top: calc(54px + var(--sat)); }
   .content { padding-left: calc(16px + var(--sal)); padding-right: calc(16px + var(--sar)); padding-bottom: calc(72px + var(--sab)); }
 }
+/* Home-screen app on a portrait phone: iOS 26 draws a fade under the status bar that
+   reaches into the top bar. --tb-fade adds space above the bar's contents so the fade
+   clears the title; the drawer moves down by the same amount. The landscape shell
+   (--tb-h) has no status bar on top and keeps its own rules. */
+@media (display-mode: standalone) and (max-width: 820px) and (orientation: portrait) {
+  :root { --tb-fade: 10px; }
+  .app:not([data-demo]) .topbar {
+    padding-top: calc(8px + var(--sat) + var(--tb-fade));
+    min-height: calc(54px + var(--sat) + var(--tb-fade));
+  }
+  .app:not([data-demo]) .sidebar { top: calc(54px + var(--sat) + var(--tb-fade)); }
+}
 
 /* Battle map studio: bars and the rail paint to the edge; their controls stay inside. */
 .bm-top { padding-right: calc(12px + var(--sar)); }
