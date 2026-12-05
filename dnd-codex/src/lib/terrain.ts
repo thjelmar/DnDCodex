@@ -1,7 +1,7 @@
 import type { SceneToken, TokenTerrain } from '../db/types'
 
-// Terrain and cover markers on props (T-103). They are labels for the table:
-// nothing here changes movement cost, cover bonuses or blocked paths.
+// Terrain and cover markers on props (T-103). Since T-133 the range ring reads
+// `blocks` and `difficult` (`rangeObstacles.ts`); cover is a label only.
 
 /** Smallest and largest footprint of a prop, in cells. */
 export const MIN_FOOTPRINT = 1

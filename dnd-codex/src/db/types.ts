@@ -818,7 +818,7 @@ export interface SceneGrid {
   light?: SceneLight
 }
 
-/** Terrain and cover markers for a prop (T-103). Marker only. */
+/** Terrain and cover markers for a prop (T-103). The range ring reads `blocks` and `difficult` (T-133). */
 export interface TokenTerrain {
   /** Difficult terrain: movement costs double. */
   difficult?: boolean
@@ -868,7 +868,8 @@ export interface SceneToken {
   kind?: TokenKind | LegacyTokenKind
   /** Manual walking speed in feet. Overrides the linked stat block's speed. */
   speedFt?: number | null
-  /** Terrain and cover markers on a prop. Labels for the table: nothing computes with them. */
+  /** Terrain and cover markers on a prop. The range ring walks around `blocks` and
+   *  pays double on `difficult` (T-133); cover is a label only. */
   terrain?: TokenTerrain
   /** Footprint in cells for a prop that is not square; each falls back to `size`.
    *  The board draws it as a zone under the token, which stays on its top-left cell. */

@@ -1,7 +1,9 @@
 import { useId, useMemo } from 'react'
 import type { SceneGrid, SceneToken } from '../db/types'
 import { cellToPx } from '../lib/tabletop'
-import { ringCells, type RingDiagonals } from '../lib/rangeRing'
+import type { RingDiagonals } from '../lib/rangeRing'
+import { drawnRingCells } from '../lib/rangePath'
+import type { RingObstacles } from '../lib/rangeObstacles'
 import { drawsZone, footprint } from '../lib/terrain'
 
 // Board layers that sit above the map image and grid and below the templates,
@@ -23,6 +25,11 @@ export interface RangeRing {
   /** Whole squares the token can move. */
   squares: number
   rule: RingDiagonals
+  /** What stands in the way (T-133): the ring walks around blocked cells. */
+  obstacles?: RingObstacles
+  /** Players under fog: only these "col,row" cells are drawn, so the ring never
+   *  hints at what the fog hides. Unset draws every reachable cell. */
+  clip?: ReadonlySet<string> | null
 }
 
 interface Props {
@@ -47,15 +54,25 @@ export function BoardOverlays({ grid, width, height, viewer, ring, tokens }: Pro
   const light = grid.light && grid.light !== 'bright' ? LIGHT[grid.light] : null
   const cols = Math.floor((width - grid.offsetX) / grid.cellPx)
   const rows = Math.floor((height - grid.offsetY) / grid.cellPx)
-  const ringPath = useMemo(() => {
-    if (!ring || ring.squares <= 0) return ''
-    const cells = ringCells(ring.token, ring.squares, ring.rule, { cols, rows })
-    return cells
+  const { ringPath, ringCount } = useMemo(() => {
+    if (!ring || ring.squares <= 0) return { ringPath: '', ringCount: 0 }
+    const shown = drawnRingCells({
+      token: ring.token,
+      squares: ring.squares,
+      rule: ring.rule,
+      bounds: { cols, rows },
+      blocked: ring.obstacles?.blocked,
+      difficult: ring.obstacles?.difficult,
+      noStop: ring.obstacles?.noStop,
+      clip: ring.clip,
+    })
+    const path = shown
       .map(([c, r]) => {
         const p = cellToPx(grid, c, r)
         return `M${p.x} ${p.y}h${grid.cellPx}v${grid.cellPx}h${-grid.cellPx}z`
       })
       .join('')
+    return { ringPath: path, ringCount: shown.length }
   }, [ring, grid, cols, rows])
 
   return (
@@ -120,6 +137,7 @@ export function BoardOverlays({ grid, width, height, viewer, ring, tokens }: Pro
           data-squares={ring.squares}
           data-rule={ring.rule}
           data-token={ring.token.id}
+          data-cells={ringCount}
         />
       )}
     </g>

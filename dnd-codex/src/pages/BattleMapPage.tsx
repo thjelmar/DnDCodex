@@ -77,6 +77,7 @@ import { BoardOverlays, type RangeRing } from '../components/BoardOverlays'
 import { COMMON_SPELLS, TEMPLATE_PRESETS, spellsMentioned } from '../data/templatePresets'
 import { cleanTerrain, terrainTags, MIN_FOOTPRINT, MAX_FOOTPRINT } from '../lib/terrain'
 import { ringSquares, type RingDiagonals } from '../lib/rangeRing'
+import { dmSide, ringObstacles, type ObstacleToken } from '../lib/rangeObstacles'
 import { TokenCard } from '../components/battlemap/TokenCard'
 import { tokenCardData } from '../lib/tokenCard'
 import { KindChips, SectionHead, type KindFilter } from '../components/battlemap/KindSections'
@@ -1545,8 +1546,18 @@ export function SceneEditor({
   const ringSpeed = ringToken
     ? tokenCardData(ringToken, combatantOf(combat.state, ringToken), npcs?.find((n) => n.id === ringToken.npcId)).speedFt
     : null
+  // T-133: the ring walks around blocking props, pays double on difficult ones,
+  // passes through allies and stops at enemies. The DM sees the full ring.
+  const obstacleOf = (t: SceneToken): ObstacleToken => ({ ...t, side: dmSide(t, combatantOf(combat.state, t)) })
   const rangeRing: RangeRing | null =
-    ringToken && ringSquares(ringSpeed) > 0 ? { token: ringToken, squares: ringSquares(ringSpeed), rule: rangeRule } : null
+    ringToken && ringSquares(ringSpeed) > 0
+      ? {
+          token: ringToken,
+          squares: ringSquares(ringSpeed),
+          rule: rangeRule,
+          obstacles: ringObstacles(obstacleOf(ringToken), tokens.map(obstacleOf)),
+        }
+      : null
 
   const board = (
         <Tabletop
