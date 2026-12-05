@@ -265,6 +265,35 @@ test.describe('battle map studio', () => {
     await expect(ring).toHaveCount(0)
   })
 
+  test('the range ring walks around a blocking prop and skips an ally\'s square (T-133)', async ({ page }) => {
+    await openStudio(page)
+    const ring = page.getByTestId('range-ring')
+    // Demo board: 70 px cells. Vara at 3,5; Pip (ally) at 4,6; the Crate at 5,3.
+    const cell = (c: number, r: number) => `M${c * 70} ${r * 70}h`
+    // The Crate becomes a wall: column 5, rows 3 to 7.
+    await insp(page).getByRole('button', { name: 'Crate', exact: true }).click()
+    const terrain = page.getByTestId('bm-terrain')
+    await terrain.getByLabel('Footprint height in cells').fill('5')
+    await terrain.getByLabel('Footprint height in cells').blur()
+    await terrain.getByLabel('Blocks movement').check()
+    await insp(page).getByRole('button', { name: 'Vara', exact: true }).click()
+    const card = page.getByTestId('bm-token-card')
+    await card.getByLabel('Speed in feet').fill('15')
+    await card.getByLabel('Speed in feet').blur()
+    await expect(ring).toHaveAttribute('data-squares', '3')
+    const d = (await ring.getAttribute('d')) ?? ''
+    expect(d).toContain(cell(4, 5)) // in front of the wall
+    expect(d).not.toContain(cell(5, 5)) // the wall
+    expect(d).not.toContain(cell(6, 5)) // behind it: 3 squares in the open, far more round the end
+    expect(d).not.toContain(cell(4, 6)) // Pip's square: pass through, can't stop
+    expect(d).toContain(cell(4, 7)) // past Pip
+    // Without the marker, the ring reaches behind the crate again.
+    await insp(page).getByRole('button', { name: 'Crate', exact: true }).click()
+    await terrain.getByLabel('Blocks movement').uncheck()
+    await insp(page).getByRole('button', { name: 'Vara', exact: true }).click()
+    await expect(ring).toHaveAttribute('d', new RegExp(cell(6, 5)))
+  })
+
   test('a prop gets terrain markers and a footprint: tag, hatch, cover chip, and a card tag', async ({ page }) => {
     await openStudio(page)
     await insp(page).getByRole('button', { name: 'Crate', exact: true }).click()

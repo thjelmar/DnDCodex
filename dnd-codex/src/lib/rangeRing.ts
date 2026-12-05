@@ -1,5 +1,6 @@
-// Movement range ring (T-103): the squares a token can reach in one move. It is
-// a guide, not a rule: walls, terrain and other tokens do not block it.
+// Movement range ring (T-103): the squares a token can reach in one move on open
+// ground. The board draws the path-aware version (`rangePath.ts`, T-133), which
+// matches this on open ground and walks around blockers.
 
 /** Feet per square. The ruler and the area templates assume the same value. */
 export const FT_PER_SQUARE = 5

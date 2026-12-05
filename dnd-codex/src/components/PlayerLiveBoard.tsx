@@ -13,6 +13,7 @@ import { OwnTokenConditions } from './PlayerConditions'
 import type { LiveCombat } from '../auth/liveCombat'
 import { BoardOverlays } from './BoardOverlays'
 import { ringSquares } from '../lib/rangeRing'
+import { playerSide, ringObstacles, type ObstacleToken } from '../lib/rangeObstacles'
 import { Tabletop } from './Tabletop'
 import { usePings } from '../lib/usePings'
 import { TokenStatusCard, hasFloatingStatus } from './TokenStatusCard'
@@ -589,7 +590,22 @@ export function PlayerLiveBoardView({
                 if (!ringOn) return null
                 const mine = myRingTokens.find((t) => t.combat?.active)
                 const bt = mine ? board.tokens.find((t) => t.id === mine.id) : null
-                return mine && bt ? { token: bt, squares: ringSquares(mine.speedFt), rule: 'standard' as const } : null
+                if (!mine || !bt) return null
+                // T-133: route around what this player can see. Under fog, draw only
+                // revealed cells so the ring never hints at what the fog hides.
+                const sides = new Map(live.tokens.map((t) => [t.id, playerSide(t)]))
+                const asObstacle = (t: (typeof board.tokens)[number]): ObstacleToken => ({
+                  ...t,
+                  side: t.terrain ? 'prop' : sides.get(t.id) ?? 'unknown',
+                })
+                const fog = live.scene.fog
+                return {
+                  token: bt,
+                  squares: ringSquares(mine.speedFt),
+                  rule: 'standard' as const,
+                  obstacles: ringObstacles({ ...asObstacle(bt), side: 'party' }, board.tokens.map(asObstacle)),
+                  clip: fog?.enabled ? new Set(fog.revealed) : null,
+                }
               })()}
             />
           }
