@@ -1,7 +1,11 @@
 # T-133: movement range that routes around obstacles
 
-**Status:** exploration. Nothing is wired into the UI. `src/lib/rangePath.ts` is
-an unused pure module with tests in `e2e/range-path.spec.ts`.
+**Status:** step 1 built (owner decisions 2026-12-04). The ring uses
+`src/lib/rangePath.ts` for the DM and for a player's own-turn ring, on every
+map with no toggle. Blockers come from `src/lib/rangeObstacles.ts`: `blocks`
+props block, `difficult` props cost double, allies are pass-through only,
+enemies block, and players' rings clip to fog-revealed cells. No corner
+cutting. Steps 2 (wall tool) and 3 are not built.
 
 ![Plain ring compared with a path-aware ring](range-ring-mockup.svg)
 
