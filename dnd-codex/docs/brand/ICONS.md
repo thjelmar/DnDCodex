@@ -52,3 +52,19 @@ Keep `apple-touch-icon` opaque: iOS shows a transparent one on black.
 The manifest has no `maskable` icons, so none exist.
 
 To rebuild, run the four scripts in order from a scratch directory.
+
+## Dev-site icons (T-166)
+
+The dev site and preview builds use an amber copy of the icons, so they're
+easy to tell apart from the live site in Safari tabs and on the Home Screen.
+
+- `public-dev/` mirrors the icon paths in `public/`. Home-screen icons
+  (`apple-touch-icon`, `icon-192`, `icon-512`) swap the `#14121a` background
+  for amber `#b45309`. Tab icons stay transparent and swap the ink: light
+  `#b45309`, dark `#f59e0b`, neutral `#d97706`.
+- `tools/6-dev-icons.py` makes `public-dev/` from the published files in
+  `public/`. Run it from `dnd-codex/` after any change to the live icons.
+- `scripts/apply-dev-icons.mjs` runs last in `npm run build`. It copies
+  `public-dev/` over `dist/` when `CF_PAGES_BRANCH` is set and isn't `main`.
+  Local builds and the `main` build keep the live icons. Set `ICON_SET=dev` or
+  `ICON_SET=live` to force one.
