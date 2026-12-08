@@ -1,6 +1,6 @@
 ---
 name: release
-description: Use when shipping Squonk's Table (D&D Codex) from dev to main — the weekly release, an early release the owner approved, or an urgent live patch straight to main. Covers checks, the deeper audit, What's New entries, and releasing tickets. Mac Hub only.
+description: Use when shipping Squonk's Table (D&D Codex) from dev to main — the weekly release, an early release the owner approved, or an urgent live patch straight to main. Covers checks, the deeper audit, What's New entries, and releasing tickets. Hub only, from the home PC.
 ---
 
 # Release (`dev` to `main`)
@@ -13,7 +13,10 @@ Pages deploys `main` to `app.squonkstable.com` on every push.
 - Ask the owner before releasing. Never release past a failed check.
 - The push to `main` must be a fast-forward. If Git rejects it, stop; never
   force.
-- The home PC never releases. Mac Hub only.
+- Only the Hub session on the home PC releases, and only after the owner says
+  "release" in this session. The PC's `.git/hooks/pre-push` blocks pushes to
+  `main` unless `ALLOW_MAIN_PUSH=1` is set. Set it for that one push only
+  (`$env:ALLOW_MAIN_PUSH='1'; git push origin HEAD:main`), then clear it.
 
 ## When
 
@@ -42,9 +45,8 @@ Weekly on Friday around 2 PM, or earlier when the owner says a big change on
 6. **Tickets:** `npm --prefix dnd-codex run tickets -- release T-<n>` for each
    shipped ticket (`ticket-work`).
 7. **Report:** what shipped (PRs, tickets), the checks and their results, the
-   audit case, and anything the owner must check on the live site. Update
-   project memory with the new `main` commit; the SSD memory backup runs by
-   itself every 30 minutes, so check the newest snapshot has any new notes. List helper sessions that are
+   audit case, and anything the owner must check on the live site. Record
+   the new `main` commit in `docs/HUB-NOTES.md`. List helper sessions that are
    now done, and offer to archive them.
 
 ## Urgent live patch (exception)

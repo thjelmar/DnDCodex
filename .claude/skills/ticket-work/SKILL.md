@@ -16,8 +16,8 @@ from the repo root as `npm --prefix dnd-codex run tickets -- <command>`.
 - The CLI needs `dnd-codex/.env.tickets` (service-role key). If it says no key
   is found, tell the owner. Don't go looking for the key, and never print it.
 - Don't start a ticket unasked. Offer the open ones, highest priority first.
-- The CLI is Hub-only on the Mac. The PC has no key: it names the ticket in its
-  report, and the Hub updates the ticket.
+- The Hub session on the home PC runs the CLI. A worker session without the
+  key names the ticket in its report, and the Hub updates the ticket.
 
 ## Workflow
 

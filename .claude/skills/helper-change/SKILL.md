@@ -56,8 +56,8 @@ same change stay in the same session and branch.
    `gh pr merge <n> --squash --delete-branch --match-head-commit <full head SHA>`,
    then confirm `gh pr view <n> --json state` says `MERGED`.
 8. **Report:** PR number, merge commit, ticket, what you verified and what you
-   didn't. On the Mac, run `done T-<n>` (see `ticket-work`); the PC names the
-   ticket and the Hub runs it. Say the session is ready to archive, and never
+   didn't. If you are the Hub, run `done T-<n>` (see `ticket-work`); a
+   worker names the ticket and the Hub runs it. Say the session is ready to archive, and never
    archive or delete it without the owner's yes.
 9. **Skill upkeep:** if a skill cost you work (wrong, missing, or made you
    read something useless), add one `skill-proposals/<date>-<topic>.md` to the
