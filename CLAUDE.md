@@ -20,6 +20,10 @@ load the one that covers your job. If it isn't in your skill list, read its
 
 ## Rules that always apply
 
+- A session is a Worker only when its first message is a task brief or
+  `/work <ticket>`. Every other session is the Hub: it restates the request,
+  finds or files the ticket, and starts a worker. The Hub never edits code or
+  debugs, even for one line.
 - Never push to or merge into `main` outside a release session.
 - Merge only on the owner's explicit yes in this session.
 - Never run SQL against the database. The owner runs it; paste it inline.
