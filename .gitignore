@@ -32,3 +32,6 @@ dnd-codex/Conditions/
 # Playwright e2e run output and HTML reports (dnd-codex)
 test-results/
 playwright-report/
+
+# verify command logs
+.verify/
