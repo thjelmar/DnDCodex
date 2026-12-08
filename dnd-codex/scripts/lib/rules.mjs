@@ -9,6 +9,7 @@ export function storageKeys(text) {
   const keys = new Set()
   if (!text) return keys
   const patterns = [
+    /\bconst\s+\w*(?:_KEY|_DB_NAME)\w*\s*=\s*['"`]([^'"`]+)['"`]/g,
     /new Dexie\(\s*['"`]([^'"`]+)['"`]/g,
     /localStorage\.(?:get|set|remove)Item\(\s*['"`]([^'"`]+)['"`]/g,
   ]

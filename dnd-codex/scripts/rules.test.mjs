@@ -72,3 +72,8 @@ test('branch and commit names', () => {
   assert.equal(status(ctx({ commits: ['wip'] }), 'branch and commits'), 'FAIL')
   assert.equal(status(ctx({ commits: ['fix(ui): thing'] }), 'branch and commits'), 'PASS')
 })
+
+test('renamed key constant fails', () => {
+  const c = ctx({ files: [M('dnd-codex/src/lib/demo.ts')], base: () => "export const REAL_DB_NAME = 'dnd-codex'", head: () => "export const REAL_DB_NAME = 'dnd-codex2'" })
+  assert.equal(status(c, 'storage keys'), 'FAIL')
+})
