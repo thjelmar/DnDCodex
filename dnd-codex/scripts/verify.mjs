@@ -19,7 +19,12 @@ const logsDir = path.join(appDir, '.verify')
 fs.mkdirSync(logsDir, { recursive: true })
 
 const results = []
-const tail = (s, n = 3) => String(s).trim().split('\n').slice(-n).join(' | ')
+// Prefer the lines that say what failed over the last lines, which are often warnings.
+const tail = (s, n = 3) => {
+  const lines = String(s).trim().split('\n')
+  const key = lines.filter((l) => /^\s*\d+ (failed|flaky)|^\s*\d+\) |error TS|Error:/.test(l))
+  return (key.length ? key : lines).slice(0, n).map((l) => l.trim()).join(' | ')
+}
 function step(name, cmd, args, okDetail = '') {
   const r = run(cmd, args)
   const out = (r.stdout || '') + (r.stderr || '')
@@ -48,7 +53,7 @@ if (prr.status === 0) { try { pr = JSON.parse(prr.stdout) } catch { /* no PR */ 
 // --- rules first: they are fast ---
 const patchOf = (p) => git('diff', mergeBase, '--', p) || ''
 const rules = runRules({
-  branch, commits, files, prBody: pr?.body || '', allowChangelog: opts.allowChangelog,
+  branch, commits, files, prBody: pr?.body || '', allowChangelog: opts.allowChangelog, release: opts.release,
   base: (p) => git('show', `${mergeBase}:${p}`),
   head: (p) => { try { return fs.readFileSync(path.join(root, p), 'utf8') } catch { return null } },
   patch: patchOf,

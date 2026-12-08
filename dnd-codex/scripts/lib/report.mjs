@@ -2,11 +2,12 @@
 const MAX_LINES = 25
 
 export function parseArgs(argv) {
-  const o = { base: 'origin/dev', fast: false, e2e: false, allowChangelog: false }
+  const o = { base: 'origin/dev', fast: false, e2e: false, allowChangelog: false, release: false }
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--base') o.base = argv[++i]
     else if (argv[i] === '--fast') o.fast = true
     else if (argv[i] === '--e2e') o.e2e = true
+    else if (argv[i] === '--release') o.release = true
     else if (argv[i] === '--allow-changelog') o.allowChangelog = true
   }
   return o

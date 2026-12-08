@@ -23,8 +23,8 @@ test('many failures stay within 25 lines', () => {
   assert.match(out, /FAIL \(40 of 40\)/)
 })
 test('parseArgs', () => {
-  assert.deepEqual(parseArgs([]), { base: 'origin/dev', fast: false, e2e: false, allowChangelog: false })
-  assert.deepEqual(parseArgs(['--base', 'origin/main', '--fast', '--e2e', '--allow-changelog']), { base: 'origin/main', fast: true, e2e: true, allowChangelog: true })
+  assert.deepEqual(parseArgs([]), { base: 'origin/dev', fast: false, e2e: false, allowChangelog: false, release: false })
+  assert.deepEqual(parseArgs(['--base', 'origin/main', '--fast', '--e2e', '--allow-changelog', '--release']), { base: 'origin/main', fast: true, e2e: true, allowChangelog: true, release: true })
 })
 test('scanSecrets flags added secrets only', () => {
   assert.equal(scanSecrets('+const k = "sk_live_abcdef123456"').length, 1)

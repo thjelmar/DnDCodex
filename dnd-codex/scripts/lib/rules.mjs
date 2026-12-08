@@ -1,5 +1,6 @@
 // Project rules that a script can check. Pure: takes plain data, returns results.
-// ctx = { branch, commits[], files[{status,path}], base(path), head(path), patch(path), prBody, allowChangelog }
+// ctx = { branch, commits[], files[{status,path}], base(path), head(path), patch(path), prBody, allowChangelog, release }
+// release: true is for dev against main, where branch, skills, What's New and PR-body rules don't apply.
 const P = 'dnd-codex/'
 const res = (name, status, detail = '') => ({ name, status, detail })
 const touched = (ctx, test) => ctx.files.filter((f) => test(f.path))
@@ -49,12 +50,13 @@ function checkMigration(ctx) {
   if (!migs.length) return res('migration', 'PASS')
   const problems = []
   if (!touched(ctx, (p) => p.startsWith(P + 'supabase/tests/') && p.endsWith('.sql')).length) problems.push('no supabase/tests/*.sql file')
-  if (!/migration/i.test(ctx.prBody || '')) problems.push('PR body must say it contains a migration')
+  if (!ctx.release && !/migration/i.test(ctx.prBody || '')) problems.push('PR body must say it contains a migration')
   if (problems.length) return res('migration', 'FAIL', problems.join('; '))
   return res('migration', 'PASS', 'MIGRATION: merge only after the owner says the SQL ran')
 }
 
 function checkSkills(ctx) {
+  if (ctx.release) return res('skills', 'PASS')
   const bad = touched(ctx, (p) => p.startsWith('.claude/skills/'))
   return bad.length ? res('skills', 'FAIL', `edits .claude/skills: ${bad[0].path}`) : res('skills', 'PASS')
 }
@@ -79,7 +81,7 @@ function checkDexie(ctx) {
 const CC = /^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([^)]+\))?!?: \S/
 function checkNames(ctx) {
   const bad = []
-  if (!/^task\/[a-z0-9][\w.-]*$/i.test(ctx.branch)) bad.push(`branch "${ctx.branch}" should start with task/`)
+  if (!ctx.release && !/^task\/[a-z0-9][\w.-]*$/i.test(ctx.branch)) bad.push(`branch "${ctx.branch}" should start with task/`)
   const subj = ctx.commits.filter((c) => !CC.test(c) && !/^Merge /.test(c))
   if (subj.length) bad.push(`not Conventional Commits: "${subj[0]}"`)
   return bad.length ? res('branch and commits', 'FAIL', bad.join('; ')) : res('branch and commits', 'PASS')
@@ -88,7 +90,7 @@ function checkNames(ctx) {
 export function runRules(ctx) {
   const cl = has(ctx, P + 'src/data/changelog.ts')
   return [
-    cl && !ctx.allowChangelog
+    cl && !ctx.allowChangelog && !ctx.release
       ? res('changelog', 'FAIL', 'changelog.ts changed; feature PRs add no What\'s New entry')
       : res('changelog', 'PASS'),
     checkStorage(ctx), checkCredits(ctx), checkMigration(ctx), checkSkills(ctx),

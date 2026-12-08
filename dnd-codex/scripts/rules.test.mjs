@@ -77,3 +77,8 @@ test('renamed key constant fails', () => {
   const c = ctx({ files: [M('dnd-codex/src/lib/demo.ts')], base: () => "export const REAL_DB_NAME = 'dnd-codex'", head: () => "export const REAL_DB_NAME = 'dnd-codex2'" })
   assert.equal(status(c, 'storage keys'), 'FAIL')
 })
+
+test('release mode skips branch, skills, changelog and PR-body rules', () => {
+  const c = ctx({ release: true, branch: 'dev', files: [M('.claude/skills/x.md'), M('dnd-codex/src/data/changelog.ts'), A('dnd-codex/supabase/migrations/0056_x.sql'), A('dnd-codex/supabase/tests/x.sql')] })
+  for (const n of ['skills', 'changelog', 'branch and commits', 'migration']) assert.equal(status(c, n), 'PASS', n)
+})
