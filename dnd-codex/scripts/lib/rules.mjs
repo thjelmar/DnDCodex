@@ -18,13 +18,14 @@ export function storageKeys(text) {
 }
 
 function checkStorage(ctx) {
+  // A key that moved to another file still exists, so compare against every changed file that remains.
+  const code = ctx.files.filter((f) => /.(ts|tsx|js|mjs)$/.test(f.path))
+  const now = new Set()
+  for (const f of code) if (f.status !== 'D') for (const k of storageKeys(ctx.head(f.path))) now.add(k)
   const lost = []
-  for (const f of ctx.files) {
-    if (f.status === 'A' || !/\.(ts|tsx|js|mjs)$/.test(f.path)) continue
-    const before = storageKeys(ctx.base(f.path))
-    if (!before.size) continue
-    const after = f.status === 'D' ? new Set() : storageKeys(ctx.head(f.path))
-    for (const k of before) if (!after.has(k)) lost.push(`${k} (${f.path})`)
+  for (const f of code) {
+    if (f.status === 'A') continue
+    for (const k of storageKeys(ctx.base(f.path))) if (!now.has(k)) lost.push(`${k} (${f.path})`)
   }
   return lost.length
     ? res('storage keys', 'FAIL', `key removed or renamed: ${lost.join(', ')}`)
