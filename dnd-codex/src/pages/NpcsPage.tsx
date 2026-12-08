@@ -299,7 +299,7 @@ function NpcEditor({
                 const fam = await createFamily(campaignId)
                 setFamilyId(fam.id)
                 await updateNPC(npc.id, { familyId: fam.id })
-                navigate(`/campaign/${campaignId}/families`)
+                navigate(`/campaign/${campaignId}/families?fromNpc=${npc.id}`)
               } else {
                 setFamilyId(v || null)
               }
