@@ -56,11 +56,23 @@ const rules = runRules({
 for (const r of rules) results.push({ name: `rule: ${r.name}`, status: r.status, detail: r.detail })
 
 // --- security ---
-const secrets = scanSecrets(git('diff', mergeBase) || '')
+// The scanner's own patterns and tests would match themselves, so leave them out.
+const skipScan = ['dnd-codex/scripts/lib/report.mjs', 'dnd-codex/scripts/verify.test.mjs', 'docs/superpowers'].map((p) => `:(exclude)${p}`)
+const secrets = scanSecrets(git('diff', mergeBase, '--', '.', ...skipScan) || '')
 results.push(secrets.length
   ? { name: 'security: secrets', status: 'FAIL', detail: `possible secret added: ${secrets[0]}` }
   : { name: 'security: secrets', status: 'PASS' })
+const depsChanged = files.some((f) => /(^|\/)package-lock\.json$/.test(f.path)) ||
+  files.some((f) => /(^|\/)package\.json$/.test(f.path) && /^[+-]\s+"[^"]+":\s*"[\^~]?\d/m.test(patchOf(f.path)))
 step('security: npm audit', 'npm', ['audit', '--audit-level=high', '--omit=dev'])
+{
+  // An advisory already on the base isn't this PR's fault: only fail when dependencies changed.
+  const last = results[results.length - 1]
+  if (last.status === 'FAIL' && !depsChanged) {
+    last.status = 'WARN'
+    last.detail = 'high advisory already on the base; this PR changes no dependencies (see log)'
+  }
+}
 
 // --- code checks ---
 step('typecheck', 'npm', ['run', 'typecheck'])
