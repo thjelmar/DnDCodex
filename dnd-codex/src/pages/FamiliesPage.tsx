@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db/db'
 import { createFamily, updateFamily, deleteFamily } from '../db/repo'
@@ -19,8 +20,25 @@ export function FamiliesPage() {
     [campaign.id],
   )
 
+  // Sent here from an NPC sheet ("New family…"): offer a way back to that NPC.
+  const [searchParams] = useSearchParams()
+  const fromNpcId = searchParams.get('fromNpc')
+  const fromNpc = useLiveQuery(
+    async () => (fromNpcId ? (await db.npcs.get(fromNpcId)) ?? null : null),
+    [fromNpcId],
+  )
+
   return (
     <div>
+      {fromNpc && (
+        <Link
+          className="btn ghost small"
+          style={{ marginBottom: 10 }}
+          to={`/campaign/${campaign.id}/npcs?sel=${fromNpc.id}`}
+        >
+          ← Back to {fromNpc.name || 'the NPC'}
+        </Link>
+      )}
       <div className="row between" style={{ alignItems: 'center', marginBottom: 6 }}>
         <h2 className="mb-0">Families</h2>
         <button className="btn small primary" onClick={() => createFamily(campaign.id, {}, { draft: true })}>

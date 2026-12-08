@@ -294,9 +294,12 @@ function NpcEditor({
             onChange={async (e) => {
               const v = e.target.value
               if (v === '__new__') {
-                // Create one on the spot and assign it; rename it on the Families tab.
+                // Create one on the spot, assign it, save the NPC now (leaving the page
+                // would cancel the autosave timer), then open the Families tab to name it.
                 const fam = await createFamily(campaignId)
                 setFamilyId(fam.id)
+                await updateNPC(npc.id, { familyId: fam.id })
+                navigate(`/campaign/${campaignId}/families?fromNpc=${npc.id}`)
               } else {
                 setFamilyId(v || null)
               }
