@@ -14,8 +14,9 @@
 //
 // Extra env var (beyond the ones the reporter uses):
 //   BUG_ADMIN_EMAIL — the app account email allowed to view reports. Defaults to
-//                     BUG_REPORT_TO. Must match the email of the signed-in OAuth
-//                     account you triage from.
+//                     the address in BUG_REPORT_TO. Must match the email of the
+//                     signed-in OAuth account you triage from. Set it in
+//                     production: BUG_REPORT_TO is a mail inbox and may differ.
 
 interface Env {
   BUG_ADMIN_EMAIL?: string
@@ -115,6 +116,17 @@ function json(status: number, body: Record<string, unknown>): Response {
   })
 }
 
+/**
+ * The admin's bare email address, lowercased. Accepts a mail-style value such as
+ * `Squonk's Table <owner@example.com>` (the form BUG_REPORT_TO takes when it names
+ * a sender), because comparing that whole string with a sign-in email never matches.
+ */
+export function adminEmail(env: Pick<Env, 'BUG_ADMIN_EMAIL' | 'BUG_REPORT_TO'>): string {
+  const raw = (env.BUG_ADMIN_EMAIL || env.BUG_REPORT_TO || '').trim()
+  const bracketed = raw.match(/<([^<>\s]+@[^<>\s]+)>/)
+  return (bracketed ? bracketed[1] : raw).trim().toLowerCase()
+}
+
 /** Verify the caller's Supabase token and that they're the configured admin. */
 async function requireAdmin(
   request: Request,
@@ -123,7 +135,7 @@ async function requireAdmin(
   if (!env.SUPABASE_SERVICE_ROLE_KEY) {
     return { ok: false, status: 500, error: 'Server storage is not configured.' }
   }
-  const admin = (env.BUG_ADMIN_EMAIL || env.BUG_REPORT_TO || '').trim().toLowerCase()
+  const admin = adminEmail(env)
   if (!admin) return { ok: false, status: 500, error: 'No admin email is configured.' }
 
   const token = (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '').trim()
