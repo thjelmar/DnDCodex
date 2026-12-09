@@ -16,12 +16,8 @@ All commands run in `dnd-codex/`.
   before e2e runs.
 - npm 11 warns that esbuild's install script isn't approved. The build works
   without it. Leave it unapproved, and don't commit an `allowScripts` entry.
-
-## Known flake
-
-- `e2e/player-landscape.spec.ts:158` fails now and then (T-146). Rerun it once
-  on its own. If it passes alone, note it in the report and move on; the owner
-  has approved shipping past this one flake. Any other failure blocks.
+- Two worktrees can't run Playwright at once on the default port 5174. Set
+  `E2E_PORT` (for example `E2E_PORT=5184`) in the second one.
 
 ## Live sync tests (Mac)
 
