@@ -487,11 +487,28 @@ function BlankDraftSweeper() {
   return null
 }
 
+/** The path in the address bar right now. It runs ahead of useLocation while a
+ *  navigation is pending (see NavAutoClose). */
+function addressBarPath(): string {
+  return window.location.hash.replace(/^#/, '').split(/[?#]/)[0] || '/'
+}
+
 /** Closes the mobile nav drawer whenever the route changes (e.g. a nav link is
- *  tapped), so the drawer never lingers over the page you just navigated to. */
-function NavAutoClose({ onClose }: { onClose: () => void }) {
+ *  tapped), so the drawer never lingers over the page you just navigated to.
+ *
+ *  React Router runs each navigation as a transition: the URL changes at once,
+ *  but the route (and useLocation) commits only once its code-split page has
+ *  loaded. A drawer opened in that gap must stay open when that page arrives
+ *  (T-171), so a commit for the path the address bar already showed when the
+ *  drawer opened doesn't close it. */
+function NavAutoClose({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { pathname } = useLocation()
+  const openedAt = useRef<string | null>(null)
   useEffect(() => {
+    openedAt.current = open ? addressBarPath() : null
+  }, [open])
+  useEffect(() => {
+    if (openedAt.current === pathname) return
     onClose()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname])
@@ -603,7 +620,7 @@ export function App() {
     <SyncProvider>
     <HashRouter>
       <ConfirmProvider>
-        <NavAutoClose onClose={closeNav} />
+        <NavAutoClose open={navOpen} onClose={closeNav} />
         <BlankDraftSweeper />
         <PendingJoinResume />
         <SearchPalette open={searchOpen} onClose={() => setSearchOpen(false)} />
