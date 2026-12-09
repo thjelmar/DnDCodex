@@ -16,6 +16,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-09',
+    title: 'Smarter movement on the battle map',
+    changes: [
+      { kind: 'improved', text: 'The movement range on the battle map now goes around obstacles. Props the Game Master marks as blocking movement stop it, difficult terrain costs double, and enemies block the way. You can move through allies but can\'t end your move on them.' },
+      { kind: 'improved', text: 'On a Game Master\'s campaign home page, Remove is now inside the Change cover menu, and the cover buttons are smaller, so they take up less room.' },
+      { kind: 'fixed', text: 'Clicking New family on an NPC sheet now opens the Families tab.' },
+    ],
+  },
+  {
     date: '2026-12-04',
     title: 'Tidier screens on phones',
     changes: [
