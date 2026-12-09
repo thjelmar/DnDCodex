@@ -46,10 +46,18 @@ export function CharacterSheetEditor({ value, onChange }: { value: CharacterShee
   const pb = value.proficiencyBonus ?? profBonus(level)
   const skillSet = new Set(value.skillProficiencies)
 
-  const setClass = (i: number, p: Partial<CharacterClass>) =>
-    set({ classes: value.classes.map((c, j) => (j === i ? { ...c, ...p } : c)) })
-  const addClass = () => set({ classes: [...value.classes, { name: '', level: 1 }] })
-  const removeClass = (i: number) => set({ classes: value.classes.filter((_, j) => j !== i) })
+  const setClass = (i: number, p: Partial<CharacterClass>) => {
+    const classes = value.classes.map((c, j) => (j === i ? { ...c, ...p } : c))
+    set({ classes, level: totalLevel({ ...value, classes }) })
+  }
+  // The first class row starts at the level already set on the sheet, so adding it doesn't
+  // drop a hand-set level back to 1.
+  const addClass = () => set({ classes: [...value.classes, { name: '', level: value.classes.length ? 1 : level }] })
+  // Keep the sheet's own level in step with its classes, so removing the last row keeps it.
+  const removeClass = (i: number) => {
+    const classes = value.classes.filter((_, j) => j !== i)
+    set({ classes, level: classes.length ? totalLevel({ ...value, classes }) : level })
+  }
 
   return (
     <div className="char-sheet">
@@ -61,7 +69,19 @@ export function CharacterSheetEditor({ value, onChange }: { value: CharacterShee
             <label className="field"><span>Species</span><input className="input" value={value.species} onChange={(e) => set({ species: e.target.value })} placeholder="e.g. Hill Dwarf" /></label>
             <label className="field"><span>Background</span><input className="input" value={value.background} onChange={(e) => set({ background: e.target.value })} placeholder="e.g. Soldier" /></label>
             <label className="field"><span>Alignment</span><input className="input" value={value.alignment} onChange={(e) => set({ alignment: e.target.value })} placeholder="e.g. Neutral Good" /></label>
-            <div className="field"><span>Total level</span><div className="char-readout">{level}</div></div>
+            {value.classes.length ? (
+              <div className="field" title="The sum of the class levels below">
+                <span>Total level</span><div className="char-readout">{level}</div>
+              </div>
+            ) : (
+              <div className="field">
+                <span>Level</span>
+                {/* Empty while retyping (null stores 0); blur puts back a real level. */}
+                <NumberField className="char-lvl" value={value.level || null} min={1} max={20}
+                  onChange={(v) => set({ level: v ?? 0 })} onCommit={(v) => { if (v == null) set({ level: 1 }) }}
+                  ariaLabel="Character level" />
+              </div>
+            )}
           </div>
           <div className="char-classes">
             <span className="char-sub-label">Classes</span>
@@ -69,7 +89,9 @@ export function CharacterSheetEditor({ value, onChange }: { value: CharacterShee
               <div key={i} className="char-class-row">
                 <input className="input" style={{ flex: '2 1 120px' }} value={c.name} onChange={(e) => setClass(i, { name: e.target.value })} placeholder="Class" />
                 <input className="input" style={{ flex: '2 1 120px' }} value={c.subclass ?? ''} onChange={(e) => setClass(i, { subclass: e.target.value })} placeholder="Subclass" />
-                <NumberField className="char-lvl" value={c.level} min={1} onChange={(v) => setClass(i, { level: v ?? 1 })} ariaLabel="Class level" />
+                <NumberField className="char-lvl" value={c.level || null} min={1} max={20}
+                  onChange={(v) => setClass(i, { level: v ?? 0 })} onCommit={(v) => { if (v == null) setClass(i, { level: 1 }) }}
+                  ariaLabel="Class level" />
                 <button className="btn ghost small" onClick={() => removeClass(i)} aria-label="Remove class"><Icon name="x" size={13} /></button>
               </div>
             ))}
