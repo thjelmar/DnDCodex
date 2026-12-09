@@ -33,8 +33,6 @@ instead of in Claude's memory. Keep this file short.
 
 - T-133 step 2 (DM wall tool) needs a migration. T-133 stays in Testing.
 - T-171: `campaign-shell.spec.ts:160` fails often, on `main` too.
-- `docs/PC-HUB-HANDOFF.md` and `docs/PC-HUB-START-PROMPT.txt` are untracked in
-  the main clone. Ask the owner whether to keep, commit or recycle them.
 - T-62, T-124, T-113 and T-151 to T-154 are In progress with no live session.
   Ask the owner before reviving any of them.
 - Known flakes: T-146, T-72, T-171, `editor-webkit-race`. Rerun alone before
