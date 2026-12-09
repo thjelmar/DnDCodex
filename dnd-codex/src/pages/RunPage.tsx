@@ -27,7 +27,7 @@ import { JoinVoiceButton } from '../components/JoinVoiceButton'
 import { VoiceRoster } from '../components/VoiceRoster'
 import { campaignVoiceRef } from '../lib/discord'
 import { useAuth } from '../auth/AuthProvider'
-import { useLiveSession } from '../lib/useLiveSession'
+import { useLiveSessionState } from '../lib/useLiveSession'
 import { startLiveSession, endLiveSession } from '../auth/cloud'
 import { getLiveScene, stopLiveScene } from '../auth/liveScene'
 import { showSceneToPlayers } from './useDmLiveScene'
@@ -805,7 +805,8 @@ function LiveSessionControl({
 }) {
   const campaignId = campaign.id
   const { user } = useAuth()
-  const live = useLiveSession(campaignId)
+  const liveState = useLiveSessionState(campaignId)
+  const live = liveState.live
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
   // After starting: offer to put a battle map in front of players too.
@@ -876,6 +877,14 @@ function LiveSessionControl({
           <span className="run-live-on"><span className="run-live-dot" /> Live</span>
           <button className="btn ghost small" disabled={busy} onClick={end} title="Ends the session and takes down any battle map players can see">End session</button>
         </>
+      ) : liveState.error ? (
+        // Never offer "Start" when we can't tell: the session may still be running (T-177).
+        <>
+          <span className="faint" role="status">Couldn’t check the live session.</span>
+          <button className="btn ghost small" onClick={liveState.retry}>Retry</button>
+        </>
+      ) : !liveState.loaded ? (
+        <span className="faint" role="status">Checking live session…</span>
       ) : (
         <button className="btn small primary" disabled={busy} onClick={start} title="Let players join and see the handouts and battle map you show">
           <Icon name="play" size={13} color="inherit" /> {busy ? 'Starting…' : 'Start live session'}

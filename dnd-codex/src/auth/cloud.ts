@@ -378,15 +378,23 @@ export async function endLiveSession(campaignId: string): Promise<void> {
 }
 
 /** The current live session for a campaign the user belongs to, or null.
- *  Demo never reaches Supabase, so it resolves to null (no live session). */
+ *  Demo never reaches Supabase, so it resolves to null (no live session).
+ *  A failed read also resolves to null; use readLiveSession to tell them apart. */
 export async function getLiveSession(cloudCampaignId: string): Promise<LiveSession | null> {
+  return readLiveSession(cloudCampaignId).catch(() => null)
+}
+
+/** Like getLiveSession, but a failed read throws instead of looking like "no
+ *  session", so a caller never mistakes a network blip for an ended session (T-177). */
+export async function readLiveSession(cloudCampaignId: string): Promise<LiveSession | null> {
   if (!supabase || demoSkipsCloud()) return null
   const { data, error } = await supabase
     .from('live_sessions')
     .select('campaign_id, session_id, title, session_date, started_at, discord_voice')
     .eq('campaign_id', cloudCampaignId)
     .maybeSingle()
-  if (error || !data) return null
+  if (error) throw new Error(error.message)
+  if (!data) return null
   return {
     campaignId: data.campaign_id as string,
     sessionId: (data.session_id as string) ?? null,

@@ -6,7 +6,7 @@ import { isDemo } from '../lib/demo'
 import { useAuth } from '../auth/AuthProvider'
 import { getCampaignMembers } from '../auth/cloud'
 import { pushLiveCombat, stopLiveCombat, useLiveCombat } from '../auth/liveCombat'
-import { useLiveSession } from '../lib/useLiveSession'
+import { useLiveSessionState } from '../lib/useLiveSession'
 import { useCombatState } from '../components/CombatRoster'
 import { setCombatMembers, setRevealContext } from '../lib/revealContext'
 import { activeIds as actingIds, addLateJoiner, makeCombatant, removeCombatants, resortKeepTurn, setCombat, getCombat, stepTurn, type Combatant } from '../lib/combat'
@@ -34,7 +34,11 @@ export function LiveCombatKeeper({ campaign }: { campaign: Campaign }) {
   const token = session?.access_token ?? null
   const isDm = campaign.role === 'dm'
   const available = isDm && !!supabase && !!user && !isDemo()
-  const real = !!useLiveSession(available ? campaign.id : null)
+  const liveState = useLiveSessionState(available ? campaign.id : null)
+  const real = !!liveState.live
+  // Until the first read lands, nobody knows whether the session is live. Treating
+  // that as "not live" took the players' combat down on every DM reload (T-177).
+  const sessionKnown = isDemo() || liveState.loaded
   // The demo counts as live so the DM can try the warning dialog; it uploads nothing.
   const sessionLive = isDemo() ? true : real
   const scenes = useLiveQuery(() => db.scenes.where('campaignId').equals(campaign.id).toArray(), [campaign.id])
@@ -72,7 +76,7 @@ export function LiveCombatKeeper({ campaign }: { campaign: Campaign }) {
   }, [available, campaign.id, user?.id, token])
 
   const leader = useIsKeeperLeader(available ? campaign.id : null, 'codex.combatPush.')
-  return available && leader ? (
+  return available && leader && sessionKnown ? (
     <CombatPusher campaign={campaign} sessionLive={sessionLive} facts={facts} groupNames={groupNames} />
   ) : null
 }
