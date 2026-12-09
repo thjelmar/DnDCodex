@@ -47,7 +47,12 @@ build vars and are read server-side by the function:
 | --- | --- |
 | `RESEND_API_KEY` | your Resend API key |
 | `BUG_REPORT_TO` | the inbox that receives reports (your email) |
-| `BUG_ADMIN_EMAIL` | the email of the account you sign in to the app with. Only that account can open `#/tickets`. Without it, the app uses the address in `BUG_REPORT_TO`, which locks you out when that inbox isn't your sign-in address |
+| `TICKETS_ADMIN_EMAIL` | *(optional, add it as **Secret**)* the email of the account you sign in to the app with. That account can open `#/tickets`. Only the server reads it, and it's never used to send or receive bug reports |
+| `BUG_ADMIN_EMAIL` | *(optional)* another account that can open `#/tickets`. Without it, the app uses the address in `BUG_REPORT_TO` |
+
+None of these variables reach the browser: only names that start with `VITE_`
+are built into the site. A **Secret** variable is also hidden in the Cloudflare
+dashboard after you save it.
 | `SUPABASE_SERVICE_ROLE_KEY` | the `sb_secret_…` (or legacy service-role) key from step 3 |
 | `BUG_REPORT_FROM` | *(optional)* e.g. `D&D Codex <bugs@yourdomain>`; defaults to `onboarding@resend.dev` |
 | `SUPABASE_URL` | *(optional)* defaults to the project URL baked into the function |

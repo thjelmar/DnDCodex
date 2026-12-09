@@ -8,17 +8,20 @@
 // The bug_reports table has RLS on with no policies, so it's unreadable by any
 // client key — reads/writes here go through the service role. Access is gated to
 // the maintainer: the caller must send their Supabase session token, which we
-// verify against Supabase Auth and whose email must match BUG_ADMIN_EMAIL
-// (falling back to BUG_REPORT_TO). This keeps report contents (which include
-// reporter emails) private to the owner even though the endpoint is public.
+// verify against Supabase Auth and whose email must match an admin email (below).
+// This keeps report contents (which include reporter emails) private to the owner
+// even though the endpoint is public.
 //
-// Extra env var (beyond the ones the reporter uses):
-//   BUG_ADMIN_EMAIL — the app account email allowed to view reports. Defaults to
-//                     the address in BUG_REPORT_TO. Must match the email of the
-//                     signed-in OAuth account you triage from. Set it in
-//                     production: BUG_REPORT_TO is a mail inbox and may differ.
+// Admin emails (server-side only; none of them reach the browser bundle):
+//   TICKETS_ADMIN_EMAIL — a private sign-in email for the Tickets page. Store it as
+//                         an encrypted Cloudflare secret. Nothing else reads it, so
+//                         it's never a bug-report contact or sender.
+//   BUG_ADMIN_EMAIL     — the app account email allowed to view reports. Defaults
+//                         to the address in BUG_REPORT_TO.
+// A caller whose email matches either one is the admin.
 
 interface Env {
+  TICKETS_ADMIN_EMAIL?: string
   BUG_ADMIN_EMAIL?: string
   BUG_REPORT_TO?: string
   SUPABASE_URL?: string
@@ -117,14 +120,25 @@ function json(status: number, body: Record<string, unknown>): Response {
 }
 
 /**
- * The admin's bare email address, lowercased. Accepts a mail-style value such as
+ * A bare email address, lowercased. Accepts a mail-style value such as
  * `Squonk's Table <owner@example.com>` (the form BUG_REPORT_TO takes when it names
  * a sender), because comparing that whole string with a sign-in email never matches.
  */
-export function adminEmail(env: Pick<Env, 'BUG_ADMIN_EMAIL' | 'BUG_REPORT_TO'>): string {
-  const raw = (env.BUG_ADMIN_EMAIL || env.BUG_REPORT_TO || '').trim()
+function bareAddress(value: string | undefined): string {
+  const raw = (value || '').trim()
   const bracketed = raw.match(/<([^<>\s]+@[^<>\s]+)>/)
   return (bracketed ? bracketed[1] : raw).trim().toLowerCase()
+}
+
+type AdminEnv = Pick<Env, 'TICKETS_ADMIN_EMAIL' | 'BUG_ADMIN_EMAIL' | 'BUG_REPORT_TO'>
+
+/** Every email allowed on the Tickets page: the private one, then the bug-report one. */
+export function adminEmails(env: AdminEnv): string[] {
+  const list = [
+    bareAddress(env.TICKETS_ADMIN_EMAIL),
+    bareAddress(env.BUG_ADMIN_EMAIL || env.BUG_REPORT_TO),
+  ]
+  return [...new Set(list.filter(Boolean))]
 }
 
 /** Verify the caller's Supabase token and that they're the configured admin. */
@@ -135,8 +149,8 @@ async function requireAdmin(
   if (!env.SUPABASE_SERVICE_ROLE_KEY) {
     return { ok: false, status: 500, error: 'Server storage is not configured.' }
   }
-  const admin = adminEmail(env)
-  if (!admin) return { ok: false, status: 500, error: 'No admin email is configured.' }
+  const admins = adminEmails(env)
+  if (admins.length === 0) return { ok: false, status: 500, error: 'No admin email is configured.' }
 
   const token = (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '').trim()
   if (!token) return { ok: false, status: 401, error: 'Sign in to view reports.' }
@@ -154,7 +168,7 @@ async function requireAdmin(
     return { ok: false, status: 502, error: 'Could not verify your session.' }
   }
 
-  if (!email || email !== admin) {
+  if (!email || !admins.includes(email)) {
     return { ok: false, status: 403, error: 'You don’t have access to bug reports.' }
   }
   return { ok: true }
