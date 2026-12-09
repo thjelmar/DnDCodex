@@ -5,12 +5,18 @@ import type { Page } from '@playwright/test'
 // collapsed-by-default groups with open/close motion (T-68), the breadcrumb
 // header, and the Overview at phone width. Local-first, signed out, no backend.
 
+// The first visit to a code-split page waits for the dev server to compile it,
+// for every parallel worker at once. On the Windows PC that can pass 5 seconds.
+const FIRST_LOAD = 20_000
+
 async function createCampaign(page: Page): Promise<string> {
   await page.goto('/#/')
   await page.getByRole('button', { name: 'Start a campaign' }).click()
   await page.getByPlaceholder('Curse of the Shattered Crown').fill(`E2E Shell ${Date.now()}`)
   await page.getByRole('button', { name: 'Create', exact: true }).click()
   await expect(page).toHaveURL(/#\/campaign\/[^/]+/)
+  // The URL changes before the code-split Overview arrives; wait for the page (T-171).
+  await expect(page.locator('.ov-hero')).toBeVisible({ timeout: FIRST_LOAD })
   return new URL(page.url()).hash.split('/')[2]
 }
 
@@ -89,7 +95,7 @@ test.describe('campaign page tree (desktop)', () => {
   test('the group holding the current page is marked, and the breadcrumb names the page', async ({ page }) => {
     const id = await createCampaign(page)
     await page.goto(`/#/campaign/${id}/npcs`)
-    await expect(page.locator('.ctree').getByRole('button', { name: 'World' })).toHaveClass(/has-active/)
+    await expect(page.locator('.ctree').getByRole('button', { name: 'World' })).toHaveClass(/has-active/, { timeout: FIRST_LOAD })
     await expect(page.locator('.ctree').getByRole('button', { name: 'Prep' })).not.toHaveClass(/has-active/)
     const crumb = page.getByRole('navigation', { name: 'Breadcrumb' })
     await expect(crumb).toContainText('NPCs')
@@ -103,7 +109,7 @@ test.describe('campaign page tree (desktop)', () => {
     // Deep link straight to NPCs: World is open and its link is visible; the rest stay closed.
     await page.goto(`/#/campaign/${id}/npcs`)
     await page.reload()
-    await expect(tree.getByRole('button', { name: 'World' })).toHaveAttribute('aria-expanded', 'true')
+    await expect(tree.getByRole('button', { name: 'World' })).toHaveAttribute('aria-expanded', 'true', { timeout: FIRST_LOAD })
     await expect(tree.getByRole('link', { name: 'NPCs' })).toBeVisible()
     for (const g of ['Prep', 'Run', 'Reference']) {
       await expect(tree.getByRole('button', { name: g })).toHaveAttribute('aria-expanded', 'false')
@@ -118,7 +124,7 @@ test.describe('campaign page tree (desktop)', () => {
     await tree.getByRole('button', { name: 'Prep' }).click()
     await page.goto(`/#/campaign/${id}/items`)
     await page.reload()
-    await expect(tree.getByRole('button', { name: 'Reference' })).toHaveAttribute('aria-expanded', 'true')
+    await expect(tree.getByRole('button', { name: 'Reference' })).toHaveAttribute('aria-expanded', 'true', { timeout: FIRST_LOAD })
     await expect(tree.getByRole('button', { name: 'Prep' })).toHaveAttribute('aria-expanded', 'true')
     await expect(tree.getByRole('button', { name: 'World' })).toHaveAttribute('aria-expanded', 'false')
   })
@@ -130,7 +136,7 @@ test.describe('campaign page tree (desktop)', () => {
 
     // A jump from elsewhere (search, a backlink chip) is a route change.
     await page.evaluate((cid) => { location.hash = `#/campaign/${cid}/battlemap` }, id)
-    await expect(tree.getByRole('button', { name: 'Run' })).toHaveAttribute('aria-expanded', 'true')
+    await expect(tree.getByRole('button', { name: 'Run' })).toHaveAttribute('aria-expanded', 'true', { timeout: FIRST_LOAD })
     await expect(tree.getByRole('link', { name: 'Battle Map' })).toBeVisible()
 
     // Closing the active group by hand sticks while the route stays put.
@@ -170,6 +176,29 @@ test.describe('campaign page tree (phone drawer)', () => {
     await expect(page).toHaveURL(/\/npcs$/)
     // The drawer closes after a link tap.
     await expect(page.getByRole('button', { name: 'Open menu' })).toBeVisible()
+  })
+
+  test('a page that finishes loading after the drawer opens leaves it open', async ({ page }) => {
+    // React Router runs each navigation as a transition: the URL changes at once,
+    // but the new route commits only after its code-split page loads. A drawer
+    // opened in that gap used to snap shut when the page arrived (T-171).
+    await createCampaign(page)
+    let release!: () => void
+    const held = new Promise<void>((r) => (release = r))
+    let requested!: () => void
+    const seen = new Promise<void>((r) => (requested = r))
+    await page.route(/\/src\/pages\/CreditsPage\.tsx/, async (route) => {
+      requested()
+      await held
+      await route.continue()
+    })
+    await page.evaluate(() => (window.location.hash = '#/credits'))
+    await seen
+    await page.getByRole('button', { name: 'Open menu' }).click()
+    await expect(page.getByRole('button', { name: 'Close menu' })).toBeVisible()
+    release()
+    await expect(page.getByRole('heading', { name: 'Credits', level: 1 })).toBeVisible({ timeout: FIRST_LOAD })
+    await expect(page.getByRole('button', { name: 'Close menu' })).toBeVisible()
   })
 
   test('Overview does not scroll sideways at 375px', async ({ page }) => {
