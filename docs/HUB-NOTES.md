@@ -14,26 +14,30 @@ instead of in Claude's memory. Keep this file short.
 
 ## State
 
-- `main` = `8741a91` (released 2026-12-09: T-115, T-133 step 1, T-165, T-166,
-  T-167, T-169, T-170).
+- `main` = `b96fcd3` (second release on 2026-12-09: T-171, T-146, T-72,
+  T-174, T-175, PRs #263 to #266). The first release that day was `8741a91`.
 - `dev` = `main` plus this notes file.
 - Tickets access: the live server also accepts the private Cloudflare secret
   `TICKETS_ADMIN_EMAIL` (T-169). The owner added it and confirmed access on
   2026-12-09.
-- No worker sessions, extra worktrees or `task/` branches are open.
+- The dev site and previews have no sign-in by design. Multi-account tests run
+  on the live site; T-173 (sign-in on dev) is parked at low priority.
+- Open session: the T-172 playtest (idle, done). No `task/` branches are open.
 
 ## Next
 
-- Highest open ticket: T-171 (flaky side-menu test, medium). Then the planned
-  medium tickets in `tickets list`.
+- Playtest findings are T-176 to T-194 (follow-ups of T-172). Owner agreed
+  the next batch is the game-breaking bugs: T-176 (player crash), T-177
+  (session ends on reload), T-178 (idle DM signed out), T-181 (pings).
+- T-179, T-180 and T-182 need a design pass first (maybe a migration).
 - The owner may delete T-114 and T-157 (dummy reports) on the Tickets page.
-- The owner still needs to check T-165 and T-115 on an iPhone on the live site.
+- The owner still needs to check T-165, T-115, T-171, T-146 and T-175 on an
+  iPhone on the live site.
 
 ## Open items
 
 - T-133 step 2 (DM wall tool) needs a migration. T-133 stays in Testing.
-- T-171: `campaign-shell.spec.ts:160` fails often, on `main` too.
 - T-62, T-124, T-113 and T-151 to T-154 are In progress with no live session.
   Ask the owner before reviving any of them.
-- Known flakes: T-146, T-72, T-171, `editor-webkit-race`. Rerun alone before
-  blaming a change.
+- Known flakes: T-195 (`backup-reminder.spec.ts:110`, webkit),
+  `editor-webkit-race`. Rerun alone before blaming a change.
