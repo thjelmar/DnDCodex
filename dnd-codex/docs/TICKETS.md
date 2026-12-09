@@ -13,7 +13,7 @@ Both live in the Supabase `bug_reports` table (see
 
 | Where | Who | What |
 | --- | --- | --- |
-| `#/tickets` | you (signed in as `BUG_ADMIN_EMAIL`) | Edit category, priority, stage, public title, details, resolution note; link follow-ups; tick checklists; add and delete tickets |
+| `#/tickets` | you (signed in as `TICKETS_ADMIN_EMAIL` or `BUG_ADMIN_EMAIL`; see [BUG_REPORTS_SETUP.md](BUG_REPORTS_SETUP.md)) | Edit category, priority, stage, public title, details, resolution note; link follow-ups; tick checklists; add and delete tickets |
 | `#/roadmap` | anyone | Read-only list of tickets you ticked **Public**, with a progress bar each |
 | `npm run tickets` | a Claude session, or you in a terminal | The same queue from the command line |
 
