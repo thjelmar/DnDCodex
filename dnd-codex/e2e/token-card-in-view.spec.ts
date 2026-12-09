@@ -122,6 +122,12 @@ for (const size of [{ n: 'portrait', w: 390, h: 844 }, { n: 'landscape', w: 844,
       const tp = (x: number, y: number) => ({ x, y, id: 1 })
       await cdp?.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [tp(pb.x + pb.width / 2, pb.y + pb.height - 10)] })
       for (let i = 1; i <= 8; i++) await cdp?.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [tp(pb.x + pb.width / 2, pb.y + pb.height - 10 - i * 12)] })
+      // The finger stops before it lifts. A fast lift starts a fling, and Chromium treats the next
+      // tap as "stop the fling", not a click, so the chip tap below would never land.
+      if (cdp) {
+        await page.waitForTimeout(300)
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [tp(pb.x + pb.width / 2, pb.y + pb.height - 10 - 8 * 12)] })
+      }
       await cdp?.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
       const scrollable = await panel.evaluate((e) => e.scrollHeight > e.clientHeight + 1)
       if (cdp && scrollable) expect(await panel.evaluate((e) => e.scrollTop)).toBeGreaterThan(before)
