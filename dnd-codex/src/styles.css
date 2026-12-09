@@ -3536,8 +3536,10 @@ kbd {
 .char-verify { color: var(--accent); font-weight: 600; text-transform: none; letter-spacing: 0; }
 .char-sheet .numfield.char-num { width: 84px; }
 
-.char-abilities { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
-.char-ability { display: flex; align-items: center; gap: 8px; background: var(--bg-elev); border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; }
+/* T-175: a box's row (label, score, mod, "save +N") needs about 240px, so columns never go
+   narrower; on a phone min() lets one column fill the width, and wrap is the last resort. */
+.char-abilities { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 10px; }
+.char-ability { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; background: var(--bg-elev); border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; }
 .char-ability-label { font-weight: 700; font-size: 12px; width: 30px; color: var(--text-dim); }
 .char-sheet .numfield.char-ability-score { width: 64px; }
 .char-ability-mod { font-weight: 700; font-size: 16px; min-width: 30px; text-align: center; }
