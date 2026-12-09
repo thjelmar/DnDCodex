@@ -6152,7 +6152,9 @@ html[data-bm-fs] .app[data-demo='true'] .player-live-board.expanded.pl-fs-rail.p
 .pl-turns > .bm-turns-round { flex: 0 1 auto; min-width: 56px; overflow: hidden; }
 .pl-turns > .bm-turns-round strong, .pl-turns > .bm-turns-round small { overflow: hidden; text-overflow: ellipsis; }
 .pl-turns > .bm-turns-next, .pl-turns > .bm-icon-btn, .pl-turns > .bm-turns-sep { flex: none; }
-.pl-turns > .bm-turns-chips { flex: 1 8 auto; min-width: 72px; } /* a larger shrink factor: the chips give up room before the title does (T-127) */
+/* Flex shrink is weighted by width, so a factor of 8 still took a pixel or two from the title ("Your turn · Thali…" at
+   874pt, T-146). A huge factor makes the chip row give up all it can, down to its min-width, before the title shrinks. */
+.pl-turns > .bm-turns-chips { flex: 1 100000 auto; min-width: 72px; }
 /* A short landscape window: the strip clears the zoom bar and uses the map's whole width. */
 @media (max-height: 500px) and (min-width: 861px) {
   .pl-map-wrap .pl-turns { left: 70px; bottom: 64px; max-width: calc(100% - 80px); }

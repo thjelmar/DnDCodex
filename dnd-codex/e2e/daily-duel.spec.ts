@@ -6,17 +6,29 @@ import { test, expect } from './fixtures'
 
 test.use({ reducedMotion: 'reduce' })
 
-/** Plays the duel to its end: roll the d20 when asked, otherwise use the first move that is enabled. */
+/**
+ * Plays the duel to its end: roll the d20 when asked, otherwise use the first move that is enabled.
+ * Each step waits for the replay to finish (the result, the d20 or an enabled move shows) instead of
+ * a fixed pause, which ran out of time on a busy machine (T-72).
+ */
 async function playToEnd(page: Page) {
+  // A whole duel takes 15 to 19 seconds in WebKit even on an idle machine, too close to the 30 second limit.
+  test.slow()
   const result = page.getByRole('button', { name: 'Copy result and challenge link' })
   const roll = page.getByRole('button', { name: 'Roll the d20' })
-  const moves = page.locator('.duel-move:not(:disabled)')
-  for (let i = 0; i < 800 && !(await result.isVisible()); i++) {
+  const move = page.locator('.duel-move:not(:disabled)').first()
+  for (let i = 0; i < 400; i++) {
+    await expect(result.or(roll).or(move).first()).toBeVisible()
+    if (await result.isVisible()) return
     if (await roll.isVisible()) await roll.click()
-    else if ((await moves.count()) > 0) await moves.first().click()
-    await page.waitForTimeout(40)
+    else await move.click()
   }
   await expect(result).toBeVisible()
+}
+
+/** Waits until the hero can act: when the foe wins initiative, its opening turn replays first and every move is disabled. */
+async function yourTurn(page: Page) {
+  await expect(page.locator('.duel-msg')).toContainText('Your turn')
 }
 
 test.describe('daily duel', () => {
@@ -172,21 +184,26 @@ test.describe('daily duel', () => {
   test('the signature move works once', async ({ page }) => {
     await page.goto('/#/daily')
     await page.getByRole('button', { name: 'Roll initiative' }).click()
+    // Before T-72 this read a disabled button during the foe's opening turn as "needs a spent action",
+    // spent the action and bonus action, and the turn then ended by itself (sometimes ending the duel).
+    await yourTurn(page)
     const sig = page.locator('.duel-move.signature')
-    // Some signature moves need a spent action first (Action Surge), so spend it.
+    const name = await sig.locator('.nm').innerText()
+    // On your turn only Action Surge waits: it needs a spent action first, so use an attack and roll it.
     if (await sig.isDisabled()) {
+      await expect(sig).toContainText('after your action')
       await page.locator('.duel-move:not(:disabled)').first().click()
       const roll = page.getByRole('button', { name: 'Roll the d20' })
-      for (let i = 0; i < 6 && (await sig.isDisabled()); i++) {
+      await expect(async () => {
         if (await roll.isVisible()) await roll.click()
-        await page.waitForTimeout(80)
-      }
+        await expect(sig).toBeEnabled({ timeout: 500 })
+      }).toPass()
     }
-    if (await sig.isEnabled()) {
-      await sig.click()
-      await expect(sig).toBeDisabled()
-      await expect(sig).toContainText('used')
-    }
+    await expect(sig).toBeEnabled()
+    await sig.click()
+    await expect(page.locator('.card', { hasText: 'Battle log' })).toContainText(`uses ${name}`)
+    await expect(sig).toBeDisabled()
+    await expect(sig).toContainText('used')
   })
 
   test('on a wide screen the next move and battle log sit on the right, and the log collapses', async ({ page }) => {
@@ -223,12 +240,17 @@ test.describe('daily duel', () => {
     const intent = (await page.locator('.duel-intent').boundingBox())!
     const tray = (await page.locator('.duel-tray').boundingBox())!
     expect(intent.y).toBeLessThan(tray.y)
-    await page.locator('main').evaluate((el) => { el.scrollTop = 200 })
-    const before = await page.locator('main').evaluate((el) => el.scrollTop)
     const attack = page.locator('.duel-move:not(:disabled)').first()
     await expect(attack).toBeVisible()
     await attack.click()
-    await page.getByRole('button', { name: 'Roll the d20' }).click()
+    const roll = page.getByRole('button', { name: 'Roll the d20' })
+    await expect(roll).toBeVisible()
+    // Scroll so the d20 sits mid-screen. Playwright scrolls a click target into view first, so a d20 left
+    // off screen (a fixed scrollTop of 200 sometimes did that) moved the page by itself (T-72).
+    await roll.evaluate((el) => el.scrollIntoView({ block: 'center' }))
+    const before = await page.locator('main').evaluate((el) => el.scrollTop)
+    expect(before, 'the page is scrolled, so a jump would show').toBeGreaterThan(0)
+    await roll.click()
     await expect(page.locator('.duel-log-body')).toContainText(/d20 \d+/)
     expect(await page.locator('main').evaluate((el) => el.scrollTop)).toBe(before)
   })

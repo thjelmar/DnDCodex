@@ -21,7 +21,9 @@ async function open(page: Page, w: number, h: number, sal = false) {
   await page.addInitScript(() => sessionStorage.setItem('codex-demo', '1'))
   await page.goto(URL)
   if (sal) await page.addStyleTag({ content: `:root { --sal: ${SAL}px; }` })
-  await expect(page.locator('.tabletop-view')).toBeVisible()
+  // The session page is a lazy chunk; the dev server can take over 5 seconds to serve it to WebKit
+  // when many tests start at once (as in session-notes-editing.spec.ts).
+  await expect(page.locator('.tabletop-view')).toBeVisible({ timeout: 20_000 })
 }
 
 async function shot(page: Page, name: string) {
@@ -29,13 +31,19 @@ async function shot(page: Page, name: string) {
   if (dir) await page.screenshot({ path: `${dir}/${name}.png` })
 }
 
-/** The DM asks for initiative and the player joins; then (optionally) combat starts. */
-async function join(page: Page, startCombat = false) {
+/**
+ * The DM asks for initiative and the player joins; then (optionally) combat starts. The join form
+ * pre-fills a random d20 roll, so the test sets the number: the Goblin rolls 15, so 20 makes Thalia
+ * act first (the strip shows "Your turn · Thalia" and End turn, its widest form) and 5 lets the
+ * Goblin act first (T-146).
+ */
+async function join(page: Page, startCombat = false, initiative = 20) {
   const toggle = page.getByTestId('demo-controls-toggle').first()
   await toggle.click()
   await page.getByTestId('demo-ask').first().click()
   if (!startCombat) await toggle.click()
   await page.getByTestId('initiative-strip').getByTestId('join-initiative').first().click()
+  await page.getByTestId('join-form').getByRole('spinbutton', { name: 'Initiative' }).fill(String(initiative))
   await page.getByTestId('join-submit').click()
   if (startCombat) {
     await page.getByTestId('demo-start').first().click()
@@ -154,10 +162,13 @@ for (const { w, h } of LANDSCAPE) {
       await page.locator('.player-live-board.expanded .player-live-bar').getByTestId('map-fullscreen').click({ trial: true })
     })
 
-    // T-127: names get the room; an ellipsis shows only when a name truly cannot fit.
-    test('the drawer row and the strip title show whole names', async ({ page }) => {
+    // T-127: names get the room; an ellipsis shows only when a name truly cannot fit. Checked with
+    // each side acting first, since the strip is wider on the player's own turn (T-146).
+    for (const [first, initiative] of [['Thalia', 20], ['the Goblin', 5]] as const)
+    test(`the drawer row and the strip title show whole names (${first} acts first)`, async ({ page }) => {
       await open(page, w, h, true)
-      await join(page, true)
+      await join(page, true, initiative)
+      await expect(page.getByTestId('initiative-strip').locator('.bm-turns-round small')).toContainText(first === 'Thalia' ? 'Your turn · Thalia' : "Goblin's turn")
       const clipped = (sel: string) =>
         page.locator(sel).first().evaluate((e) => e.scrollWidth > e.clientWidth + 1)
       expect(await clipped('[data-testid=initiative-strip] .bm-turns-round strong'), 'strip title').toBe(false)
