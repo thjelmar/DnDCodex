@@ -289,7 +289,7 @@ function relTime(iso: string): string {
   return `${Math.round(hrs / 24)}d ago`
 }
 
-function SignInModal({ onClose }: { onClose: () => void }) {
+export function SignInModal({ onClose }: { onClose: () => void }) {
   const { signIn } = useAuth()
   return (
     <Modal

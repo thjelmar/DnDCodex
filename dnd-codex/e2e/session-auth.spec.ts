@@ -85,7 +85,7 @@ test.describe('a live session survives a reload (T-177)', () => {
     await page.route('**/rest/v1/shared_combatants*', (route) => route.fulfill({ contentType: 'application/json', body: '[]' }))
 
     await page.goto(`/#/campaign/${CAMP}`)
-    await expect(page.getByRole('link', { name: 'Reload Keep' })).toBeVisible()
+    await expect(page.locator('.camp-crumb').getByRole('link', { name: 'Reload Keep' })).toBeVisible()
     await page.waitForTimeout(2000) // before the live-session read returns
     expect(deletes, 'the combat was deleted before the live session loaded').toEqual([])
   })
@@ -123,5 +123,88 @@ test.describe('a live session survives a reload (T-177)', () => {
     fail = false
     await page.getByRole('button', { name: 'Retry' }).click()
     await expect(page.locator('.run-live-on')).toHaveText(/Live/)
+  })
+})
+
+test.describe('losing the sign-in never looks like a deleted campaign (T-178)', () => {
+  test.use({ viewport: { width: 1280, height: 900 } })
+  const campaignLink = (page: Page) => page.locator('.camp-crumb').getByRole('link', { name: 'Reload Keep' })
+  const signInButton = (page: Page) => page.getByRole('button', { name: 'Sign in', exact: true }).filter({ visible: true })
+
+  test('an idle tab whose refresh is refused keeps the campaign and shows signed out', async ({ page }) => {
+    await blockSupabase(page)
+    await signIn(page)
+    await seedCampaign(page)
+    await page.route('**/auth/v1/token*', (route) =>
+      route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ code: 400, error_code: 'refresh_token_not_found', msg: 'Invalid Refresh Token: Refresh Token Not Found' }) }),
+    )
+    await page.goto(`/#/campaign/${CAMP}`)
+    await expect(campaignLink(page)).toBeVisible()
+
+    // The tab sat in the background until the access token ran out; on return,
+    // supabase-js tries to refresh, the server refuses, and the session is dropped.
+    await page.evaluate((key) => {
+      sessionStorage.setItem('e2e.signedOut', '1') // stop the init script signing back in
+      const s = JSON.parse(localStorage.getItem(key)!)
+      s.expires_at = Math.floor(Date.now() / 1000) - 60
+      localStorage.setItem(key, JSON.stringify(s))
+      const setVis = (v: string) => {
+        Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => v })
+        document.dispatchEvent(new Event('visibilitychange'))
+      }
+      setVis('hidden')
+      setVis('visible')
+    }, AUTH_KEY)
+    await expect(signInButton(page).first()).toBeVisible()
+    await page.waitForTimeout(1000) // let the sign-out handling run
+    await expect(campaignLink(page)).toBeVisible()
+    await expect(page.getByText('That campaign doesn\'t exist.')).toHaveCount(0)
+    await page.reload()
+    await expect(campaignLink(page)).toBeVisible()
+  })
+
+  test('signed out with the campaign not on this device: a sign-in prompt, not “doesn’t exist”', async ({ page }) => {
+    await blockSupabase(page)
+    await page.addInitScript((id) => localStorage.setItem('codex.lastUserId', id), DM)
+    await page.goto(`/#/campaign/${CAMP}`)
+    await expect(page.getByRole('heading', { name: 'You’re signed out' })).toBeVisible()
+    await expect(page.getByText('That campaign doesn\'t exist.')).toHaveCount(0)
+    await page.locator('.empty').getByRole('button', { name: 'Sign in' }).click()
+    await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeVisible()
+    // Run mode says the same.
+    await page.goto(`/#/run/${CAMP}`)
+    await expect(page.getByRole('heading', { name: 'You’re signed out' })).toBeVisible()
+  })
+
+  test('signed in, a campaign that really is missing still says it doesn’t exist', async ({ page }) => {
+    await blockSupabase(page)
+    await signIn(page)
+    await page.goto(`/#/campaign/${CAMP}`)
+    await expect(page.getByText('That campaign doesn\'t exist.')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'You’re signed out' })).toHaveCount(0)
+  })
+
+  test('choosing Sign out still removes the cloud-backed copy from this device', async ({ page }) => {
+    await blockSupabase(page)
+    await signIn(page)
+    await seedCampaign(page)
+    await page.route('**/auth/v1/logout*', (route) => route.fulfill({ status: 204, body: '' }))
+    await page.goto(`/#/campaign/${CAMP}`)
+    await expect(campaignLink(page)).toBeVisible()
+    await page.evaluate(() => sessionStorage.setItem('e2e.signedOut', '1'))
+    await page.getByRole('button', { name: 'Sign out' }).click()
+    await expect(page.getByRole('heading', { name: 'You’re signed out' })).toBeVisible()
+    const left = await page.evaluate(
+      (cid) =>
+        new Promise<number>((res) => {
+          const r = indexedDB.open('dnd-codex')
+          r.onsuccess = () => {
+            const q = r.result.transaction('campaigns').objectStore('campaigns').count(cid)
+            q.onsuccess = () => res(q.result)
+          }
+        }),
+      CAMP,
+    )
+    expect(left).toBe(0)
   })
 })

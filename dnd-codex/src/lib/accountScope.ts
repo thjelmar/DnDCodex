@@ -100,3 +100,29 @@ export async function clearSyncedCache(): Promise<void> {
   })
   for (const id of evict) removeSyncedCampaign(id)
 }
+
+// ---------------------------------------------------------------------------
+// Chosen vs. lost sign-out (T-178).
+//
+// Supabase also signs a user out when it can't refresh an idle session. That
+// is not the user leaving: evicting their campaigns then made the campaign page
+// say "That campaign doesn't exist" until they signed in again. So the cache is
+// evicted only when the user chose Sign out on this tab. A lost session keeps
+// the cache; the next sign-in by a different account still wipes it
+// (isAccountSwitch), so isolation between accounts is unchanged.
+// ---------------------------------------------------------------------------
+
+const CHOSEN_SIGN_OUT_WINDOW_MS = 30_000
+let chosenSignOutAt = 0
+
+/** Call right before the user's own Sign out. */
+export function markChosenSignOut(): void {
+  chosenSignOutAt = Date.now()
+}
+
+/** Whether the sign-out now being handled is one the user chose (consumes the mark). */
+export function takeChosenSignOut(): boolean {
+  const chosen = chosenSignOutAt > 0 && Date.now() - chosenSignOutAt < CHOSEN_SIGN_OUT_WINDOW_MS
+  chosenSignOutAt = 0
+  return chosen
+}

@@ -6,6 +6,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db/db'
 import { createScene, createSession, updateSession } from '../db/repo'
 import { SceneEditor } from './BattleMapPage'
+import { CampaignMissing } from '../auth/CampaignMissing'
 import { LiveSceneKeeper } from './LiveSceneKeeper'
 import { LiveCombatKeeper } from './LiveCombatKeeper'
 import { RichTextEditor } from '../components/RichTextEditor'
@@ -180,15 +181,8 @@ export function RunPage() {
     return <div className="content faint">Loading…</div>
   }
   if (!campaign) {
-    return (
-      <div className="content">
-        <div className="empty">
-          <div className="big"><Icon name="map" size={40} strokeWidth={1.4} /></div>
-          <p>That campaign doesn't exist.</p>
-          <Link className="btn" to="/">Back to campaigns</Link>
-        </div>
-      </div>
-    )
+    // Signed out, this asks the DM to sign in instead (T-178).
+    return <CampaignMissing />
   }
 
   const peekEntity = peek ? index.byKey.get(pinKey(peek.kind, peek.id)) : undefined
