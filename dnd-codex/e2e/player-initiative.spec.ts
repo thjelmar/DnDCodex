@@ -143,7 +143,10 @@ test('player code never imports the DM reveal guard', () => {
       const p = join(dir, f)
       return statSync(p).isDirectory() ? walk(p) : [p]
     })
-  const files = walk('src').filter((f) => /(^|\/)(Player[A-Za-z]*\.tsx?)$/.test(f) || f.endsWith('PlayerTurnStrip.tsx'))
+  // Use forward slashes so the file-name match also works with Windows paths.
+  const files = walk('src')
+    .map((f) => f.replace(/\\/g, '/'))
+    .filter((f) => /(^|\/)(Player[A-Za-z]*\.tsx?)$/.test(f) || f.endsWith('PlayerTurnStrip.tsx'))
   expect(files.length).toBeGreaterThan(3)
   for (const f of files) {
     const src = readFileSync(f, 'utf8')

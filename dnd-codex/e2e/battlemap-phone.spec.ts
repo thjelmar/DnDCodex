@@ -103,8 +103,11 @@ async function emptySpot(page: Page): Promise<{ x: number; y: number }> {
 test.describe('board gestures', () => {
   test('touch-action none on the board and overscroll contained', async ({ page }) => {
     await openStudioMap(page)
-    const css = await page.locator('.tabletop-view').evaluate((el) => ({ ta: getComputedStyle(el).touchAction, ob: getComputedStyle(el).overscrollBehaviorY }))
-    expect(css).toEqual({ ta: 'none', ob: 'contain' })
+    const css = await page.locator('.tabletop-view').evaluate((el) => ({ ta: getComputedStyle(el).touchAction, ob: getComputedStyle(el).overscrollBehaviorY, obSupported: CSS.supports('overscroll-behavior', 'contain') }))
+    expect(css.ta).toBe('none')
+    // Playwright's WebKit build for Windows has no overscroll-behavior at all (iOS Safari 16+ does),
+    // so check it wherever the engine supports it: always in Chromium, and in WebKit on a Mac.
+    if (css.obSupported) expect(css.ob).toBe('contain')
   })
 
   test('a pinch zooms about the midpoint of the two fingers and pans with it', async ({ page }) => {
