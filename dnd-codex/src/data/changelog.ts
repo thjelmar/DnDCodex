@@ -17,6 +17,16 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-09',
+    title: 'Easier character sheets and a steadier menu',
+    changes: [
+      { kind: 'fixed', text: 'When you build a character sheet by hand, you can now type its level straight away. Once you add a class, the sheet adds up your class levels for you, and you can delete a level and type a new one without it jumping back to 1.' },
+      { kind: 'fixed', text: 'On a character sheet, each ability\'s saving throw now fits inside its box instead of spilling over the edge.' },
+      { kind: 'fixed', text: 'On phones, the menu no longer closes by itself if you open it while a page is still loading.' },
+      { kind: 'fixed', text: 'On a phone held sideways, the turn strip now shows your full name when it\'s your turn.' },
+    ],
+  },
+  {
+    date: '2026-12-09',
     title: 'Smarter movement on the battle map',
     changes: [
       { kind: 'improved', text: 'The movement range on the battle map now goes around obstacles. Props the Game Master marks as blocking movement stop it, difficult terrain costs double, and enemies block the way. You can move through allies but can\'t end your move on them.' },
