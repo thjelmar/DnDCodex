@@ -14,14 +14,17 @@ instead of in Claude's memory. Keep this file short.
 
 ## State
 
-- `main` = `7511b5f` (released 2026-12-04).
-- `dev` holds T-165, T-166 and T-133 step 1, not yet released.
+- `main` = `8741a91` (released 2026-12-09: T-115, T-133 step 1, T-165, T-166,
+  T-167, T-169, T-170).
+- `dev` = `main`.
 
 ## Open items
 
-- Release `dev` after the owner checks the three changes on an iPhone.
-- T-133 step 2 (DM wall tool) needs a migration.
+- T-133 step 2 (DM wall tool) needs a migration. T-133 stays in Testing.
+- Tickets access: the live server also accepts the private Cloudflare secret
+  `TICKETS_ADMIN_EMAIL` (T-169). The owner added it on 2026-12-09.
+- T-171: `campaign-shell.spec.ts:160` fails often, on `main` too.
 - T-62, T-124, T-113 and T-151 to T-154 are In progress with no live session.
   Ask the owner before reviving any of them.
-- Known flakes: T-146, T-72, `editor-webkit-race`. Rerun alone before blaming a
-  change.
+- Known flakes: T-146, T-72, T-171, `editor-webkit-race`. Rerun alone before
+  blaming a change.
