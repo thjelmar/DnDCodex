@@ -5,8 +5,8 @@ import type { PingsApi } from '../lib/usePings'
 
 // Board buttons for map pings (T-102), shown beside the zoom buttons: the Ping
 // tool (click or tap to ping, also the P key) and a small menu with the local
-// on/off switch. On the DM's board the menu also holds the "Allow player pings
-// and cursors" switch, a per-player mute, and the DM's own ping color.
+// on/off switch. On the DM's board the menu also holds a per-player mute and
+// the DM's own ping color. Nothing gates players' pings (T-181).
 
 export function PingControls({ pings }: { pings: PingsApi }) {
   const [open, setOpen] = useState(false)
@@ -33,10 +33,6 @@ export function PingControls({ pings }: { pings: PingsApi }) {
           </label>
           {pings.isDm && (
             <>
-              <label className="ping-menu-row">
-                <input type="checkbox" checked={pings.allowPlayers} onChange={(e) => pings.setAllowPlayers(e.target.checked)} />
-                Allow player pings and cursors
-              </label>
               {pings.roster.length > 0 && (
                 <div className="ping-menu-list">
                   <div className="faint">Mute a player</div>

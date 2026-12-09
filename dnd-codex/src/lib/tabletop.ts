@@ -182,6 +182,16 @@ export function tokenRevealed(t: SceneToken, revealed: Set<string>): boolean {
   return false
 }
 
+/**
+ * Whether the DM may broadcast a live drag of this token to players with it
+ * over `cell` (T-181). Players get only what they could see: never a hidden
+ * token, and under fog only while its footprint is over revealed cells.
+ */
+export function dragSharedWithPlayers(t: SceneToken, cell: { col: number; row: number }, fog: { enabled: boolean; revealed: string[] } | null | undefined): boolean {
+  if (t.hidden) return false
+  return !fog?.enabled || tokenRevealed({ ...t, col: cell.col, row: cell.row }, new Set(fog.revealed))
+}
+
 // ── Measurement & area templates ───────────────────────────────────────────
 
 /** Feet represented by one grid square (D&D's standard 5-foot square). */

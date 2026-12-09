@@ -43,6 +43,9 @@ export const DEFAULT_ACCENT = '#a78bfa'
 export type PingMsg =
   | { t: 'p'; s: string; x: number; y: number; c: string; n: string; k: string; d: boolean; ts: number }
   | { t: 'c'; s: string; x: number; y: number; c: string; n: string; k: string; d: boolean; ts: number; end: boolean }
+  /** A live token drag (T-181): board point of the token's center; `end` on drop. */
+  | { t: 'g'; s: string; k: string; d: boolean; id: string; x: number; y: number; end: boolean; ts: number }
+  /** Old DM clients sent an "allow players" switch; nothing gates on it now (T-181). */
   | { t: 'ctl'; allow: boolean }
   | { t: 'hello' }
 
@@ -102,6 +105,20 @@ export function parseMsg(raw: unknown): PingMsg | null {
   const m = raw as Record<string, unknown>
   if (m.t === 'hello') return { t: 'hello' }
   if (m.t === 'ctl') return typeof m.allow === 'boolean' ? { t: 'ctl', allow: m.allow } : null
+  if (m.t === 'g') {
+    if (typeof m.k !== 'string' || typeof m.id !== 'string' || !finite(m.x) || !finite(m.y)) return null
+    return {
+      t: 'g',
+      s: typeof m.s === 'string' ? m.s.slice(0, 8) : '',
+      k: m.k.slice(0, 40),
+      d: m.d === true,
+      id: m.id.slice(0, 64),
+      x: m.x,
+      y: m.y,
+      end: m.end === true,
+      ts: finite(m.ts) ? m.ts : 0,
+    }
+  }
   if ((m.t !== 'p' && m.t !== 'c') || !finite(m.x) || !finite(m.y) || typeof m.k !== 'string') return null
   const k = m.k.slice(0, 40)
   const base = {
@@ -115,6 +132,35 @@ export function parseMsg(raw: unknown): PingMsg | null {
     ts: finite(m.ts) ? m.ts : 0,
   }
   return m.t === 'p' ? { t: 'p', ...base } : { t: 'c', ...base, end: m.end === true }
+}
+
+/** What a receiver knows when a message arrives. */
+export interface RecvCtx {
+  /** This user's sender key. */
+  me: string
+  /** This board's scene key. */
+  sk: string
+  /** The local "Show pings and cursors" preference. */
+  prefOn: boolean
+  /** The tab is in the background. */
+  hidden: boolean
+  /** Senders this viewer muted (the DM's menu). */
+  muted: ReadonlySet<string>
+}
+
+/**
+ * Whether a received message draws anything here. Nobody's role gates it: the
+ * DM sees players' pings, and players see the DM's and each other's (T-181, the
+ * owner's decision). Token drags show even with pings turned off, because they
+ * are the table moving, not chatter.
+ */
+export function shouldShow(m: PingMsg, c: RecvCtx): boolean {
+  if (m.t === 'ctl' || m.t === 'hello') return false
+  if (m.k === c.me) return false
+  if (m.s && m.s !== c.sk) return false
+  if (m.t === 'g') return true
+  if (!c.prefOn || c.hidden) return false
+  return m.d || !c.muted.has(m.k)
 }
 
 /**

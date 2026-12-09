@@ -579,6 +579,9 @@ export function PlayerLiveBoardView({
         <Tabletop
           fitWhole={phoneFs}
           pings={pings}
+          // T-181: a player's drags of their own tokens show live to everyone (the
+          // board only lets them drag tokens they control, which everyone sees).
+          shareDrag={() => true}
           overlays={
             <BoardOverlays
               grid={live.scene.grid}
