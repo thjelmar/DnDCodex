@@ -26,8 +26,8 @@ instead of in Claude's memory. Keep this file short.
 
 ## Next
 
-- Playtest findings are T-176 to T-194 (follow-ups of T-172). Owner agreed
-  the next batch is the game-breaking bugs: T-176 (player crash), T-177
+- Playtest findings are T-176 to T-194 (follow-ups of T-172). The Hub recommends
+  making the game-breaking bugs the next batch: T-176 (player crash), T-177
   (session ends on reload), T-178 (idle DM signed out), T-181 (pings).
 - T-179, T-180 and T-182 need a design pass first (maybe a migration).
 - The owner may delete T-114 and T-157 (dummy reports) on the Tickets page.
