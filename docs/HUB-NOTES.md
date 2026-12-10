@@ -17,7 +17,8 @@ instead of in Claude's memory. Keep this file short.
 - `main` = `b96fcd3` (second release on 2026-12-09: T-171, T-146, T-72,
   T-174, T-175, PRs #263 to #266). The first release that day was `8741a91`.
 - `dev` = `main` plus PRs #267 (T-176), #268 (T-177, T-178) and #269
-  (T-181), merged 2026-12-09 (`ebd8ce5`). All four tickets are in Testing.
+  (T-181), merged 2026-12-09 (`ebd8ce5`), and #270 (T-187 token labels),
+  merged 2026-12-10 (`64654b0`). All five tickets are in Testing.
   Merged `dev` type-checks and builds; the full e2e suite wasn't run.
 - Tickets access: the live server also accepts the private Cloudflare secret
   `TICKETS_ADMIN_EMAIL` (T-169). The owner added it and confirmed access on
@@ -28,7 +29,9 @@ instead of in Claude's memory. Keep this file short.
 
 ## Next
 
-- Next release ships T-176, T-177, T-178, T-181. Run the full e2e suite first.
+- Next release ships T-176, T-177, T-178, T-181, T-187. Run the full e2e
+  suite first. The owner checks T-187 (damage inside tokens, short names,
+  full name on tap) on an iPhone.
   After release the owner checks on the live site: player and DM pings both
   ways, player-to-player pings, live token drags (hidden tokens and fog stay
   hidden), DM reload keeps the live session and initiative, and an idle
