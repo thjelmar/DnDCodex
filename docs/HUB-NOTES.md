@@ -14,13 +14,13 @@ instead of in Claude's memory. Keep this file short.
 
 ## State
 
-- `main` = `b96fcd3` (second release on 2026-12-09: T-171, T-146, T-72,
-  T-174, T-175, PRs #263 to #266). The first release that day was `8741a91`.
-- `dev` = `main` plus PRs #267 (T-176), #268 (T-177, T-178) and #269
-  (T-181), merged 2026-12-09 (`ebd8ce5`), and #270 (T-187 token labels),
-  merged 2026-12-10 (`64654b0`), and #271 (T-197 demo hidden enemies,
-  `18333be`; owner tested the preview). All six tickets are in Testing.
-  Merged `dev` type-checks and builds; the full e2e suite wasn't run.
+- `main` = `95bfb40` (release on 2026-12-10: T-176, T-177, T-178, T-181,
+  T-187, T-197, PRs #267 to #271). Checks: typecheck, build, full e2e (1108
+  passed). Deeper audit ran (data deletion in T-178, demo reseed in T-197):
+  ship with notes; report in the side-session notes as
+  `release-audit-2026-12-10.md`. Previous release: `b96fcd3`.
+- `dev` = `main` plus this notes file.
+- What's New: the owner reads and approves every draft before it's committed.
 - Tickets access: the live server also accepts the private Cloudflare secret
   `TICKETS_ADMIN_EMAIL` (T-169). The owner added it and confirmed access on
   2026-12-09.
@@ -30,10 +30,8 @@ instead of in Claude's memory. Keep this file short.
 
 ## Next
 
-- Next release ships T-176, T-177, T-178, T-181, T-187, T-197. Run the full e2e
-  suite first. The owner checks T-187 (damage inside tokens, short names,
-  full name on tap) on an iPhone.
-  After release the owner checks on the live site: player and DM pings both
+- Owner checks on the live site after the 2026-12-10 release: T-187 on an
+  iPhone (damage inside tokens, short names, full name on tap), player and DM pings both
   ways, player-to-player pings, live token drags (hidden tokens and fog stay
   hidden), DM reload keeps the live session and initiative, and an idle
   sign-out shows **Sign in** instead of "doesn't exist".
@@ -41,6 +39,10 @@ instead of in Claude's memory. Keep this file short.
   stay in that browser until the next sign-in. Why the live sign-in dropped
   after about 6 minutes is unknown; check Supabase Auth logs if it recurs.
 - T-196 (hook after early return in `EditChrome.tsx`) is a follow-up of T-176.
+- Release audit follow-ups, owner wants them looked at: T-198 (shared computer
+  keeps cache after lost sign-in), T-199 (high: account switch wipe failure
+  leaves old cache visible), T-200 (old campaigns flash on account switch),
+  T-201 (DM cursor hints a hidden token's drag path).
 - Other playtest findings: T-183 to T-194 (follow-ups of T-172).
 - T-179, T-180 and T-182 need a design pass first (maybe a migration).
 - The owner may delete T-114 and T-157 (dummy reports) on the Tickets page.
