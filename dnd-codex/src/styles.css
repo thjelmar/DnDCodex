@@ -3862,6 +3862,8 @@ kbd {
 .tabletop-hp-fill.hp-hi { fill: #22c55e; }
 .tabletop-hp-fill.hp-mid { fill: #eab308; }
 .tabletop-hp-fill.hp-lo { fill: #ef4444; }
+/* Damage taken, inside the top of the token (T-187): a dark pill keeps it readable over any portrait. */
+.tabletop-dmg-bg { fill: rgba(20, 6, 8, 0.78); stroke: rgba(252, 165, 165, 0.55); stroke-width: 1px; vector-effect: non-scaling-stroke; }
 .tabletop-dmg { fill: #fca5a5; font-weight: 700; paint-order: stroke; stroke: rgba(0, 0, 0, 0.85); stroke-width: 3px; vector-effect: non-scaling-stroke; }
 .tabletop-cond-pip { stroke: rgba(0, 0, 0, 0.55); stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
 .tabletop-cond-pip.more { fill: #334155; }

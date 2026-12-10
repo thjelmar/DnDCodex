@@ -28,6 +28,7 @@ import {
   tokenRingWidth,
 } from '../lib/tabletop'
 import { conditionMeta } from '../lib/combat'
+import { fitLabels, labelWidth, type LabelBox } from '../lib/tokenLabels'
 import { conditionIcon } from '../lib/conditionIcons'
 import { conditionArt, coverCondition, coverBox } from '../lib/conditionArt'
 import { pinchStart, pinchMove, type PinchState } from '../lib/pinch'
@@ -130,6 +131,16 @@ interface Props {
   overlays?: ReactNode
 }
 
+/** A token's drawn radius: its footprint less a thin margin. */
+function tokenRadius(grid: SceneGrid, t: SceneToken): number {
+  return (t.size * grid.cellPx) / 2 - Math.max(1.5, grid.cellPx * 0.05)
+}
+
+/** Height of the HP bar under a token of radius `r`. */
+function hpBarHeight(r: number): number {
+  return Math.max(3.5, r * 0.16)
+}
+
 /**
  * A subtle rounded background behind a token's name/damage text, centered on
  * the token (x=0), so where two tokens sit side by side their labels each stay
@@ -137,12 +148,12 @@ interface Props {
  * Width is estimated from the text length (no per-token DOM measuring, so it
  * scales with the zoom-dependent font for free).
  */
-function LabelPill({ text, y, fontSize, color }: { text: string; y: number; fontSize: number; color?: string }) {
-  const w = text.length * fontSize * 0.56 + fontSize * 0.9
+function LabelPill({ text, y, fontSize, color, className }: { text: string; y: number; fontSize: number; color?: string; className?: string }) {
+  const w = labelWidth(text, fontSize)
   const h = fontSize * 1.4
   return (
     <rect
-      className="tabletop-label-bg"
+      className={`tabletop-label-bg${className ? ` ${className}` : ''}`}
       x={-w / 2}
       y={y - fontSize * 0.16}
       width={w}
@@ -816,6 +827,23 @@ export function Tabletop({
   const ordered = [...tokens].sort(
     (a, b) => Number(a.id === selectedId || a.id === dragPos?.id) - Number(b.id === selectedId || b.id === dragPos?.id),
   )
+  // Name labels (T-187): a label that would collide with a neighbor's is cut to
+  // its token's footprint; the selected or dragged token keeps its full name.
+  const labelGap = Math.max(2, 2.5 / transform.k)
+  const nameFont = Math.max(grid.cellPx * 0.26, 11 / transform.k)
+  const nameText = useMemo(() => {
+    const boxes: LabelBox[] = tokens
+      .filter((t) => t.label.trim())
+      .map((t) => {
+        const c = tokenCenter(grid, t)
+        const r = tokenRadius(grid, t)
+        const cc = combat?.[t.id]
+        const bar = cc && cc.hp != null && cc.maxHp != null && cc.maxHp > 0 ? hpBarHeight(r) + labelGap : 0
+        return { id: t.id, cx: c.x, top: c.y + r + labelGap + bar, footprint: t.size * grid.cellPx, label: t.label.trim() }
+      })
+    const full = new Set([selectedId, dragPos?.id].filter((x): x is string => !!x))
+    return fitLabels(boxes, nameFont, labelGap, full)
+  }, [tokens, grid, combat, nameFont, labelGap, selectedId, dragPos?.id])
   // Revealed cells for the fog mask, with the in-progress stroke applied live.
   const fogRevealed = useMemo(() => {
     if (!fog?.enabled) return null
@@ -1050,7 +1078,7 @@ export function Tabletop({
               const snapPx = snap ? cellToPx(grid, snap.col, snap.row) : null
               const halfPx = (t.size * grid.cellPx) / 2
               const c = snapPx ? { x: snapPx.x + halfPx, y: snapPx.y + halfPx } : tokenCenter(grid, t)
-              const r = (t.size * grid.cellPx) / 2 - Math.max(1.5, grid.cellPx * 0.05)
+              const r = tokenRadius(grid, t)
               const portrait = t.imageId ? portraits[t.imageId] : undefined
               const sel = t.id === selectedId
               const own = ownIds?.has(t.id) ?? false
@@ -1059,17 +1087,20 @@ export function Tabletop({
               // art; the rest stay as pips (and are filtered out of the arc).
               const coverName = cc?.conditions?.length ? coverCondition(cc.conditions) : undefined
               const coverArt = coverName ? conditionArt(coverName) : undefined
-              // Combat overlay stacks below the token — token → HP bar/damage →
-              // name — so the stat never covers the name. Conditions arc the top.
-              const belowGap = Math.max(2, 2.5 / transform.k)
-              const nameFont = Math.max(grid.cellPx * 0.26, 11 / transform.k)
+              // Below the token: HP bar, then name, so the bar never covers the
+              // name. Damage taken sits inside the token's top (T-187), so it
+              // can't run into a neighbor's name. Conditions arc the top edge.
               const hpTracked = !!cc && cc.hp != null && cc.maxHp != null && cc.maxHp > 0
               const showDmg = !!cc && !hpTracked && (cc.damageTaken ?? 0) > 0
-              const barH = Math.max(3.5, r * 0.16)
-              const dmgFont = Math.max(grid.cellPx * 0.24, 11 / transform.k)
-              const statH = hpTracked ? barH : showDmg ? dmgFont : 0
-              const statTop = r + belowGap
-              const nameTop = r + belowGap + (statH > 0 ? statH + belowGap : 0)
+              const barH = hpBarHeight(r)
+              const statTop = r + labelGap
+              const nameTop = r + labelGap + (hpTracked ? barH + labelGap : 0)
+              // Damage font: big enough to read when zoomed out (10 px on screen),
+              // otherwise scaled to the token. Its pill's center sits in the top
+              // part of the token, moved down only as far as it needs to stay in.
+              const dmgFont = Math.max(r * 0.5, 10 / transform.k)
+              const dmgY = Math.max(-r * 0.52, -r + dmgFont * 0.8)
+              const nameShown = nameText.get(t.id) ?? t.label
               return (
                 <g key={t.id}>
                   {resizing?.id === t.id && (
@@ -1190,22 +1221,20 @@ export function Tabletop({
                         </g>
                       )
                     })()}
-                    {showDmg && (
-                      <>
-                        <LabelPill text={`−${cc!.damageTaken}`} y={statTop} fontSize={dmgFont} color={t.color} />
-                        <text
-                          className="tabletop-dmg"
-                          y={statTop}
-                          textAnchor="middle"
-                          dominantBaseline="hanging"
-                          fontSize={dmgFont}
-                          pointerEvents="none"
-                        >
-                          −{cc!.damageTaken}
-                        </text>
-                      </>
-                    )}
-                    {t.label.trim() && <LabelPill text={t.label} y={nameTop} fontSize={nameFont} color={t.color} />}
+                    {showDmg && (() => {
+                      const text = `−${cc!.damageTaken}`
+                      const w = labelWidth(text, dmgFont)
+                      const h = dmgFont * 1.25
+                      return (
+                        <g pointerEvents="none">
+                          <rect className="tabletop-dmg-bg" x={-w / 2} y={dmgY - h / 2} width={w} height={h} rx={h / 2} />
+                          <text className="tabletop-dmg" y={dmgY} textAnchor="middle" dominantBaseline="central" fontSize={dmgFont}>
+                            {text}
+                          </text>
+                        </g>
+                      )
+                    })()}
+                    {nameShown.trim() && <LabelPill text={nameShown} y={nameTop} fontSize={nameFont} color={t.color} className="tabletop-name-bg" />}
                     <text
                       className="tabletop-label"
                       y={nameTop}
@@ -1213,7 +1242,7 @@ export function Tabletop({
                       dominantBaseline="hanging"
                       fontSize={nameFont}
                     >
-                      {t.label}
+                      {nameShown}
                     </text>
                     {own && <circle r={r + Math.max(3, r * 0.14)} className="tabletop-own-ring" />}
 
