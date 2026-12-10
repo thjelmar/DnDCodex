@@ -3,6 +3,7 @@ import type { Session, User } from '@supabase/supabase-js'
 import { supabase, isSupabaseConfigured } from '../lib/supabase'
 import { DEMO_PLAYER_ID, isDemo } from '../lib/demo'
 import { setTheme, normalizeTheme, normalizeAccent } from '../lib/theme'
+import { markChosenSignOut } from '../lib/accountScope'
 
 export type OAuthProvider = 'discord' | 'google'
 
@@ -140,6 +141,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   async function signOut() {
+    // Mark it as chosen, so sync evicts this account's cached campaigns (T-178).
+    markChosenSignOut()
     await supabase?.auth.signOut()
   }
 

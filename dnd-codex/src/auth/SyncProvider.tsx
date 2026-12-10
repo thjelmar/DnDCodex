@@ -20,6 +20,7 @@ import {
   clearAllLocalData,
   clearSyncedCache,
   isAccountSwitch,
+  takeChosenSignOut,
   setLastUserId,
 } from '../lib/accountScope'
 
@@ -78,9 +79,10 @@ export function SyncProvider({ children }: { children: ReactNode }) {
       setActiveUser(null)
       teardown()
       teardownGlobal()
-      // Only on an actual sign-out (was signed in), never on the initial
-      // pre-auth mount where userId starts null.
-      if (prev) clearSyncedCache().catch(() => {})
+      // Only when the user chose Sign out (was signed in), never on the initial
+      // pre-auth mount where userId starts null, and never when Supabase lost the
+      // session on its own (an idle tab whose refresh failed): T-178.
+      if (prev && takeChosenSignOut()) clearSyncedCache().catch(() => {})
       return
     }
 
