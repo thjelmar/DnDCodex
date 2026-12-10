@@ -375,9 +375,9 @@ export function PlayerLiveBoardView({
     }
   }
 
-  if (!user) return <p className="faint" style={{ fontSize: 13 }}>Sign in to see your DM's battle map.</p>
-  if (live.loading) return <p className="faint" style={{ fontSize: 13 }}>Loading…</p>
-  // Pings and colored cursors (T-102): players ping in their own color.
+  // Pings and colored cursors (T-102): players ping in their own color. Every hook runs before the
+  // early returns below: live.loading turns true again whenever the auth token refreshes, and a
+  // render that skips a hook crashes the page (React error #300, T-176).
   const pings = usePings({
     campaignId: live.scene ? linkedCampaignId : null,
     sceneId: live.scene?.sceneId ?? '',
@@ -386,6 +386,8 @@ export function PlayerLiveBoardView({
     savedColor: myColor,
     isDm: false,
   })
+  if (!user) return <p className="faint" style={{ fontSize: 13 }}>Sign in to see your DM's battle map.</p>
+  if (live.loading) return <p className="faint" style={{ fontSize: 13 }}>Loading…</p>
   if (!live.scene) {
     return (
       <>
