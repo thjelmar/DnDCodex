@@ -68,6 +68,7 @@ import {
   normalizeOffset,
   snapCenterToCell,
   tokenRevealed,
+  dragSharedWithPlayers,
 } from '../lib/tabletop'
 import { TokenIconPicker } from '../components/TokenIcon'
 import { getThumbnail } from '../lib/thumbnail'
@@ -1590,6 +1591,8 @@ export function SceneEditor({
           centerRef={centerRef}
           editable={!preview}
           canMoveToken={preview ? () => false : undefined}
+          // T-181: drags show live to players, but only of tokens they can see.
+          shareDrag={(t, cell) => live.isShowing && dragSharedWithPlayers(t, cell, fog)}
           fog={fog.enabled ? fog : null}
           fogTool={preview ? null : fogTool}
           fogBrush={fogBrush}

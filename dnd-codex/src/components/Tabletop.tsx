@@ -121,6 +121,10 @@ interface Props {
   focus?: { ids: string[]; seq: number } | null
   /** Shared pings and colored cursors (T-102). Omit for a board with neither. */
   pings?: PingsApi
+  /** Live token drags (T-181): whether this board shares a drag of `t` over
+   *  `cell` with everyone in the session. Omit to share none. Other users'
+   *  drags (from `pings`) always show on tokens this board has. */
+  shareDrag?: (t: SceneToken, cell: { col: number; row: number }) => boolean
   /** Extra SVG layers drawn above the map and grid and below templates, fog and
    *  tokens: the light tint, terrain and the range ring (T-103). */
   overlays?: ReactNode
@@ -190,6 +194,7 @@ export function Tabletop({
   showGroups = false,
   focus = null,
   pings,
+  shareDrag,
   overlays,
 }: Props) {
   const iconPaths = useTokenIconPaths()
@@ -453,6 +458,7 @@ export function Tabletop({
 
   /** Abandon whatever one finger was doing (token drag, fog stroke, ruler, ...). */
   function cancelStroke() {
+    endSharedDrag()
     drag.current = null
     fogLastCell.current = null
     setDragPos(null)
@@ -462,6 +468,34 @@ export function Tabletop({
     setMeasure(null)
     setTemplateAim(null)
     setTplDrag(null)
+  }
+
+  // Live token drags (T-181): the token whose drag is going out, if any. The
+  // shared point is the snapped cell's center, the spot the dragger sees.
+  const sharing = useRef<string | null>(null)
+  const snappedCenter = (t: SceneToken, x: number, y: number) => {
+    const raw = snapCenterToCell(grid, x, y, t.size)
+    const cell = nearestFreeCell(tokens, t.id, raw.col, raw.row, t.size)
+    const px = cellToPx(grid, cell.col, cell.row)
+    const half = (t.size * grid.cellPx) / 2
+    return { cell, x: px.x + half, y: px.y + half }
+  }
+  function shareDragAt(id: string, x: number, y: number) {
+    const t = tokens.find((tk) => tk.id === id)
+    if (!pings || !shareDrag || !t) return
+    const s = snappedCenter(t, x, y)
+    if (!shareDrag(t, s.cell)) return endSharedDrag() // e.g. into fog: players lose sight of it
+    sharing.current = id
+    pings.sendDrag(id, s.x, s.y, false)
+  }
+  /** End the shared drag: at the drop point, or back at the token's place. */
+  function endSharedDrag(at?: { x: number; y: number }) {
+    const id = sharing.current
+    sharing.current = null
+    const t = id ? tokens.find((tk) => tk.id === id) : undefined
+    if (!pings || !id || !t) return
+    const p = at ?? tokenCenter(grid, t)
+    pings.sendDrag(id, p.x, p.y, true)
   }
 
   // Pings and colored cursors: right click, long press, Ping tool, P key.
@@ -609,6 +643,7 @@ export function Tabletop({
       const p = toBoard(e.clientX, e.clientY)
       d.moved = true
       setDragPos({ id: d.id, x: p.x + d.dx, y: p.y + d.dy })
+      shareDragAt(d.id, p.x + d.dx, p.y + d.dy)
     } else if (d.kind === 'fog') {
       const p = toBoard(e.clientX, e.clientY)
       const c = pxToCell(grid, p.x, p.y)
@@ -685,7 +720,13 @@ export function Tabletop({
         // Land on the nearest open cell so tokens don't stack (overlapping labels).
         const cell = nearestFreeCell(tokens, t.id, raw.col, raw.row, t.size)
         if (cell.col !== t.col || cell.row !== t.row) onMoveToken(t.id, cell.col, cell.row)
+        if (sharing.current === t.id) {
+          const half = (t.size * grid.cellPx) / 2
+          const px = cellToPx(grid, cell.col, cell.row)
+          endSharedDrag({ x: px.x + half, y: px.y + half })
+        }
       }
+      endSharedDrag()
       setDragPos(null)
     } else if (d.kind === 'tmove' || d.kind === 'trot') {
       if (tplDrag && tplDrag.id === d.id) commitTemplate(d.id, { col: tplDrag.col, row: tplDrag.row, dir: tplDrag.dir })
@@ -997,7 +1038,10 @@ export function Tabletop({
 
             {ordered.map((raw) => {
               const t = resizing?.id === raw.id ? { ...raw, size: resizing.size } : raw
-              const live = dragPos?.id === t.id ? dragPos : null
+              // Your own drag, else another user's live drag of this token (T-181): the DM
+              // may drag any token, a player only one they control.
+              const remote = pings?.drags.find((g) => g.id === t.id && (g.d || g.k === t.controlledBy))
+              const live = dragPos?.id === t.id ? dragPos : remote ?? null
               // While dragging, the token snaps magnetically to the center of the
               // nearest open cell (footprint-aware) rather than free-floating under
               // the cursor; snapPx also frames that square (the ghost outline below).
