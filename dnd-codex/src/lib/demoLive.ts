@@ -48,6 +48,20 @@ function mapSvgUrl(): string {
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`
 }
 
+export interface DemoStagedEnemy {
+  id: string
+  name: string
+  initiative: number
+  hidden: boolean
+  token: LiveToken
+}
+
+/** The enemies "Stage a hidden enemy" adds, in order (one per press). */
+const STAGEABLE: { id: string; name: string; initiative: number; hp: number; col: number; row: number }[] = [
+  { id: 'demo-tok-lurker', name: 'Goblin Lurker', initiative: 17, hp: 9, col: 18, row: 2 },
+  { id: 'demo-tok-skulker', name: 'Goblin Skulker', initiative: 6, hp: 9, col: 17, row: 11 },
+]
+
 export interface DemoLiveState {
   /** True while the faux session is running (the page shows "Live"). */
   live: boolean
@@ -61,6 +75,10 @@ export interface DemoLiveState {
   myColor: string | null
   /** Hidden enemy hit points, by combatant id. Players never see these. */
   enemyHp: Record<string, { hp: number; maxHp: number }>
+  /** Enemies the DM staged while gathering (T-197). A hidden one has no token and no
+   *  row in what players read; revealing it adds its token, and its row once combat
+   *  is active (players see enemy rows only after Start combat, as in the real app). */
+  staged: DemoStagedEnemy[]
   /** What the DM did last, for the controls strip. */
   log: string[]
 }
@@ -115,6 +133,7 @@ function initial(): DemoLiveState {
     ],
     myColor: null,
     enemyHp: {},
+    staged: [],
     log: ['The demo session is live. You are the player; use Demo controls to play the DM.'],
   }
 }
@@ -203,6 +222,12 @@ function enemyRow(id: string, name: string, initiative: number, hp: number, orde
   }
 }
 
+function stagedRow(e: DemoStagedEnemy, order: number): LiveCombatRow {
+  const hp = state.enemyHp[e.id]?.hp ?? 1
+  const max = state.enemyHp[e.id]?.maxHp ?? hp
+  return { ...enemyRow(e.id, e.name, e.initiative, max, order), healthMarker: marker(hp, max) }
+}
+
 // ── DM actions (the controls strip) ────────────────────────────────────────
 
 export const demoDm = {
@@ -230,6 +255,8 @@ export const demoDm = {
     const enemyHp = { ...state.enemyHp }
     if (!hasRow(T_GOB)) { rows.push(enemyRow(T_GOB, 'Goblin', 15, 7, rows.length)); enemyHp[T_GOB] = { hp: 7, maxHp: 7 } }
     if (!hasRow(T_BOSS)) { rows.push(enemyRow(T_BOSS, 'Goblin Boss', 9, 21, rows.length)); enemyHp[T_BOSS] = { hp: 21, maxHp: 21 } }
+    // Staged enemies the DM revealed join the order; hidden ones stay out (T-197).
+    for (const e of state.staged) if (!e.hidden && !hasRow(e.id)) rows.push(stagedRow(e, rows.length))
     if (!cur) {
       // Started with no gathering phase: bring in the ally, but not the player (they have not joined).
       rows.push({ id: T_ALLY, controlledBy: ALLY_USER, source: 'dm', endTurnRequestedAt: null, name: 'Brother Corin', kind: 'pc', initiative: 12, sortOrder: 0, hp: 24, maxHp: 24, healthMarker: null, conditions: [], groupCount: null })
@@ -306,8 +333,46 @@ export const demoDm = {
     }
   },
 
+  /** Stage the next hidden enemy (T-197): the DM has it, players see nothing yet.
+   *  Needs an initiative call or a fight, like adding to the real Run panel's order. */
+  stageHidden() {
+    if (!state.combat) return
+    const next = STAGEABLE.find((e) => !state.staged.some((s) => s.id === e.id))
+    if (!next) return
+    const token: LiveToken = { id: next.id, label: next.name, color: '#7f1d1d', col: next.col, row: next.row, size: 1, portrait: null, icon: null, shape: null, controlledBy: null, combat: null }
+    set(
+      (s) => ({
+        staged: [...s.staged, { id: next.id, name: next.name, initiative: next.initiative, hidden: true, token }],
+        enemyHp: { ...s.enemyHp, [next.id]: { hp: next.hp, maxHp: next.hp } },
+      }),
+      `Staged ${next.name}, hidden from players. Use the eye to reveal it.`,
+    )
+  },
+
+  /** The eye button on a staged enemy: the same toggle as the Run panel's. Revealing adds
+   *  its token to the players' map at once; its row joins now if combat is active, else
+   *  at Start combat. Hiding takes both away again. */
+  setHidden(id: string, hidden: boolean) {
+    const e = state.staged.find((s) => s.id === id)
+    if (!e || e.hidden === hidden) return
+    const tokens = hidden ? state.tokens.filter((t) => t.id !== id) : [...state.tokens.filter((t) => t.id !== id), e.token]
+    set(
+      { staged: state.staged.map((s) => (s.id === id ? { ...s, hidden } : s)), tokens },
+      hidden ? `Hid ${e.name} from players.` : `Revealed ${e.name} to players.`,
+    )
+    const c = state.combat
+    if (!c || c.phase !== 'active') return
+    const rows = hidden ? c.rows.filter((r) => r.id !== id) : c.rows.some((r) => r.id === id) ? c.rows : withOrder([...c.rows, stagedRow(e, c.rows.length)])
+    // The acting row keeps its turn; a hidden row that was acting hands it to the next.
+    let activeIds = c.activeIds.filter((x) => rows.some((r) => r.id === x))
+    if (activeIds.length === 0 && rows.length) activeIds = [rows[0].id]
+    commitCombat({ ...c, rows, activeIds })
+  },
+
   /** Stop sharing the fight: the players' initiative goes back to the empty state. */
   endCombat() {
+    // Staged enemies belong to the fight: hidden ones go; revealed tokens stay on the map.
+    set({ staged: [] })
     commitCombat(null, 'Ended combat.')
   },
 

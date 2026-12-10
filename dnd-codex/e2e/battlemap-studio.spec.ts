@@ -198,17 +198,17 @@ test.describe('battle map studio', () => {
     await expect(sec('character')).toHaveCount(0)
     await chip('All').click()
     // Fold Enemies: its rows go, its header stays.
-    await sec('enemy').getByRole('button', { name: 'Enemies 3', exact: true }).click()
+    await sec('enemy').getByRole('button', { name: 'Enemies 4', exact: true }).click()
     await expect(sec('enemy').getByRole('button', { name: 'Mordrek', exact: true })).toHaveCount(0)
-    await sec('enemy').getByRole('button', { name: 'Enemies 3', exact: true }).click()
+    await sec('enemy').getByRole('button', { name: 'Enemies 4', exact: true }).click()
     await expect(sec('enemy').getByRole('button', { name: 'Mordrek', exact: true })).toBeVisible()
     // Hide all, then show all.
     await sec('enemy').getByRole('button', { name: 'Enemies actions' }).click()
     await page.getByRole('menuitem', { name: 'Hide all from players' }).click()
-    await expect(sec('enemy').getByRole('button', { name: /^Show .* to players$/ })).toHaveCount(3)
+    await expect(sec('enemy').getByRole('button', { name: /^Show .* to players$/ })).toHaveCount(4)
     await sec('enemy').getByRole('button', { name: 'Enemies actions' }).click()
     await page.getByRole('menuitem', { name: 'Show all to players' }).click()
-    await expect(sec('enemy').getByRole('button', { name: /^Hide .* from players$/ })).toHaveCount(3)
+    await expect(sec('enemy').getByRole('button', { name: /^Hide .* from players$/ })).toHaveCount(4)
   })
 
   test('the token card shows what a token has, takes a manual speed, and opens the stat block', async ({ page }) => {
