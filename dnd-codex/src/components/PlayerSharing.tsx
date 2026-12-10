@@ -59,6 +59,23 @@ export function PlayerSharingBar({ combat }: { combat: ReturnType<typeof useComb
   )
 }
 
+/** The eye toggle that hides a combatant from players or shows it. Also drives the
+ *  demo's staged enemies (DemoLiveControls), so both look and read the same. */
+export function HideFromPlayersButton({ name, hidden, onHide }: { name: string; hidden: boolean; onHide: (hidden: boolean) => void }) {
+  return (
+    <button
+      className="btn ghost small"
+      onClick={() => onHide(!hidden)}
+      aria-pressed={hidden}
+      aria-label={hidden ? `Show ${name} to players` : `Hide ${name} from players`}
+      title={hidden ? 'Hidden from players. Click to show.' : 'Visible to players. Click to hide.'}
+      data-testid="hide-from-players"
+    >
+      <Icon name={hidden ? 'eye-off' : 'eye'} size={14} />
+    </button>
+  )
+}
+
 /** Per-combatant controls: hide from players, who controls it, and its marker override. */
 export function PlayerShareControls({
   c,
@@ -75,19 +92,9 @@ export function PlayerShareControls({
   const ctx = useRevealContext()
   const members = useCombatMembers()
   if (!ctx?.isDm) return null
-  const hidden = !!c.hiddenFromPlayers
   return (
     <>
-      <button
-        className="btn ghost small"
-        onClick={() => onHide(!hidden)}
-        aria-pressed={hidden}
-        aria-label={hidden ? `Show ${c.name} to players` : `Hide ${c.name} from players`}
-        title={hidden ? 'Hidden from players. Click to show.' : 'Visible to players. Click to hide.'}
-        data-testid="hide-from-players"
-      >
-        <Icon name={hidden ? 'eye-off' : 'eye'} size={14} />
-      </button>
+      <HideFromPlayersButton name={c.name} hidden={!!c.hiddenFromPlayers} onHide={onHide} />
       {!eyeOnly && (members.length > 0 || !c.isPC) && (
         <details className="combat-share">
           <summary title="Player controls">Players</summary>

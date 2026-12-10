@@ -469,6 +469,8 @@ const scenes: Scene[] = [
       tok('demo-tok-thug1', 'Thug', '#b91c1c', 7, 5, { kind: 'enemy' }),
       tok('demo-tok-thug2', 'Thug', '#b91c1c', 8, 6, { kind: 'enemy' }),
       tok('demo-tok-crate', 'Crate', '#92400e', 5, 3, { icon: '📦', shape: 'square', kind: 'prop' }),
+      // T-197: a hidden enemy, so the demo shows hiding. The DM sees it dimmed; players never do.
+      tok('demo-tok-lurker', 'Goblin Lurker', '#7f1d1d', 10, 0, { kind: 'enemy', hidden: true }),
     ],
     createdAt: T,
     updatedAt: T,
@@ -565,7 +567,7 @@ const playerCharacter: PlayerNote = {
  * database that was seeded under a different version is wiped and reseeded on the
  * next demo entry. See docs/DEMO.md.
  */
-export const DEMO_SEED_VERSION = 1
+export const DEMO_SEED_VERSION = 2
 
 export const DEMO_SNAPSHOT: DatabaseSnapshot = {
   version: 8,

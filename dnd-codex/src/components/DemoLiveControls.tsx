@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { demoDm, useDemoLive } from '../lib/demoLive'
 import { isDemo } from '../lib/demo'
 import { Icon } from './Icon'
+import { HideFromPlayersButton } from './PlayerSharing'
 
 /**
  * "Demo controls": plays the DM for the faux live session (lib/demoLive.ts), so one person
@@ -34,6 +35,24 @@ export function DemoLiveControls() {
             <button type="button" className="btn small" data-testid="demo-end" onClick={demoDm.endCombat} disabled={!c}>End combat</button>
             <button type="button" className="btn small" data-testid="demo-ping" onClick={demoDm.ping}>Ping the map</button>
             <button type="button" className="btn small ghost" data-testid="demo-reset" onClick={demoDm.reset}>Reset demo</button>
+          </div>
+          <div className="demo-ctl-row" data-testid="demo-staged">
+            <button
+              type="button"
+              className="btn small"
+              data-testid="demo-stage"
+              onClick={demoDm.stageHidden}
+              disabled={!c || demo.staged.length >= 2}
+              title={c ? 'Add an enemy players can’t see yet' : 'Ask players for initiative first'}
+            >
+              Stage a hidden enemy
+            </button>
+            {demo.staged.map((e) => (
+              <span key={e.id} className="demo-ctl-staged">
+                {e.name}
+                <HideFromPlayersButton name={e.name} hidden={e.hidden} onHide={(h) => demoDm.setHidden(e.id, h)} />
+              </span>
+            ))}
           </div>
           <div className="demo-ctl-row">
             <label className="demo-ctl-lbl">
