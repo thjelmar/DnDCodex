@@ -16,6 +16,19 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-10',
+    title: 'Steadier live sessions',
+    changes: [
+      { kind: 'fixed', text: 'A player\'s screen no longer crashes with "Something went wrong" during a live session, for example while the Game Master is gathering initiative.' },
+      { kind: 'fixed', text: 'Reloading the page, or an app update, no longer ends a live session. Run mode shows "Checking live session…" for a moment, and players keep their place in the turn order.' },
+      { kind: 'fixed', text: 'If you\'re signed out after being away for a while, your campaign page now says you\'re signed out and offers Sign in, instead of saying the campaign doesn\'t exist. Your campaigns stay on the device until you choose Sign out.' },
+      { kind: 'fixed', text: 'Pings on the battle map now reach everyone in a live session: players see the Game Master\'s pings, the Game Master sees players\' pings, and players see each other\'s.' },
+      { kind: 'new', text: 'When someone drags a token during a live session, everyone sees it move. Hidden tokens and moves into fog stay hidden from players.' },
+      { kind: 'improved', text: 'On the battle map, a token\'s damage now shows inside the top of the token. When tokens stand close together, their names are shortened so they don\'t overlap. Tap or click a token to see its full name.' },
+      { kind: 'new', text: 'The demo now has hidden enemies. On its battle map, a hidden goblin waits in a corner, and in the demo live session you can add hidden enemies to the turn order and reveal them with the eye button.' },
+    ],
+  },
+  {
     date: '2026-12-09',
     title: 'Easier character sheets and a steadier menu',
     changes: [
