@@ -6507,3 +6507,7 @@ a.player-character-card { text-decoration: none; color: inherit; }
   -webkit-mask: center / contain no-repeat;
   mask: center / contain no-repeat;
 }
+/* Keep the brand rows exactly as tall as before the mark was enlarged. */
+.glyph:has(> .logo-mark) { display: flex; }
+.brand .glyph > .logo-mark { margin-block: 3px; margin-inline-end: -5px; } /* title stays where it was */
+.topbar-brand .glyph > .logo-mark { margin-block: 2.75px; margin-inline-end: -4px; }
