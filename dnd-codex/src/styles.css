@@ -6498,3 +6498,16 @@ a.player-character-card { text-decoration: none; color: inherit; }
 .persist-status { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 10px; }
 .persist-status .tag[data-state='persisted'] { color: var(--good); }
 .persist-status .tag[data-state='not-persisted'], .persist-status .tag[data-state='unsupported'] { color: var(--danger); }
+
+/* Brand icon: the favicon artwork, painted in the accent colour (T-205). */
+.logo-mark {
+  display: inline-block;
+  flex: none;
+  background-color: var(--accent);
+  -webkit-mask: center / contain no-repeat;
+  mask: center / contain no-repeat;
+}
+/* Keep the brand rows exactly as tall as before the mark was enlarged. */
+.glyph:has(> .logo-mark) { display: flex; }
+.brand .glyph > .logo-mark { margin-block: 3px; margin-inline-end: -5px; } /* title stays where it was */
+.topbar-brand .glyph > .logo-mark { margin-block: 2.75px; margin-inline-end: -4px; }

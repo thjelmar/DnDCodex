@@ -1,4 +1,5 @@
 import { APP_NAME } from './lib/appName'
+import { LogoMark } from './components/LogoMark'
 import { useEffect, useRef, useState, Suspense, Component, type ReactNode, type ErrorInfo } from 'react'
 import { HashRouter, Routes, Route, NavLink, Link, Navigate, useParams, useLocation, useNavigate } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -220,7 +221,7 @@ function Sidebar({
     // Section headers are buttons, not links, so they keep expanding in place (T-56).
     <nav className="sidebar" onClick={(e) => { if ((e.target as HTMLElement).closest('a')) onNavigate() }}>
       <div className="brand">
-        <span className="glyph"><Icon name="swords" size={22} /></span>
+        <span className="glyph"><LogoMark size={27} /></span>
         <span>{APP_NAME}</span>
         <button
           className="sidebar-collapse-btn"
@@ -650,7 +651,7 @@ export function App() {
               <Icon name={navOpen ? 'x' : 'menu'} color="currentColor" />
             </button>
             <Link to="/" className="topbar-brand" onClick={closeNav}>
-              <span className="glyph" aria-hidden><Icon name="swords" size={19} /></span>
+              <span className="glyph" aria-hidden><LogoMark size={23} /></span>
               <span>{APP_NAME}</span>
             </Link>
             <TopbarSignIn />
