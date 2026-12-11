@@ -17,6 +17,7 @@ import { CharacterAvatar } from '../components/CharacterAvatar'
 import { characterSubtitle, pickActiveCharacter } from '../lib/characters'
 import { TagInput } from '../components/TagInput'
 import { CampaignLinks } from '../components/CampaignLinks'
+import { SharedLinks, useSharedLinks } from '../components/SharedLinks'
 import { ThoughtMap, type MapConfig } from '../components/ThoughtMap'
 import { PlayerNav } from '../components/PlayerNav'
 import { SessionStatusBadge } from '../components/SessionStatusBadge'
@@ -113,6 +114,7 @@ export function PlayerNotesPage() {
   }, [searchParams, setSearchParams])
 
   const sharedRows = useSharedEntities(campaign?.linkedCampaignId)
+  const dmLinks = useSharedLinks(campaign?.linkedCampaignId)
   const liveSession = useLiveSession(campaign?.linkedCampaignId)
   const schedule = useSessionSchedule(campaign?.linkedCampaignId)
   // The one session indicator: live wins, otherwise the DM's schedule decides.
@@ -288,6 +290,11 @@ export function PlayerNotesPage() {
         A campaign you're playing in — your journal, character, and notes.
       </div>
 
+      {dmLinks.length > 0 && (
+        <div style={{ marginBottom: 12 }}>
+          <SharedLinks links={dmLinks} />
+        </div>
+      )}
       <div className="row wrap between" style={{ gap: 10, marginBottom: 20, alignItems: 'center' }}>
         <CampaignLinks campaignId={campaign.id} links={campaign.externalLinks ?? []} />
       </div>

@@ -1,8 +1,10 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Icon } from './Icon'
 import { CampaignLinks } from './CampaignLinks'
 import { DiscordVoiceSettings } from './DiscordVoiceSettings'
+import { publishCampaignLinks } from '../auth/cloud'
+import { useAuth } from '../auth/AuthProvider'
 import type { Campaign } from '../db/types'
 
 // One Overview card with two sections, Links and Voice, split by a thin line. Each
@@ -53,6 +55,16 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 export function LinksVoiceCard({ campaign }: { campaign: Campaign }) {
+  // Publish the links so invited players can see them (best effort, no-op when
+  // the campaign isn't shared yet or you're signed out).
+  const { user } = useAuth()
+  const userId = user?.id
+  const linksKey = JSON.stringify(campaign.externalLinks ?? [])
+  useEffect(() => {
+    if (campaign.role !== 'dm' || !userId) return
+    void publishCampaignLinks(campaign.id, campaign.externalLinks ?? [])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [campaign.id, linksKey, userId])
   return (
     <section className="ov-panel ov-duo" aria-label="Links and voice">
       <Section title="Links">

@@ -2,7 +2,9 @@ import { supabase } from '../lib/supabase'
 import { isDemo } from '../lib/demo'
 import { demoPlayer, getDemoLive, isDemoCloud } from '../lib/demoLive'
 import type { RevealedEntity } from '../lib/reveal'
-import type { WorldPin } from '../db/types'
+import type { ExternalLink, WorldPin } from '../db/types'
+import { db } from '../db/db'
+import { LINKS_KIND, linksSnapshot, linksFromSnapshot } from '../lib/sharedLinks'
 import {
   toAppNotification,
   type AppNotification,
@@ -764,6 +766,7 @@ export async function getSharedEntities(cloudCampaignId: string): Promise<Shared
     .from('shared_entities')
     .select('id, kind, data, pushed_at')
     .eq('campaign_id', cloudCampaignId)
+    .neq('kind', LINKS_KIND)
     .order('pushed_at', { ascending: false })
   if (error || !data) return []
   return data.map((r) => ({
@@ -772,6 +775,38 @@ export async function getSharedEntities(cloudCampaignId: string): Promise<Shared
     data: r.data as RevealedEntity,
     pushedAt: r.pushed_at as string,
   }))
+}
+
+/** DM: publish the campaign's links for players (best effort; the campaign
+ *  must already be shared). The row id is the campaign id. */
+export async function publishCampaignLinks(campaignId: string, links: ExternalLink[]): Promise<void> {
+  if (!supabase || demoSkipsCloud()) return
+  try {
+    await supabase.from('shared_entities').upsert(
+      { id: campaignId, campaign_id: campaignId, kind: LINKS_KIND, data: linksSnapshot(links), pushed_at: new Date().toISOString() },
+      { onConflict: 'id' },
+    )
+  } catch {
+    // Not shared yet, or offline. The next change publishes again.
+  }
+}
+
+/** The DM's links for a campaign the player joined. In the demo they come from
+ *  the demo DM campaign, since the demo never reaches Supabase. */
+export async function getSharedLinks(cloudCampaignId: string): Promise<ExternalLink[]> {
+  if (isDemoCloud(cloudCampaignId)) {
+    const dm = await db.campaigns.filter((c) => c.role === 'dm').first()
+    return linksFromSnapshot({ links: dm?.externalLinks })
+  }
+  if (!supabase || demoSkipsCloud()) return []
+  const { data, error } = await supabase
+    .from('shared_entities')
+    .select('data')
+    .eq('campaign_id', cloudCampaignId)
+    .eq('kind', LINKS_KIND)
+    .maybeSingle()
+  if (error || !data) return []
+  return linksFromSnapshot(data.data)
 }
 
 // --- Notifications (T-19 Phase 2) ------------------------------------------
