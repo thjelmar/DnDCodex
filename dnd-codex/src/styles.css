@@ -5354,22 +5354,16 @@ html { background: var(--bg); }
   .app:not([data-demo]) .sidebar { top: calc(54px + var(--sat) + var(--tb-fade)); }
 }
 
-/* Home-screen app on a wide screen (iPad, T-203): there is no top bar, so iOS 26 sees no
-   pinned header and blurs the top ~100px (logo, heading, buttons). T-163 fixed this for the
-   phone-width top bar. Here a thin opaque strip pinned over the status-bar inset plays the
-   same role. It spans the whole width, ignores taps and sits under dialogs. */
+/* Home-screen app on a wide screen (iPad, T-203): there is no top bar. iOS 26 draws a blurred
+   fade under the status bar (about 60pt tall in total) over whatever sits there, and the
+   sidebar's logo and the page heading start at the very top, inside it. Start both below the
+   status bar (--sat) plus a fade allowance (--tb-fade) so nothing readable sits in the fade.
+   A pinned strip (PR #273) did not help and cut the title off, so it is gone. Phone-width and
+   phone-landscape shells have their own rules above and are excluded. */
 @media (display-mode: standalone) and (min-width: 821px) and (not ((pointer: coarse) and (max-height: 500px))) {
-  .app:not([data-demo])::before {
-    content: '';
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: calc(var(--sat) + 4px);
-    background: var(--bg);
-    pointer-events: none;
-    z-index: 5;
-  }
+  :root { --tb-fade: 16px; }
+  .app:not([data-demo]) .sidebar { padding-top: calc(18px + var(--sat) + var(--tb-fade)); }
+  .app:not([data-demo]) .content { padding-top: calc(28px + var(--sat) + var(--tb-fade)); }
 }
 
 /* Battle map studio: bars and the rail paint to the edge; their controls stay inside. */
