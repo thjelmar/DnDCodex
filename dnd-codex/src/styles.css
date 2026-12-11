@@ -5354,6 +5354,24 @@ html { background: var(--bg); }
   .app:not([data-demo]) .sidebar { top: calc(54px + var(--sat) + var(--tb-fade)); }
 }
 
+/* Home-screen app on a wide screen (iPad, T-203): there is no top bar, so iOS 26 sees no
+   pinned header and blurs the top ~100px (logo, heading, buttons). T-163 fixed this for the
+   phone-width top bar. Here a thin opaque strip pinned over the status-bar inset plays the
+   same role. It spans the whole width, ignores taps and sits under dialogs. */
+@media (display-mode: standalone) and (min-width: 821px) and (not ((pointer: coarse) and (max-height: 500px))) {
+  .app:not([data-demo])::before {
+    content: '';
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: calc(var(--sat) + 4px);
+    background: var(--bg);
+    pointer-events: none;
+    z-index: 5;
+  }
+}
+
 /* Battle map studio: bars and the rail paint to the edge; their controls stay inside. */
 .bm-top { padding-right: calc(12px + var(--sar)); }
 .bm-studio.expanded .bm-rail { width: calc(48px + var(--sal)); padding-left: var(--sal); padding-top: calc(8px + var(--sat)); }
