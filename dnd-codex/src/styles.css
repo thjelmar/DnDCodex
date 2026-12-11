@@ -4048,8 +4048,7 @@ kbd {
    the dashboard for users who have campaigns.
    --------------------------------------------------------------------------- */
 .home-hero { text-align: center; padding: 48px 20px 38px; border-bottom: 1px solid var(--border); }
-.home-hero-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 26px; }
-.home-brand { display: flex; align-items: center; gap: 10px; font-family: var(--serif); font-size: 20px; }
+.home-hero-top { display: flex; align-items: center; justify-content: flex-end; margin-bottom: 26px; }
 .home-hero h1 { font-size: 38px; line-height: 1.15; margin: 0 auto 14px; max-width: 620px; }
 .home-hero > p { color: var(--text-dim); font-size: 17px; max-width: 520px; margin: 0 auto 24px; line-height: 1.6; }
 .home-cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }

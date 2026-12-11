@@ -1,4 +1,3 @@
-import { APP_NAME } from '../lib/appName'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams, Link } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -181,12 +180,11 @@ export function HomePage() {
     return (
       <div className="content home">
         <div className="home-hero">
-          <div className="home-hero-top">
-            <div className="home-brand"><Icon name="swords" size={22} /> {APP_NAME}</div>
-            {configured && !user && (
+          {configured && !user && (
+            <div className="home-hero-top">
               <button className="btn" onClick={() => setSignInOpen(true)}>Sign in</button>
-            )}
-          </div>
+            </div>
+          )}
           <h1>Run your whole campaign in one place</h1>
           <p>Session notes, NPCs, maps, battle maps, and scheduling — local-first, free, and yours. Works offline, syncs when you sign in.</p>
           <div className="home-cta">
