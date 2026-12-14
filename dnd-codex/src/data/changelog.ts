@@ -16,6 +16,16 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-14',
+    title: 'Your DM\'s links, and a cleaner top',
+    changes: [
+      { kind: 'new', text: 'Players now see the links your DM adds to a campaign, such as a D&D Beyond character sheet, in a "From your DM" row on the campaign page. The links are read-only.' },
+      { kind: 'fixed', text: 'On iPad, the top of the app no longer looks blurry when it runs from the Home Screen, and the Squonk\'s Table title is fully visible.' },
+      { kind: 'improved', text: 'The Squonk\'s Table logo now uses the same gem as the browser tab icon, and it\'s larger and clearer.' },
+      { kind: 'improved', text: 'The home page no longer repeats the Squonk\'s Table title when the side menu already shows it.' },
+    ],
+  },
+  {
     date: '2026-12-10',
     title: 'Steadier live sessions',
     changes: [
