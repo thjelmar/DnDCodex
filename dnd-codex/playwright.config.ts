@@ -17,6 +17,9 @@ if (process.env.E2E_LIVE === '1' && !liveIsLocal) {
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
+  // Playwright's default is half the CPU threads (12 on the owner's PC), which ran it
+  // out of memory. `--workers=N` on the command line still overrides this.
+  workers: 4,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: [['list']],
