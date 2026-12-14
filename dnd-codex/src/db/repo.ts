@@ -105,6 +105,13 @@ export async function createCampaign(
 export async function findOrCreateLinkedPlayerCampaign(cloudId: Id, name: string): Promise<Campaign> {
   const existing = await db.campaigns.filter((c) => c.linkedCampaignId === cloudId).first()
   if (existing) return existing
+  // Rejoining after being removed: take up the old campaign, notes and all.
+  const former = await db.campaigns.filter((c) => c.removedFromCampaignId === cloudId).first()
+  if (former) {
+    const patch = { archived: false, linkedCampaignId: cloudId, removedFromCampaignId: null }
+    await updateCampaign(former.id, patch)
+    return { ...former, ...patch }
+  }
   return createCampaign({ name, role: 'player', linkedCampaignId: cloudId })
 }
 

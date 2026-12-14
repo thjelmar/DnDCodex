@@ -13,6 +13,7 @@ import {
   onSyncStatus,
   type SyncStatus,
 } from '../lib/sync'
+import { reconcileMemberships } from '../lib/membership'
 import { bootstrapGlobal, teardownGlobal, syncGlobal, repairGlobalSync } from '../lib/globalSync'
 import { isDemo } from '../lib/demo'
 import { loadSyncedCampaigns } from '../lib/syncQueue'
@@ -97,6 +98,8 @@ export function SyncProvider({ children }: { children: ReactNode }) {
       setLastUserId(userId)
       setActiveUser(userId)
       await bootstrap(userId)
+      // After the pull, so campaigns new to this device are checked too.
+      if (!cancelled) await reconcileMemberships(userId).catch(() => {})
       await bootstrapGlobal(userId).catch(() => {})
       if (!cancelled) bootstrapped.current = true
     })()
@@ -139,6 +142,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     if (!userId) return
     const flush = () => {
       syncAll(userId).catch(() => {})
+      reconcileMemberships(userId).catch(() => {})
       syncGlobal(userId).catch(() => {})
     }
     const onVisible = () => {

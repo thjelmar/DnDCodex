@@ -1,6 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { useAuth } from './AuthProvider'
-import { enableCampaignSharing, getCampaignJoinCode, getCampaignMembers, type Member } from './cloud'
+import {
+  enableCampaignSharing,
+  getCampaignInvite,
+  getCampaignMembers,
+  removeCampaignMember,
+  replaceJoinCode,
+  type Member,
+} from './cloud'
+import { useConfirm } from '../components/ConfirmDialog'
 import { Icon } from '../components/Icon'
 import { relativeTime, formatDate } from '../lib/format'
 
@@ -12,19 +20,25 @@ import { relativeTime, formatDate } from '../lib/format'
 export function InvitePlayers({ campaign }: { campaign: { id: string; name: string } }) {
   const { configured, user } = useAuth()
   const [code, setCode] = useState<string | null>(null)
+  const [ownerId, setOwnerId] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [copied, setCopied] = useState(false)
   const [linkCopied, setLinkCopied] = useState(false)
   const [error, setError] = useState('')
   const [open, setOpen] = useState(false)
   const wrapRef = useRef<HTMLDivElement>(null)
+  const confirm = useConfirm()
 
   // If this campaign is already registered, know its code straight away.
   useEffect(() => {
     if (!user) return
     let cancelled = false
-    getCampaignJoinCode(campaign.id)
-      .then((c) => !cancelled && setCode(c))
+    getCampaignInvite(campaign.id)
+      .then((invite) => {
+        if (cancelled) return
+        setCode(invite.code)
+        setOwnerId(invite.ownerId)
+      })
       .catch(() => {})
     return () => {
       cancelled = true
@@ -34,10 +48,14 @@ export function InvitePlayers({ campaign }: { campaign: { id: string; name: stri
   // Close the popover on outside click / Escape.
   useEffect(() => {
     if (!open) return
+    // A confirmation dialog opened from here renders into <body>: using it
+    // mustn't count as leaving the popover.
     const onDown = (e: MouseEvent) => {
+      if ((e.target as Element).closest?.('.modal-backdrop')) return
       if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(false)
     }
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
+    const onKey = (e: KeyboardEvent) =>
+      e.key === 'Escape' && !document.querySelector('.modal-backdrop') && setOpen(false)
     document.addEventListener('mousedown', onDown)
     document.addEventListener('keydown', onKey)
     return () => {
@@ -48,11 +66,43 @@ export function InvitePlayers({ campaign }: { campaign: { id: string; name: stri
 
   if (!configured || !user) return null
 
+  const isOwner = ownerId === user.id
+
+  async function newCode() {
+    setError('')
+    try {
+      setCode(await replaceJoinCode(campaign.id))
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Couldn’t make a new invite code.')
+    }
+  }
+
+  async function confirmNewCode() {
+    const ok = await confirm({
+      title: 'Make a new invite code?',
+      message: 'Old invite links and the old code stop working. Current players stay in the campaign.',
+      confirmLabel: 'New invite code',
+    })
+    if (ok) await newCode()
+  }
+
+  // The removed player still knows the code, so offer to change it straight away.
+  async function offerNewCode(name: string) {
+    const ok = await confirm({
+      title: 'Make a new invite code?',
+      message: `${name} was removed. The current invite code still works, so they could use it to rejoin. A new code stops old invite links, and current players stay.`,
+      confirmLabel: 'New invite code',
+      cancelLabel: 'Keep this code',
+    })
+    if (ok) await newCode()
+  }
+
   async function invite() {
     setBusy(true)
     setError('')
     try {
       setCode(await enableCampaignSharing(campaign, user!.id))
+      setOwnerId((await getCampaignInvite(campaign.id)).ownerId)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not enable sharing.')
     } finally {
@@ -89,7 +139,7 @@ export function InvitePlayers({ campaign }: { campaign: { id: string; name: stri
   }
 
   return (
-    <div ref={wrapRef} style={{ position: 'relative' }}>
+    <div ref={wrapRef} className="invite-wrap">
       <button
         className="btn small"
         onClick={() => setOpen((o) => !o)}
@@ -100,12 +150,8 @@ export function InvitePlayers({ campaign }: { campaign: { id: string; name: stri
 
       {open && (
         <div
-          className="card"
+          className="card invite-pop"
           style={{
-            position: 'absolute',
-            top: 'calc(100% + 6px)',
-            right: 0,
-            width: 272,
             zIndex: 50,
             padding: 12,
             cursor: 'default',
@@ -152,7 +198,12 @@ export function InvitePlayers({ campaign }: { campaign: { id: string; name: stri
               <p className="faint mb-0" style={{ fontSize: 12, marginTop: 8 }}>
                 Players enter this under “Join a campaign” to link their account.
               </p>
-              <MemberList campaignId={campaign.id} />
+              {isOwner && (
+                <button className="btn ghost small" style={{ marginTop: 6 }} onClick={confirmNewCode}>
+                  <Icon name="key" size={13} /> New invite code
+                </button>
+              )}
+              <MemberList campaignId={campaign.id} canRemove={isOwner} onRemoved={offerNewCode} />
             </>
           ) : (
             <>
@@ -182,9 +233,44 @@ export function InvitePlayers({ campaign }: { campaign: { id: string; name: stri
  * it reflects the current roster. The DM's own 'dm' membership is left out; this
  * is the players' list.
  */
-function MemberList({ campaignId }: { campaignId: string }) {
+function MemberList({
+  campaignId,
+  canRemove,
+  onRemoved,
+}: {
+  campaignId: string
+  canRemove: boolean
+  onRemoved: (name: string) => void
+}) {
   const [members, setMembers] = useState<Member[] | null>(null)
   const [failed, setFailed] = useState(false)
+  const [removeError, setRemoveError] = useState('')
+  const confirm = useConfirm()
+
+  async function remove(m: Member) {
+    setRemoveError('')
+    const ok = await confirm({
+      title: 'Remove player?',
+      message: (
+        <>
+          <strong>{m.displayName}</strong> will lose access to this campaign, including what you share and
+          your live sessions. Their own characters and notes aren’t deleted. Their entries in initiative and
+          on battle maps stay until you remove them.
+        </>
+      ),
+      confirmLabel: 'Remove player',
+      danger: true,
+    })
+    if (!ok) return
+    try {
+      await removeCampaignMember(campaignId, m.userId)
+    } catch {
+      setRemoveError(`Couldn’t remove ${m.displayName}.`)
+      return
+    }
+    setMembers((list) => list?.filter((x) => x.userId !== m.userId) ?? null)
+    onRemoved(m.displayName)
+  }
 
   useEffect(() => {
     let cancelled = false
@@ -238,8 +324,23 @@ function MemberList({ campaignId }: { campaignId: string }) {
                   </div>
                 )}
               </div>
+              {canRemove && (
+                <button
+                  className="btn ghost small"
+                  style={{ flexShrink: 0 }}
+                  onClick={() => remove(m)}
+                  aria-label={`Remove ${m.displayName}`}
+                >
+                  Remove
+                </button>
+              )}
             </div>
           ))}
+        </div>
+      )}
+      {removeError && (
+        <div className="danger-text" role="alert" style={{ fontSize: 12, marginTop: 8 }}>
+          {removeError}
         </div>
       )}
     </div>

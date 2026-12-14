@@ -65,6 +65,11 @@ export interface Campaign extends BaseRecord {
    */
   linkedCampaignId: Id | null
   /**
+   * For a player campaign whose DM removed the player (T-212): the cloud campaign
+   * it was linked to, so rejoining restores the link. Optional and not indexed.
+   */
+  removedFromCampaignId?: Id | null
+  /**
    * When the next session is planned (ISO `yyyy-mm-dd`), set by the DM. Drives
    * the player header's session-status indicator. A lightweight stand-in until
    * the calendar add-on; null when nothing is scheduled.
