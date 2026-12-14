@@ -68,10 +68,15 @@ const readXf = (page: Page): Promise<Xf> =>
     return { tx: +m[1], ty: +m[2], k: +m[3] }
   })
 
-/** Dispatch a touch pointer event at client coordinates, on the element under them (or a chosen target). */
+/**
+ * Dispatch a touch pointer event at client coordinates, on the element under them (or a chosen
+ * target), then wait for the board to redraw. React applies a pointermove in a later task, not
+ * during the dispatch, so reading the board straight away can still show the previous finger
+ * position (T-213). A real screen redraws between touches; two animation frames do the same here.
+ */
 const touch = (page: Page, type: string, id: number, x: number, y: number, target?: string) =>
   page.evaluate(
-    ([type, id, x, y, target]) => {
+    async ([type, id, x, y, target]) => {
       // Move, up and cancel go to the board, as they do once the browser has captured the pointer.
       const down = type === 'pointerdown'
       const el = (target ? document.querySelector(target) : down ? document.elementFromPoint(x as number, y as number) : document.querySelector('.tabletop-view')) as Element
@@ -81,6 +86,7 @@ const touch = (page: Page, type: string, id: number, x: number, y: number, targe
           isPrimary: id === 1, button: 0, buttons: type === 'pointerup' ? 0 : 1, clientX: x as number, clientY: y as number,
         }),
       )
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
     },
     [type, id, x, y, target] as const,
   )
