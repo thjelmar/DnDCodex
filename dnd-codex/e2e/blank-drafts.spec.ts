@@ -88,6 +88,7 @@ test.describe('blank drafts are not kept (T-125)', () => {
     await page.getByRole('button', { name: 'New Note' }).first().click()
     await page.locator('input.input').first().fill('Keep me')
     await expect.poll(async () => (await rows(page, 'notes'))[0]?.title).toBe('Keep me')
+    await page.getByRole('button', { name: 'All notes' }).click()
     await page.getByRole('button', { name: 'New Note' }).first().click()
     await page.waitForTimeout(800)
     await page.goto(`/#/campaign/${cid}`)
