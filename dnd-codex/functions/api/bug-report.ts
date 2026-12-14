@@ -22,9 +22,13 @@
 //   * `context` is capped at MAX_CONTEXT characters of JSON, and the short
 //     strings are trimmed to fixed lengths;
 //   * `reporterEmail` must look like one email address, or it is dropped;
+//   * a screenshot must be a PNG, JPEG or WebP file (checked by its first bytes), or the
+//     report is refused; its stored and attached type come from that check;
 //   * the client's `userId` is ignored. The account id comes only from a valid
 //     Supabase bearer token, which this function checks with Supabase Auth.
 // A Cloudflare rate-limiting rule on POST /api/bug-report sits in front of this.
+
+import { readScreenshot, SCREENSHOT_ERROR } from '../../src/lib/imageType'
 
 interface Env {
   RESEND_API_KEY?: string
@@ -73,15 +77,6 @@ const TYPES: Record<string, { label: string; emoji: string }> = {
 }
 // Types sent by clients from before categories existed.
 const LEGACY_TYPES: Record<string, string> = { bug: 'issue', idea: 'feature', question: 'issue' }
-
-/** Split a data URL into a servable email attachment (base64 content + name). */
-function parseScreenshot(dataUrl: string | null | undefined): { filename: string; content: string } | null {
-  if (!dataUrl) return null
-  const m = /^data:image\/([a-zA-Z0-9.+-]+);base64,([\s\S]+)$/.exec(dataUrl)
-  if (!m) return null
-  const ext = m[1] === 'jpeg' ? 'jpg' : m[1]
-  return { filename: `screenshot.${ext}`, content: m[2] }
-}
 
 function json(status: number, body: Record<string, unknown>): Response {
   return new Response(JSON.stringify(body), {
@@ -192,6 +187,14 @@ export const onRequestPost: (context: { request: Request; env: Env }) => Promise
   if (!description) return json(400, { error: 'A description is required.' })
   if (description.length > MAX_DESCRIPTION) return json(400, { error: 'Description too long.' })
 
+  // An oversized screenshot is dropped and the report still goes through. Any other file
+  // that isn't an allowed image refuses the whole report.
+  const given =
+    typeof payload.screenshot === 'string' && payload.screenshot.length <= MAX_SCREENSHOT ? payload.screenshot : ''
+  const image = readScreenshot(given)
+  if (given && !image) return json(400, { error: SCREENSHOT_ERROR })
+  const screenshot = image ? `data:${image.mime};base64,${image.base64}` : null
+
   const user = await verifiedUser(request, env)
   const reporterEmail = cleanEmail(payload.reporterEmail)
   const emailVerified = !!(reporterEmail && user?.email && reporterEmail.toLowerCase() === user.email.toLowerCase())
@@ -199,12 +202,6 @@ export const onRequestPost: (context: { request: Request; env: Env }) => Promise
   const givenType = typeof payload.type === 'string' ? payload.type : ''
   const rawType = givenType ? LEGACY_TYPES[givenType] ?? givenType : 'issue'
   const type = Object.hasOwn(TYPES, rawType) ? rawType : 'issue'
-  const screenshot =
-    typeof payload.screenshot === 'string' &&
-    payload.screenshot.startsWith('data:image/') &&
-    payload.screenshot.length <= MAX_SCREENSHOT
-      ? payload.screenshot
-      : null
 
   const report = {
     description,
@@ -281,7 +278,9 @@ export const onRequestPost: (context: { request: Request; env: Env }) => Promise
     ${Object.keys(ctx).length ? `<pre style="font-size:12px;background:#f6f5fa;padding:10px;border-radius:6px;overflow:auto">${esc(JSON.stringify(ctx, null, 2))}</pre>` : ''}
   </div>`
 
-  const attachment = parseScreenshot(screenshot)
+  const attachment = image
+    ? { filename: `screenshot.${image.ext}`, content: image.base64, content_type: image.mime }
+    : null
   try {
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
