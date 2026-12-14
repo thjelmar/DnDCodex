@@ -5,6 +5,8 @@
 #
 # The token in the policy line below is replaced at build time by scripts/finish-headers.mjs with the
 # SHA-256 of the inline theme script in index.html, so the hash can't go stale.
+# The two cloudflareinsights.com hosts let the Cloudflare Web Analytics beacon (injected at
+# the edge) load and report. Posts to /cdn-cgi/rum on the app's own origin fall under 'self'.
 #
 # style-src keeps 'unsafe-inline' because React and Tiptap set inline style attributes
 # at runtime, which a hash can't cover.
@@ -15,7 +17,7 @@
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
-  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' '__THEME_BOOT_HASH__'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.open5e.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' '__THEME_BOOT_HASH__' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.open5e.com https://cloudflareinsights.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
 
 # Pages adds Access-Control-Allow-Origin: * to static files. The app page doesn't need it.
 /
