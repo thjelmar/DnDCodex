@@ -14,12 +14,13 @@ instead of in Claude's memory. Keep this file short.
 
 ## State
 
-- `main` = `c8ca9b9` (release on 2026-12-14: T-202 to T-206, PRs #272 to
-  #277). Checks: typecheck, build, full e2e (1114 passed, 21 skipped) on
-  `702cb10`; typecheck and build again with the What's New commit. Deeper
-  audit ran (T-202 writes a `links` row to `shared_entities`): no blockers.
-  Previous release: `95bfb40`.
+- `main` = `6a8c525` (second release on 2026-12-14: T-208 to T-214, PRs #278
+  to #285). Checks: typecheck, build, full e2e (1136 passed, 21 skipped) on the
+  exact released code. Read-only audit ran (T-212 archives a removed player's
+  campaign): no blockers. Previous release: `c8ca9b9`.
 - `dev` = `main` plus this notes file.
+- Releases run in the current Hub session; after one, the Hub archives its
+  workers and then itself.
 - What's New: the owner reads and approves every draft before it's committed.
 - Tickets access: the live server also accepts the private Cloudflare secret
   `TICKETS_ADMIN_EMAIL` (T-169). The owner added it and confirmed access on
@@ -30,6 +31,14 @@ instead of in Claude's memory. Keep this file short.
 
 ## Next
 
+- Check on the live site with a second account: **Remove** and **New invite
+  code** in Invite players (T-212). Never tried with real accounts or an iPhone.
+- Check on the owner's iPhone: the World notes board and tag labels.
+- Audit follow-ups from T-212, all low, no tickets yet: a deleted campaign tells
+  players they were removed; a removed player keeps the calendar link; the
+  membership check could run after sync instead of alongside it.
+- Owner dashboard checks still unconfirmed: Supabase Email sign-in setting, and
+  the Cloudflare rate limit on the bug report form.
 - 2026-12-14 release: the owner confirmed the iPad looks good (T-203, T-205).
   Still to check on the live site: a signed-in player sees the DM's links
   (T-202), the signed-out home page (T-204), and no console policy warning for
