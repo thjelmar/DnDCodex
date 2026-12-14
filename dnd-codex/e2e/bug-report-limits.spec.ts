@@ -166,6 +166,73 @@ test.describe('bug report limits (H5)', () => {
   })
 })
 
+// Screenshots: only PNG, JPEG and WebP, judged by the file's first bytes, not its label.
+const images = {
+  png: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]),
+  jpg: Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46, 0x49, 0x46, 0, 1]),
+  webp: Buffer.from('RIFF\x10\x00\x00\x00WEBPVP8 ', 'binary'),
+}
+const dataUrl = (mime: string, data: Buffer | string) => 'data:' + mime + ';base64,' + Buffer.from(data).toString('base64')
+const REFUSED = 'The screenshot must be a PNG, JPEG, or WebP image.'
+
+test.describe('bug report screenshots', () => {
+  for (const [ext, data] of Object.entries(images)) {
+    const mime = ext === 'jpg' ? 'image/jpeg' : 'image/' + ext
+    test('a ' + ext + ' screenshot is stored and attached', async () => {
+      expect((await post({ description: 'x', screenshot: dataUrl(mime, data) })).status).toBe(200)
+      expect(sent.stored?.screenshot).toBe(dataUrl(mime, data))
+      expect(sent.email?.attachments).toEqual([
+        { filename: 'screenshot.' + ext, content: data.toString('base64'), content_type: mime },
+      ])
+    })
+  }
+
+  test('the type comes from the file, not from its label', async () => {
+    expect((await post({ description: 'x', screenshot: dataUrl('image/exe', images.png) })).status).toBe(200)
+    expect(sent.stored?.screenshot).toBe(dataUrl('image/png', images.png))
+    expect(sent.email?.attachments).toMatchObject([{ filename: 'screenshot.png', content_type: 'image/png' }])
+  })
+
+  test('other files are refused, and nothing is stored or emailed', async () => {
+    for (const screenshot of [
+      dataUrl('image/html', '<!doctype html><p>hi</p>'),
+      dataUrl('image/exe', 'MZ\x90\x00\x03\x00\x00\x00'),
+      dataUrl('image/svg+xml', '<svg xmlns="http://www.w3.org/2000/svg"/>'),
+      dataUrl('image/png', '<!doctype html><p>mislabeled</p>'),
+      dataUrl('image/gif', 'GIF89a\x01\x00\x01\x00'),
+      dataUrl('text/html', '<p>hi</p>'),
+      'data:image/png;base64,not base64!',
+      'https://example.test/shot.png',
+    ]) {
+      const res = await post({ description: 'x', screenshot })
+      expect(res.status, screenshot).toBe(400)
+      expect(((await res.json()) as { error: string }).error).toBe(REFUSED)
+    }
+    expect(sent.stored).toBeNull()
+    expect(sent.email).toBeNull()
+  })
+
+  test('a report without a screenshot has no attachment', async () => {
+    expect((await post({ description: 'x', screenshot: null })).status).toBe(200)
+    expect(sent.stored?.screenshot).toBeNull()
+    expect(sent.email?.attachments).toBeUndefined()
+  })
+})
+
+test('the report form turns away a GIF with a plain message', async ({ page }) => {
+  await page.goto('/#/')
+  await page.getByRole('button', { name: 'Report something' }).first().click()
+  const input = page.locator('input[type="file"][accept^="image/png"]')
+  await expect(input).toHaveAttribute('accept', 'image/png,image/jpeg,image/webp')
+  await input.setInputFiles({
+    name: 'shot.gif',
+    mimeType: 'image/gif',
+    buffer: Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64'),
+  })
+  await expect(page.locator('.bug-error')).toHaveText(REFUSED)
+  await expect(page.getByRole('img', { name: 'Attached screenshot' })).toHaveCount(0)
+})
+
 test('a signed-out visitor can still send a report, with no token attached', async ({ page }) => {
   const posts: { auth: string | null; body: Record<string, unknown> }[] = []
   await page.route('**/api/bug-report', (route) => {

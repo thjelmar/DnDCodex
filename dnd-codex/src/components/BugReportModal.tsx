@@ -5,6 +5,7 @@ import { useAuth } from '../auth/AuthProvider'
 import { submitBugReport } from '../lib/bugReport'
 import { getRecentErrors } from '../lib/errorLog'
 import { processImageFile } from '../lib/image'
+import { SCREENSHOT_ERROR, SCREENSHOT_MIMES } from '../lib/imageType'
 
 // Ticket categories. The reporter picks one; the owner can re-categorize it later.
 const TYPES = [
@@ -40,7 +41,9 @@ export function BugReportModal({ onClose }: { onClose: () => void }) {
     setError(null)
     try {
       const processed = await processImageFile(file)
-      setScreenshot(processed.dataUrl)
+      // Most pictures are re-encoded to WebP or JPEG; a GIF passes through, and the server refuses it.
+      if (SCREENSHOT_MIMES.includes(processed.mime)) setScreenshot(processed.dataUrl)
+      else setError(SCREENSHOT_ERROR)
     } catch {
       setError('That file couldn’t be read as an image.')
     } finally {
@@ -125,7 +128,7 @@ export function BugReportModal({ onClose }: { onClose: () => void }) {
         <input
           ref={fileRef}
           type="file"
-          accept="image/*"
+          accept={SCREENSHOT_MIMES.join(',')}
           style={{ display: 'none' }}
           onChange={(e) => pickScreenshot(e.target.files)}
         />

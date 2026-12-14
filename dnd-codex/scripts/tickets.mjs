@@ -4,7 +4,7 @@
 // the service-role key, so no sign-in is needed.
 //
 //   npm run tickets -- list [--released | --all] [--source site|owner] [--category issue|enhancement|feature]
-//   npm run tickets -- show T-18              full details; saves any screenshot to .tickets/T-18.png
+//   npm run tickets -- show T-18              full details; saves a PNG/JPEG/WebP screenshot to .tickets/
 //   npm run tickets -- add "Title" [--category c] [--priority p] [--details "…"] [--public] [--follow-up-of T-5]
 //   npm run tickets -- start T-18 [--as "Claude (main)"]   → In progress, and records who's on it
 //   npm run tickets -- done T-18 "What changed, and where"  → Testing, with a resolution note
@@ -26,9 +26,10 @@
 // sessions running in a git worktree find it too. Real env vars win over the file.
 
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { saveScreenshot } from './lib/screenshot.mjs'
 
 const APP_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const DEFAULT_SUPABASE_URL = 'https://hxdrkifgwrbqpcevvbit.supabase.co'
@@ -264,13 +265,9 @@ async function show(ref) {
       for (const e of errs.slice(-5)) console.log(`    - ${e.message ?? JSON.stringify(e)}`)
     }
   }
-  const m = /^data:image\/([a-zA-Z0-9.+-]+);base64,([\s\S]+)$/.exec(t.screenshot ?? '')
-  if (m) {
-    const dir = join(APP_DIR, '.tickets')
-    mkdirSync(dir, { recursive: true })
-    const file = join(dir, `${tid(t)}.${m[1] === 'jpeg' ? 'jpg' : m[1]}`)
-    writeFileSync(file, Buffer.from(m[2], 'base64'))
-    console.log(`\nScreenshot saved to ${file}`)
+  if (t.screenshot) {
+    const file = saveScreenshot(t.screenshot, join(APP_DIR, '.tickets'), tid(t))
+    console.log(file ? `\nScreenshot saved to ${file}` : '\nScreenshot not saved: it is not a PNG, JPEG or WebP image.')
   }
 }
 
