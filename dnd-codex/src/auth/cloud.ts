@@ -76,11 +76,69 @@ export async function enableCampaignSharing(
   return joinCode
 }
 
+/** A campaign's join code and owner, or nulls if it hasn't been registered yet. */
+export async function getCampaignInvite(
+  campaignId: string,
+): Promise<{ code: string | null; ownerId: string | null }> {
+  if (!supabase || demoSkipsCloud()) return { code: null, ownerId: null }
+  const { data } = await supabase.from('campaigns').select('join_code, owner_id').eq('id', campaignId).maybeSingle()
+  return { code: (data?.join_code as string) ?? null, ownerId: (data?.owner_id as string) ?? null }
+}
+
 /** The join code for a campaign, or null if it hasn't been registered yet. */
 export async function getCampaignJoinCode(campaignId: string): Promise<string | null> {
+  return (await getCampaignInvite(campaignId)).code
+}
+
+/**
+ * Gives a campaign a new join code, so the old code and invite links stop working.
+ * Members stay. Only the owner may (RLS); anyone else's update matches no row,
+ * which is why the changed row is read back.
+ */
+export async function replaceJoinCode(campaignId: string): Promise<string> {
+  if (demoSkipsCloud()) return campaignId
+  if (!supabase) throw new Error('Not signed in')
+  for (let attempt = 0; ; attempt++) {
+    const code = generateJoinCode()
+    const { data, error } = await supabase
+      .from('campaigns')
+      .update({ join_code: code })
+      .eq('id', campaignId)
+      .select('join_code')
+    // 23505: another campaign already has this code. Try another one.
+    if (error?.code === '23505' && attempt < 2) continue
+    if (error || !data?.length) throw new Error('Couldn’t make a new invite code.')
+    return code
+  }
+}
+
+/** Removes a player from a campaign. Their own characters and notes aren't touched. */
+export async function removeCampaignMember(campaignId: string, userId: string): Promise<void> {
+  if (demoSkipsCloud()) return
+  if (!supabase) throw new Error('Not signed in')
+  // A delete that RLS refuses succeeds with no rows, so read the deleted row back.
+  const { data, error } = await supabase
+    .from('campaign_members')
+    .delete()
+    .eq('campaign_id', campaignId)
+    .eq('user_id', userId)
+    .neq('role', 'dm')
+    .select('user_id')
+  if (error || !data?.length) throw new Error('Couldn’t remove that player.')
+}
+
+/**
+ * The ids of the campaigns this account belongs to, or null when that can't be
+ * known (offline, a failed read, a lapsed session). Null is never "none".
+ */
+export async function getMyCampaignIds(userId: string): Promise<Set<string> | null> {
   if (!supabase || demoSkipsCloud()) return null
-  const { data } = await supabase.from('campaigns').select('join_code').eq('id', campaignId).maybeSingle()
-  return (data?.join_code as string) ?? null
+  // Without a live session the read runs as a visitor and returns nothing, with no error.
+  const { data: auth } = await supabase.auth.getSession()
+  if (auth.session?.user.id !== userId) return null
+  const { data, error } = await supabase.from('campaign_members').select('campaign_id').eq('user_id', userId)
+  if (error || !data) return null
+  return new Set(data.map((r) => r.campaign_id as string))
 }
 
 /** Joins a campaign by its code. Returns the campaign id + name on success. */

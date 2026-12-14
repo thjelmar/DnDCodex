@@ -243,6 +243,13 @@ export function PlayerNotesPage() {
     <div className="content player-page">
       <PlayerNav campaignId={campaign.id} />
 
+      {campaign.removedFromCampaignId && (
+        <div className="card" role="status" data-testid="removed-banner" style={{ padding: 12, marginBottom: 12 }}>
+          You’re no longer in this campaign. Your notes and characters are still here. To rejoin, ask your DM for
+          a new invite link.
+        </div>
+      )}
+
       <div className="player-hero">
         <div className="player-hero-title">
           <span aria-hidden className="player-hero-dot" style={{ background: campaign.color }} />

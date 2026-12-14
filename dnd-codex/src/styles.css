@@ -4482,6 +4482,16 @@ button.duel-die:focus-visible { outline: 2px solid var(--accent); outline-offset
 .camp-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; display: inline-block; }
 .camp-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 
+/* The Invite players popover hangs under its button. On a phone the button can sit
+   anywhere in the wrapped row, so there it spans the row instead of running off screen. */
+.invite-wrap { position: relative; }
+.invite-pop { position: absolute; top: calc(100% + 6px); right: 0; width: 272px; }
+@media (max-width: 820px) {
+  .camp-actions { position: relative; }
+  .invite-wrap { position: static; }
+  .invite-pop { left: 0; width: auto; }
+}
+
 .camp-tabbar-fallback { display: none; }
 @media (min-width: 821px) {
   .app[data-collapsed='true'] .camp-tabbar-fallback { display: block; }

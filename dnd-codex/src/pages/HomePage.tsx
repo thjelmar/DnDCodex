@@ -176,7 +176,8 @@ export function HomePage() {
   if (all === undefined) return <div className="content" />
 
   // ---- Empty state: the universal welcome hero (no campaigns at all) ----
-  if (active.length === 0) {
+  // A campaign the player was removed from keeps their notes, so it must stay reachable.
+  if (active.length === 0 && !archived.some((c) => c.removedFromCampaignId)) {
     return (
       <div className="content home">
         <div className="home-hero">
@@ -287,7 +288,9 @@ export function HomePage() {
                   <span className={`home-badge ${isPlayer(c) ? 'pl' : 'dm'}`}>{isPlayer(c) ? 'Player' : 'DM'}</span>
                 </div>
                 <h3>{c.name}</h3>
-                <div className="home-ccard-meta"><span className="faint">Archived</span></div>
+                <div className="home-ccard-meta">
+                  <span className="faint">{c.removedFromCampaignId ? 'No longer in this campaign' : 'Archived'}</span>
+                </div>
               </button>
             ))}
           </div>
