@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type CSSProperties } from 'react'
 import { Icon } from './Icon'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useNavigate } from 'react-router-dom'
@@ -6,6 +6,8 @@ import { db } from '../db/db'
 import type { Scene } from '../db/types'
 import { libraryObjectUrl, useLibrary, useTemplateInCampaign, type LibraryTemplate } from '../lib/battleLibrary'
 import { Modal } from './Modal'
+import { TagLabel } from './TagLabel'
+import { tagHue, tagText } from '../lib/noteBoard'
 import { formatBytes } from '../lib/image'
 import { safeHttpUrl } from '../lib/safeUrl'
 
@@ -139,11 +141,13 @@ export function BattleLibrary({
           {allTags.map((g) => (
             <button
               key={g}
-              className={`tag library-tag${tag === g ? ' on' : ''}`}
+              className="lore-chip"
+              style={{ '--tag-hue': tagHue(g) } as CSSProperties}
               aria-pressed={tag === g}
               onClick={() => setTag(tag === g ? null : g)}
             >
-              {g}
+              <span className="lore-dot" aria-hidden />
+              {tagText(g)}
             </button>
           ))}
         </div>
@@ -206,7 +210,7 @@ export function BattleLibrary({
             {open.tags.length > 0 && (
               <div className="library-tags">
                 {open.tags.map((g) => (
-                  <span key={g} className="tag">{g}</span>
+                  <TagLabel key={g} tag={g} />
                 ))}
               </div>
             )}

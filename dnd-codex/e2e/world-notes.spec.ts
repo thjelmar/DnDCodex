@@ -167,3 +167,19 @@ test('a signed-in DM can share a note with players and push changes from its pag
   await page.getByRole('button', { name: 'All notes' }).click()
   await expect(cards(page)).toContainText(['Shared with players'])
 })
+
+test('a tag saved with a leading # shows as a plain label and still filters (T-211)', async ({ page }) => {
+  const cid = await newCampaign(page)
+  await seed(page, cid, [{ title: 'Old war', tags: ['#ancient'] }, { title: 'Vessa', tags: ['Gods'] }])
+  await page.goto(`/#/campaign/${cid}/notes`)
+
+  await page.getByRole('group', { name: 'Filter by tag' }).getByRole('button', { name: 'ancient', exact: true }).click()
+  await expect(cards(page)).toHaveCount(1)
+  await cards(page).getByRole('link', { name: 'ancient', exact: true }).click()
+
+  await expect(page).toHaveURL(/\/tags\?tag=%23ancient/)
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText(/^ancient/)
+  await expect(page.getByText('Old war')).toBeVisible()
+  await page.getByRole('link', { name: '← All tags' }).click()
+  await expect(page.locator('.tag-label', { hasText: 'ancient' })).toHaveText(/^ancient\s*1$/)
+})

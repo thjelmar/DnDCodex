@@ -4871,8 +4871,6 @@ a.ov-chip:hover { border-color: var(--accent); text-decoration: none; }
 .library-controls { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
 .library-controls .input { flex: 1 1 200px; min-width: 0; }
 .library-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
-.library-tag { cursor: pointer; font: inherit; font-size: 12px; }
-.library-tag.on { background: var(--accent-strong); border-color: var(--accent-strong); color: #fff; }
 .library-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
 .library-card {
   display: flex; flex-direction: column; text-align: left; padding: 0; overflow: hidden;
@@ -6334,7 +6332,6 @@ html[data-bm-fs] .app[data-demo='true'] .player-live-board.expanded.pl-fs-rail.p
 .nb-item-title { font-family: var(--serif); font-weight: 600; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nb-item-prev { font-size: 13px; color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nb-item-meta { display: flex; gap: 8px; flex-wrap: wrap; font-size: 11px; color: var(--text-faint); align-items: center; }
-.nb-tag { color: var(--accent); }
 
 .nb-editor { min-width: 0; padding: 18px 28px 24px; }
 .nb-empty { display: grid; place-items: center; text-align: center; height: 100%; min-height: 360px; align-content: center; }
@@ -6522,9 +6519,15 @@ a.player-character-card { text-decoration: none; color: inherit; }
 
 /* A tag's color comes from --tag-hue; mixing with the theme's own surface and
    text colors keeps it readable in light and dark. */
-.lore-tag,
+.tag-label,
 .lore-dot,
 .lore-starter { --tag-color: hsl(var(--tag-hue, 260) 70% 55%); }
+/* Tag labels (T-211): the one way a tag looks, on every screen. */
+.tag-labels { display: flex; flex-wrap: wrap; gap: 6px; }
+.tag-label { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 3px 10px; border-radius: 6px; font-size: 13px; font-weight: 600; line-height: 1.45; color: var(--text); background: color-mix(in srgb, var(--tag-color) 22%, var(--bg-elev)); border: 1px solid var(--tag-color); text-decoration: none; overflow-wrap: anywhere; }
+.tag-label.small { padding: 1px 7px; font-size: 11px; }
+.tag-label.large { padding: 6px 12px; font-size: 15px; }
+.tag-count { font-weight: 400; color: var(--text-dim); }
 .lore-filter { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
 .lore-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--bg-elev); color: var(--text-dim); font: inherit; font-size: 13px; cursor: pointer; }
 .lore-chip[aria-pressed='true'] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--bg-elev)); color: var(--text); font-weight: 600; }
@@ -6536,8 +6539,6 @@ a.player-character-card { text-decoration: none; color: inherit; }
 .lore-card:focus-within { border-color: var(--accent); }
 .lore-card h3 { margin: 0; }
 .lore-title { padding: 0; border: 0; background: none; color: var(--text); font: inherit; font-family: var(--serif); font-size: 19px; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
-.lore-tags { display: flex; flex-wrap: wrap; gap: 6px; }
-.lore-tag { padding: 3px 10px; border-radius: 6px; font-size: 13px; font-weight: 600; color: var(--text); background: color-mix(in srgb, var(--tag-color) 22%, var(--bg-elev)); border: 1px solid var(--tag-color); text-decoration: none; overflow-wrap: anywhere; }
 .lore-excerpt { margin: 0; font-size: 14px; line-height: 1.55; color: var(--text-dim); overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
 .lore-foot { margin-top: auto; padding-top: 8px; border-top: 1px solid var(--border); font-size: 12px; color: var(--text-faint); }
 .lore-foot span { display: inline-flex; align-items: center; gap: 5px; }
