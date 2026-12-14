@@ -30,10 +30,10 @@ instead of in Claude's memory. Keep this file short.
 
 ## Next
 
-- Owner checks on the live site after the 2026-12-14 release: a signed-in
-  player sees the DM's links (T-202), the iPad Home Screen top and new logo
-  (T-203, T-205), the signed-out home page (T-204), and no console policy
-  warning for `beacon.min.js` (T-206).
+- 2026-12-14 release: the owner confirmed the iPad looks good (T-203, T-205).
+  Still to check on the live site: a signed-in player sees the DM's links
+  (T-202), the signed-out home page (T-204), and no console policy warning for
+  `beacon.min.js` (T-206).
 - Audit note on T-202: a DM with an unshared campaign sends a links save the
   database rejects on each Overview load. Harmless; no ticket yet.
 - Owner checks on the live site after the 2026-12-10 release: T-187 on an
