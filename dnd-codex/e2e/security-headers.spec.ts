@@ -46,6 +46,10 @@ test.describe('security headers files', () => {
     expect(csp).toContain('https://api.open5e.com')
     expect(csp).not.toContain('report-uri')
     expect(csp).not.toMatch(/script-src[^;]*unsafe/)
+    // Cloudflare injects the Web Analytics beacon at the edge: it loads from one host and reports to another.
+    expect(csp).toContain("script-src 'self' '__THEME_BOOT_HASH__' https://static.cloudflareinsights.com;")
+    expect(csp.match(/connect-src([^;]*)/)![1].split(' ')).toContain('https://cloudflareinsights.com')
+    expect(csp.match(/cloudflareinsights\.com/g)).toHaveLength(2)
     for (const page of ['/', '/index.html']) {
       expect(blocks.find((b) => b.pattern === page)?.detached, page).toContain('Access-Control-Allow-Origin')
     }
