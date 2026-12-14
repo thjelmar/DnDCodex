@@ -86,7 +86,8 @@ test.describe('blank drafts are not kept (T-125)', () => {
     const cid = await newCampaign(page)
     await page.goto(`/#/campaign/${cid}/notes`)
     await page.getByRole('button', { name: 'New Note' }).first().click()
-    await page.locator('input.input').first().fill('Keep me')
+    // By name: the board, with its search box, shows for a moment before the writing page (T-214).
+    await page.getByRole('textbox', { name: 'Title', exact: true }).fill('Keep me')
     await expect.poll(async () => (await rows(page, 'notes'))[0]?.title).toBe('Keep me')
     await page.getByRole('button', { name: 'All notes' }).click()
     await page.getByRole('button', { name: 'New Note' }).first().click()
