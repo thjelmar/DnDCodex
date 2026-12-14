@@ -13,6 +13,8 @@ import { MasterDetail } from '../components/MasterDetail'
 import { Icon } from '../components/Icon'
 import type { Note } from '../db/types'
 
+const EXAMPLE_TITLES = ['History', 'Gods', 'Factions', 'Legends', 'House rules', 'Plot hooks']
+
 export function NotesPage() {
   const campaign = useCampaign()
   const notes = useLiveQuery(
@@ -33,6 +35,40 @@ export function NotesPage() {
     setSelectedId(n.id)
   }
 
+  // Opens the note with this title, or starts it. Wiki links resolve by title,
+  // so avoid making a second "History" note.
+  async function openExample(title: string) {
+    const existing = notes?.find((n) => n.title.trim().toLowerCase() === title.toLowerCase())
+    const n = existing ?? (await createNote(campaign.id, { title }, { draft: true }))
+    setSelectedId(n.id)
+  }
+
+  // What the page is for. Shown in one place at a time: on its own while there
+  // are no notes, and in the empty detail pane after that.
+  const intro = (
+    <div className="empty">
+      <div className="big"><Icon name="book" size={40} strokeWidth={1.4} /></div>
+      <p>
+        World notes hold anything about your world that isn’t an NPC, location or item. Start one
+        from an example:
+      </p>
+      <div className="row" style={{ flexWrap: 'wrap', justifyContent: 'center' }}>
+        {EXAMPLE_TITLES.map((title) => (
+          <button key={title} className="btn small" onClick={() => openExample(title)}>
+            {title}
+          </button>
+        ))}
+      </div>
+      {notes?.length === 0 && (
+        <button className="btn primary" style={{ marginTop: 20 }} onClick={add}>
+          <Icon name="plus" size={15} color="inherit" /> New Note
+        </button>
+      )}
+    </div>
+  )
+
+  if (notes?.length === 0) return intro
+
   return (
     <MasterDetail
       selected={!!selected}
@@ -43,7 +79,6 @@ export function NotesPage() {
           <button className="btn primary" style={{ width: '100%', marginBottom: 12 }} onClick={add}>
             <Icon name="plus" size={15} color="inherit" /> New Note
           </button>
-          {notes?.length === 0 && <p className="faint">No world notes yet.</p>}
           {notes?.map((n) => (
             <div
               key={n.id}
@@ -67,10 +102,7 @@ export function NotesPage() {
         selected ? (
           <NoteEditor key={selected.id} note={selected} onDelete={() => setSelectedId(null)} />
         ) : (
-          <div className="empty">
-            <div className="big"><Icon name="book" size={40} strokeWidth={1.4} /></div>
-            <p>Select a note or create one to start building your world.</p>
-          </div>
+          intro
         )
       }
     />

@@ -27,7 +27,7 @@ const NAV: NavEntry[] = [
   {
     label: 'Codex',
     items: [
-      { to: 'notes', label: 'World' },
+      { to: 'notes', label: 'World notes' },
       { to: 'npcs', label: 'NPCs' },
       { to: 'families', label: 'Families' },
       { to: 'races', label: 'Races' },
