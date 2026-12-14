@@ -68,9 +68,16 @@ const readXf = (page: Page): Promise<Xf> =>
     return { tx: +m[1], ty: +m[2], k: +m[3] }
   })
 
-/** Dispatch a touch pointer event at client coordinates, on the element under them (or a chosen target). */
-const touch = (page: Page, type: string, id: number, x: number, y: number, target?: string) =>
-  page.evaluate(
+/**
+ * Wait for the board to redraw. React applies a pointermove or wheel event in a later task, not
+ * while it is dispatched, so reading the board straight away can still show the previous state
+ * (T-213). A real screen redraws between inputs; two animation frames do the same here.
+ */
+const redrawn = (page: Page) => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
+
+/** Dispatch a touch pointer event at client coordinates, on the element under them (or a chosen target), then let the board redraw. */
+const touch = async (page: Page, type: string, id: number, x: number, y: number, target?: string) => {
+  await page.evaluate(
     ([type, id, x, y, target]) => {
       // Move, up and cancel go to the board, as they do once the browser has captured the pointer.
       const down = type === 'pointerdown'
@@ -84,6 +91,8 @@ const touch = (page: Page, type: string, id: number, x: number, y: number, targe
     },
     [type, id, x, y, target] as const,
   )
+  await redrawn(page)
+}
 
 const viewBox = (page: Page) => page.locator('.tabletop-view').boundingBox().then((b) => b!)
 
@@ -202,6 +211,8 @@ test.describe('board gestures', () => {
     const bx = (s.x - v.x - before.tx) / before.k
     await page.mouse.move(s.x, s.y)
     await page.mouse.wheel(0, -300)
+    // mouse.wheel returns without waiting for the page to handle it, so wait for the zoom to show.
+    await expect.poll(async () => (await readXf(page)).k).not.toBe(before.k)
     const after = await readXf(page)
     expect(after.k).toBeGreaterThan(before.k)
     expect((s.x - v.x - after.tx) / after.k).toBeCloseTo(bx, 0)
@@ -209,6 +220,7 @@ test.describe('board gestures', () => {
     await page.mouse.down()
     await page.mouse.move(s.x + 40, s.y + 10, { steps: 4 })
     await page.mouse.up()
+    await redrawn(page)
     expect((await readXf(page)).tx).toBeGreaterThan(after.tx + 30)
   })
 })
