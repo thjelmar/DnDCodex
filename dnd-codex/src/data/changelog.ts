@@ -17,6 +17,18 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-14',
+    title: 'Manage your players, and a new World notes page',
+    changes: [
+      { kind: 'new', text: 'Game Masters can now remove a player from a campaign, from Invite players. The player keeps their own notes and characters.' },
+      { kind: 'new', text: 'Game Masters can make a new invite code, so old invite links stop working. Current players stay.' },
+      { kind: 'improved', text: 'World notes is now a board of cards, with search, tag filters and a page for writing each note.' },
+      { kind: 'improved', text: 'World notes now says what it\'s for and gives you examples to start from, such as Gods, Factions and House rules.' },
+      { kind: 'improved', text: 'Tags now look like labels, without the # symbol.' },
+      { kind: 'fixed', text: 'On phones, the Invite players box no longer runs off the side of the screen.' },
+    ],
+  },
+  {
+    date: '2026-12-14',
     title: 'Your DM\'s links, and a cleaner top',
     changes: [
       { kind: 'new', text: 'Players now see the links your DM adds to a campaign, such as a D&D Beyond character sheet, in a "From your DM" row on the campaign page. The links are read-only.' },
