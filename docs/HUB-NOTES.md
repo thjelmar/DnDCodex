@@ -14,11 +14,11 @@ instead of in Claude's memory. Keep this file short.
 
 ## State
 
-- `main` = `95bfb40` (release on 2026-12-10: T-176, T-177, T-178, T-181,
-  T-187, T-197, PRs #267 to #271). Checks: typecheck, build, full e2e (1108
-  passed). Deeper audit ran (data deletion in T-178, demo reseed in T-197):
-  ship with notes; report in the side-session notes as
-  `release-audit-2026-12-10.md`. Previous release: `b96fcd3`.
+- `main` = `c8ca9b9` (release on 2026-12-14: T-202 to T-206, PRs #272 to
+  #277). Checks: typecheck, build, full e2e (1114 passed, 21 skipped) on
+  `702cb10`; typecheck and build again with the What's New commit. Deeper
+  audit ran (T-202 writes a `links` row to `shared_entities`): no blockers.
+  Previous release: `95bfb40`.
 - `dev` = `main` plus this notes file.
 - What's New: the owner reads and approves every draft before it's committed.
 - Tickets access: the live server also accepts the private Cloudflare secret
@@ -30,6 +30,12 @@ instead of in Claude's memory. Keep this file short.
 
 ## Next
 
+- Owner checks on the live site after the 2026-12-14 release: a signed-in
+  player sees the DM's links (T-202), the iPad Home Screen top and new logo
+  (T-203, T-205), the signed-out home page (T-204), and no console policy
+  warning for `beacon.min.js` (T-206).
+- Audit note on T-202: a DM with an unshared campaign sends a links save the
+  database rejects on each Overview load. Harmless; no ticket yet.
 - Owner checks on the live site after the 2026-12-10 release: T-187 on an
   iPhone (damage inside tokens, short names, full name on tap), player and DM pings both
   ways, player-to-player pings, live token drags (hidden tokens and fog stay
