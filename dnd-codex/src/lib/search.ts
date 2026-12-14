@@ -17,6 +17,8 @@ export interface SearchResult {
   title: string
   /** Context line, e.g. "NPC · Curse of the Shattered Crown". */
   subtitle: string
+  /** A world note's first tag, shown as a label beside the context line. */
+  tag?: string
   /** Snippet of the matched text with the term in context. */
   snippet: string
   to: string
@@ -98,6 +100,7 @@ export async function searchAll(rawQuery: string, limit = 40): Promise<SearchRes
     to: string,
     evalResult: { score: number; snippet: string } | null,
     extraSubtitle?: string,
+    tag?: string,
   ) => {
     if (!evalResult) return
     const iconKind = kind === 'rolltable' ? null : (kind as EntityKind)
@@ -111,6 +114,7 @@ export async function searchAll(rawQuery: string, limit = 40): Promise<SearchRes
       icon: iconKind ? KIND_ICON[iconKind] : ROLLTABLE_ICON,
       title: title || '(untitled)',
       subtitle: parts.join(' · '),
+      tag,
       snippet: evalResult.snippet,
       to,
       score: evalResult.score,
@@ -147,7 +151,7 @@ export async function searchAll(rawQuery: string, limit = 40): Promise<SearchRes
     push('note', nt.id, nt.campaignId, nt.title,
       `/campaign/${nt.campaignId}/notes?sel=${nt.id}`,
       evaluate(q, nt.title, [htmlToText(nt.body), tagsText(nt.tags)]),
-      (nt.tags ?? [])[0] || undefined)
+      undefined, (nt.tags ?? [])[0])
   }
   for (const rt of rollTables) {
     const entriesText = rt.entries.map((e) => e.text).join(' • ')

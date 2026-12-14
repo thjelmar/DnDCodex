@@ -28,9 +28,13 @@ export function exampleTag(existing: string[], spellings: string[]): string {
   return spellings[0]
 }
 
+/** A tag as it is shown: without a leading `#`. Only for display; the stored value,
+ *  filtering and links keep the tag exactly as saved. */
+export const tagText = (tag: string) => tag.replace(/^\s*#+\s*/, '') || tag
+
 /** A steady color per tag: fixed for the examples, derived from the name otherwise. */
 export function tagHue(tag: string): number {
-  const k = key(tag)
+  const k = key(tagText(tag))
   const example = NOTE_EXAMPLES.find((e) => e.tags.some((t) => key(t) === k))
   if (example) return example.hue
   let h = 0

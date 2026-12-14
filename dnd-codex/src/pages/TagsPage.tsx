@@ -2,6 +2,8 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { Icon } from '../components/Icon'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useCampaign } from './CampaignLayout'
+import { TagLabel } from '../components/TagLabel'
+import { tagText } from '../lib/noteBoard'
 import {
   loadTaggedEntities,
   aggregateTags,
@@ -38,14 +40,9 @@ export function TagsPage() {
         ) : (
           <div className="row wrap" style={{ gap: 10 }}>
             {tagCounts.map(({ tag, count }) => (
-              <Link
-                key={tag}
-                to={`?tag=${encodeURIComponent(tag)}`}
-                className="tag"
-                style={{ textDecoration: 'none', fontSize: 15, padding: '6px 12px' }}
-              >
-                #{tag} <span className="faint">{count}</span>
-              </Link>
+              <TagLabel key={tag} tag={tag} to={`?tag=${encodeURIComponent(tag)}`} size="large">
+                <span className="tag-count">{count}</span>
+              </TagLabel>
             ))}
           </div>
         )}
@@ -65,8 +62,7 @@ export function TagsPage() {
     <div>
       <div className="row between" style={{ marginBottom: 18 }}>
         <h2 className="mb-0">
-          <span className="faint">#</span>
-          {activeTag}
+          <TagLabel tag={activeTag} size="large" />
           <span className="faint" style={{ fontSize: 14, marginLeft: 8 }}>
             {matches.length} item{matches.length === 1 ? '' : 's'}
           </span>
@@ -78,7 +74,7 @@ export function TagsPage() {
 
       {matches.length === 0 ? (
         <div className="empty">
-          <p>Nothing is tagged “{activeTag}” anymore.</p>
+          <p>Nothing is tagged “{tagText(activeTag)}” anymore.</p>
         </div>
       ) : (
         KIND_ORDER.filter((k) => byKind.has(k)).map((kind) => (
@@ -97,8 +93,8 @@ export function TagsPage() {
                   <Icon name={e.icon} size={14} style={{ verticalAlign: '-2px' }} /> {e.name}
                 </div>
                 {e.tags.length > 1 && (
-                  <span className="faint" style={{ fontSize: 11 }}>
-                    {e.tags.filter((t) => t !== activeTag).map((t) => `#${t}`).join(' ')}
+                  <span className="tag-labels">
+                    {e.tags.filter((t) => t !== activeTag).map((t) => <TagLabel key={t} tag={t} size="small" />)}
                   </span>
                 )}
               </Link>

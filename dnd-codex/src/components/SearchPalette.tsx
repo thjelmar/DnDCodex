@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Icon } from './Icon'
 import { searchAll, type SearchResult } from '../lib/search'
+import { TagLabel } from './TagLabel'
 
 // A Cmd/Ctrl+K command palette that searches every campaign and entity and
 // navigates to the chosen result. Fully keyboard-driven: type to filter,
@@ -134,7 +135,8 @@ export function SearchPalette({ open, onClose }: { open: boolean; onClose: () =>
                     <span style={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {r.title}
                     </span>
-                    <span className="faint" style={{ fontSize: 11, whiteSpace: 'nowrap' }}>
+                    <span className="faint row" style={{ fontSize: 11, whiteSpace: 'nowrap', gap: 6 }}>
+                      {r.tag && <TagLabel tag={r.tag} size="small" />}
                       {r.subtitle}
                     </span>
                   </div>

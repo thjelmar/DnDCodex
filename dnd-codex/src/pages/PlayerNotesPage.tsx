@@ -16,6 +16,7 @@ import { RichTextEditor } from '../components/RichTextEditor'
 import { CharacterAvatar } from '../components/CharacterAvatar'
 import { characterSubtitle, pickActiveCharacter } from '../lib/characters'
 import { TagInput } from '../components/TagInput'
+import { TagLabel } from '../components/TagLabel'
 import { CampaignLinks } from '../components/CampaignLinks'
 import { SharedLinks, useSharedLinks } from '../components/SharedLinks'
 import { ThoughtMap, type MapConfig } from '../components/ThoughtMap'
@@ -536,7 +537,7 @@ function PlayerNotebook({
                         <span className="nb-item-meta">
                           {n.section === 'journal' && n.date && <span>{formatDate(n.date)}</span>}
                           {n.section === 'quests' && status && <span style={{ color: status.color }}>{status.label}</span>}
-                          {n.tags.slice(0, 3).map((g) => <span key={g} className="nb-tag">#{g}</span>)}
+                          {n.tags.slice(0, 3).map((g) => <TagLabel key={g} tag={g} size="small" />)}
                         </span>
                       </span>
                     </button>

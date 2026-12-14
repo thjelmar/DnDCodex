@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db/db'
 import { createNote, updateNote, deleteNote } from '../db/repo'
@@ -7,13 +7,14 @@ import { useCampaign } from './CampaignLayout'
 import { RichTextEditor } from '../components/RichTextEditor'
 import { Backlinks } from '../components/Backlinks'
 import { TagInput } from '../components/TagInput'
+import { TagLabel } from '../components/TagLabel'
 import { useConfirm } from '../components/ConfirmDialog'
 import { ShareControl } from '../components/ShareControl'
 import { Icon } from '../components/Icon'
 import { isDemo } from '../lib/demo'
 import { loadTaggedEntities } from '../lib/entities'
 import { htmlToText } from '../lib/richtext'
-import { NOTE_EXAMPLES, boardTags, exampleTag, filterNotes, tagHue } from '../lib/noteBoard'
+import { NOTE_EXAMPLES, boardTags, exampleTag, filterNotes, tagHue, tagText } from '../lib/noteBoard'
 import type { Id, Note } from '../db/types'
 
 const INTRO = 'World notes hold anything about your world that isn’t an NPC, location or item.'
@@ -175,7 +176,7 @@ export function NotesPage() {
               onClick={() => setTagPick(tag === t ? null : t)}
             >
               <span className="lore-dot" aria-hidden />
-              {t}
+              {tagText(t)}
             </button>
           ))}
         </div>
@@ -225,17 +226,9 @@ function NoteCardView({ note, onOpen }: { note: Note; onOpen: () => void }) {
   return (
     <div className="lore-card" onClick={onOpen}>
       {note.tags?.length > 0 && (
-        <div className="lore-tags">
+        <div className="tag-labels">
           {note.tags.map((t) => (
-            <Link
-              key={t}
-              to={`/campaign/${note.campaignId}/tags?tag=${encodeURIComponent(t)}`}
-              className="lore-tag"
-              style={{ '--tag-hue': tagHue(t) } as CSSProperties}
-              onClick={(e) => e.stopPropagation()}
-            >
-              {t}
-            </Link>
+            <TagLabel key={t} tag={t} to={`/campaign/${note.campaignId}/tags?tag=${encodeURIComponent(t)}`} />
           ))}
         </div>
       )}

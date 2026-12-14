@@ -1,8 +1,9 @@
 import { Icon } from './Icon'
 import { useId, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { loadTaggedEntities, aggregateTags } from '../lib/entities'
+import { tagText } from '../lib/noteBoard'
+import { TagLabel } from './TagLabel'
 import type { Id } from '../db/types'
 
 /** Live list of all tags used anywhere in the campaign (for autocomplete). */
@@ -43,6 +44,8 @@ export function TagInput({
     const fresh = raw
       .split(',')
       .map(normalize)
+      // Suggestions are listed without a saved `#`, so picking one must add the tag as saved.
+      .map((t) => (suggestions.includes(t) ? t : (suggestions.find((s) => tagText(s) === t) ?? t)))
       .filter((t) => t && !tags.includes(t))
     if (fresh.length) onChange([...tags, ...new Set(fresh)])
   }
@@ -60,16 +63,15 @@ export function TagInput({
       }}
     >
       {tags.map((tag) => (
-        <span key={tag} className="tag" style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
-          #{tag}
+        <TagLabel key={tag} tag={tag}>
           <button
             onClick={() => remove(tag)}
-            aria-label={`Remove ${tag}`}
-            style={{ background: 'none', border: 'none', color: 'var(--text-faint)', cursor: 'pointer', padding: 0, fontSize: 13 }}
+            aria-label={`Remove ${tagText(tag)}`}
+            style={{ background: 'none', border: 'none', color: 'var(--text-dim)', cursor: 'pointer', padding: 0, fontSize: 13 }}
           >
             <Icon name="x" size={11} />
           </button>
-        </span>
+        </TagLabel>
       ))}
       <input
         value={draft}
@@ -117,7 +119,7 @@ export function TagInput({
         {suggestions
           .filter((s) => !tags.includes(s))
           .map((s) => (
-            <option key={s} value={s} />
+            <option key={s} value={tagText(s)} />
           ))}
       </datalist>
     </div>
@@ -138,15 +140,12 @@ export function TagChips({
   return (
     <span className="row wrap" style={{ gap: 6 }}>
       {tags.map((tag) => (
-        <Link
+        <TagLabel
           key={tag}
+          tag={tag}
           to={`/campaign/${campaignId}/tags?tag=${encodeURIComponent(tag)}`}
-          className="tag"
-          onClick={(e) => e.stopPropagation()}
-          style={{ textDecoration: 'none', fontSize: size === 'small' ? 11 : undefined }}
-        >
-          #{tag}
-        </Link>
+          size={size === 'small' ? 'small' : undefined}
+        />
       ))}
     </span>
   )
