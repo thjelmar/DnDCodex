@@ -88,6 +88,7 @@ import { DEPTH_LIMIT_MESSAGE, MAX_DOOR_DEPTH, atDoorDepthLimit, doorLinkPatch, d
 import type { DoorArrival } from '../lib/liveDoor'
 import { moveParty } from '../lib/doorParty'
 import { play, reducedMotion } from '../components/WorldMapStage'
+import { clipBoard, doorBoard } from '../lib/doorZoom'
 import type { Campaign, Id, Scene, SceneFog, SceneGrid, SceneGroup, SceneTemplate, SceneToken, TemplateShape, TokenCombat, TokenKind, TokenShape, TokenTerrain } from '../db/types'
 
 /** Quick-add palette for non-NPC object tokens (T-21). Each drops a labeled,
@@ -166,25 +167,31 @@ export function BattleMapPage() {
   /** Swap to another map with the world map's zoom: the shown board zooms away, the next
    *  one grows in. Reduced-motion users get an instant swap. */
   const zoomTo = useCallback(async (kind: 'in' | 'out', swap: () => void) => {
-    const box = zoomRef.current
     if (zooming.current) return
-    if (!box || reducedMotion()) { swap(); return }
+    // Only the map board zooms (T-225); the rest of the editor stays still.
+    const board = doorBoard(zoomRef.current)
+    if (!board || reducedMotion()) { swap(); return }
     zooming.current = true
+    let unclip = clipBoard(board)
     try {
-      const r = box.getBoundingClientRect()
-      const tok = box.querySelector('.tabletop-token.selected')?.getBoundingClientRect()
+      const r = board.getBoundingClientRect()
+      const tok = board.querySelector('.tabletop-token.selected')?.getBoundingClientRect()
       const origin = tok && kind === 'in'
         ? { x: tok.left + tok.width / 2 - r.left, y: tok.top + tok.height / 2 - r.top }
         : { x: r.width / 2, y: r.height / 2 }
-      if (kind === 'in') await play('open', box, undefined, origin)
-      else await play('close', undefined, box, origin, true)
+      if (kind === 'in') await play('open', board, undefined, origin)
+      else await play('close', undefined, board, origin, true)
       // The finished zoom-out keeps the old board hidden while the next one mounts.
-      const old = box.getAnimations()
+      const old = board.getAnimations()
       flushSync(swap)
-      if (kind === 'in') await play('open', undefined, box, origin)
-      else await play('close', box, undefined, origin)
+      // The next map mounts its own board; zoom that one (or the same one if it was kept).
+      const next = doorBoard(zoomRef.current) ?? board
+      unclip(); unclip = clipBoard(next)
+      if (kind === 'in') await play('open', undefined, next, origin)
+      else await play('close', next, undefined, origin)
       for (const a of old) { try { a.cancel() } catch { /* already gone */ } }
     } finally {
+      unclip()
       zooming.current = false
     }
   }, [])

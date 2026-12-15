@@ -69,6 +69,7 @@ test.describe('in the browser (demo town)', () => {
     await expect(page.getByTestId('door-level')).toHaveText(/Gilded Stag/)
     await expect(page.getByTestId('door-leave')).toBeVisible()
 
+    await expect(page.locator('.door-clip')).toHaveCount(0) // the zoom has finished
     await page.getByTestId('door-leave').click()
     await expect(page.getByTestId('door-trail')).toHaveCount(0)
     await expect(page.getByLabel('Battle map name')).toHaveValue(/Caldemar/)

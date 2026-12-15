@@ -6589,3 +6589,6 @@ a.player-character-card { text-decoration: none; color: inherit; }
   .lore-board,
   .lore-page { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* T-225: the door zoom animates only the board; keep it inside its own frame. */
+.tabletop.door-clip { clip-path: inset(0); }
