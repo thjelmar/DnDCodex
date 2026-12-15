@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import { EditTemplateModal, UploadToLibraryModal } from '../components/LibraryPublish'
 import { Modal } from '../components/Modal'
 import { useConfirm } from '../components/ConfirmDialog'
-import { displayCredit } from '../lib/ownerCredit'
+import { CreditText } from '../components/CreditText'
 import { libraryAvailable, libraryObjectUrl } from '../lib/battleLibrary'
 import { deleteTemplate, listManaged, setStatus, usePublisher, type LibraryStatus, type ManagedTemplate } from '../lib/libraryPublish'
 import { formatBytes } from '../lib/image'
@@ -131,7 +131,7 @@ export function BattleLibraryManagePage() {
             <img src={libraryObjectUrl(preview.map_path)} alt={`Full size ${preview.title}`} />
             <p>{preview.description}</p>
             <p className="faint" style={{ fontSize: 13 }}>
-              {preview.credit && <>Art: {displayCredit(preview.credit)}. </>}
+              {preview.credit && <>Art: <CreditText credit={preview.credit} />. </>}
               {preview.license_note}
             </p>
           </div>

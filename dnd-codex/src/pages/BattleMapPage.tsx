@@ -13,7 +13,7 @@ import { Tabletop } from '../components/Tabletop'
 import { TokenStatusCard, hasFloatingStatus } from '../components/TokenStatusCard'
 import { SidePanel } from '../components/SidePanel'
 import { BattleLibrary } from '../components/BattleLibrary'
-import { displayCredit } from '../lib/ownerCredit'
+import { CreditText } from '../components/CreditText'
 import { libraryAvailable } from '../lib/battleLibrary'
 import { usePublisher } from '../lib/libraryPublish'
 import { PublishToLibraryModal } from '../components/LibraryPublish'
@@ -114,7 +114,6 @@ const TOKEN_PRESETS: { label: string; icon: string; shape: TokenShape }[] = [
   { label: 'Remains', icon: '💀', shape: 'circle' },
 ]
 import { SessionNotesPanel } from './SessionNotesPanel'
-import { safeHttpUrl } from '../lib/safeUrl'
 
 // Palette for area templates (distinct from token colors: warmer, "spell effect").
 const TEMPLATE_COLORS = ['#ef4444', '#f59e0b', '#a855f7', '#22c55e', '#3b82f6']
@@ -2181,11 +2180,7 @@ export function SceneEditor({
             {scene.source?.credit && (
               <p className="faint" style={{ fontSize: 12 }}>
                 Map art:{' '}
-                {safeHttpUrl(scene.source.creditUrl) ? (
-                  <a href={safeHttpUrl(scene.source.creditUrl)!} target="_blank" rel="noopener noreferrer">{displayCredit(scene.source.credit)}</a>
-                ) : (
-                  displayCredit(scene.source.credit)
-                )}
+                <CreditText credit={scene.source.credit} url={scene.source.creditUrl} />
               </p>
             )}
             {uploadError && <p style={{ color: 'var(--danger)', fontSize: 13 }}>{uploadError}</p>}
@@ -3000,11 +2995,7 @@ export function SceneEditor({
       {scene.source?.credit && (
         <p className="faint" style={{ fontSize: 12, margin: '4px 0' }}>
           Map art:{' '}
-          {safeHttpUrl(scene.source.creditUrl) ? (
-            <a href={safeHttpUrl(scene.source.creditUrl)!} target="_blank" rel="noopener noreferrer">{displayCredit(scene.source.credit)}</a>
-          ) : (
-            displayCredit(scene.source.credit)
-          )}
+          <CreditText credit={scene.source.credit} url={scene.source.creditUrl} />
         </p>
       )}
       {!mapImage && (

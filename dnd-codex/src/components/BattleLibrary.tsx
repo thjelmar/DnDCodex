@@ -4,13 +4,13 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useNavigate } from 'react-router-dom'
 import { db } from '../db/db'
 import type { Scene } from '../db/types'
-import { displayCredit } from '../lib/ownerCredit'
+import { creditOneLine } from '../lib/ownerCredit'
+import { CreditText } from './CreditText'
 import { libraryObjectUrl, useLibrary, useTemplateInCampaign, type LibraryTemplate } from '../lib/battleLibrary'
 import { Modal } from './Modal'
 import { TagLabel } from './TagLabel'
 import { tagHue, tagText } from '../lib/noteBoard'
 import { formatBytes } from '../lib/image'
-import { safeHttpUrl } from '../lib/safeUrl'
 
 // Browse, search, preview, and copy battle map templates into a campaign. One
 // component, two homes: the Tools page (pick a campaign) and the battle map's
@@ -178,7 +178,7 @@ export function BattleLibrary({
               <span className="faint" style={{ fontSize: 12 }}>
                 {t.cols} × {t.rows} squares
               </span>
-              {t.credit && <span className="faint library-credit">Art: {displayCredit(t.credit)}</span>}
+              {t.credit && <span className="faint library-credit">Art: {creditOneLine(t.credit)}</span>}
             </span>
           </button>
         ))}
@@ -219,13 +219,7 @@ export function BattleLibrary({
               <p className="faint" style={{ fontSize: 13 }}>
                 {open.credit && (
                   <>
-                    Art by{' '}
-                    {safeHttpUrl(open.credit_url) ? (
-                      <a href={safeHttpUrl(open.credit_url)!} target="_blank" rel="noopener noreferrer">{displayCredit(open.credit)}</a>
-                    ) : (
-                      displayCredit(open.credit)
-                    )}
-                    .{' '}
+                    Art by <CreditText credit={open.credit} url={open.credit_url} />.{' '}
                   </>
                 )}
                 {open.license_note}
