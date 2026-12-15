@@ -4,6 +4,7 @@ import { DEMO_PLAYER_ID, isDemo } from '../lib/demo'
 import { demoPlayer, isDemoCloud, useDemoLive } from '../lib/demoLive'
 import { useAuth } from './AuthProvider'
 import { downloadMapObjectUrl } from '../lib/mapStorage'
+import { transitionFromRow, transitionToColumns, type LiveTransition } from '../lib/liveDoor'
 import type { SceneFog, SceneGrid, SceneTemplate, SceneToken, TemplateShape, TokenCombat, TokenTerrain } from '../db/types'
 
 // Live battle maps (migration 0015). The DM shows ONE battle map per campaign to
@@ -27,7 +28,11 @@ export interface LiveScene {
   fog: SceneFog | null
   /** Placed area templates shared with players, or null for none. */
   templates: SceneTemplate[] | null
+  /** How the DM got to this map through a door (migration 0056), or null for a plain
+   *  show. It stays on the row, so a late joiner compares `at` to tell old from new. */
+  transition: LiveTransition | null
 }
+
 
 /** A token as players see it (portrait inlined, no DM-only fields). */
 export interface LiveToken {
@@ -57,7 +62,7 @@ export interface LiveToken {
 
 type Row = Record<string, unknown>
 
-function sceneFromRow(r: Row): LiveScene {
+export function sceneFromRow(r: Row): LiveScene {
   return {
     campaignId: r.campaign_id as string,
     sceneId: r.scene_id as string,
@@ -69,6 +74,27 @@ function sceneFromRow(r: Row): LiveScene {
     mapPath: (r.map_path as string) ?? null,
     fog: (r.fog as SceneFog) ?? null,
     templates: (r.templates as SceneTemplate[]) ?? null,
+    transition: transitionFromRow(r),
+  }
+}
+
+/** The shared_scenes row the DM writes for a scene. */
+export function sceneToRow(s: LiveScene): Row {
+  return {
+    campaign_id: s.campaignId,
+    scene_id: s.sceneId,
+    name: s.name,
+    width: s.width,
+    height: s.height,
+    grid: s.grid,
+    map_image_id: s.mapImageId,
+    map_path: s.mapPath,
+    fog: s.fog,
+    templates: s.templates,
+    // Migration 0056 columns. Written as null for a plain show, so a map shown fresh
+    // never carries the last door's zoom. Run the migration before this code ships.
+    ...transitionToColumns(s.transition),
+    updated_at: new Date().toISOString(),
   }
 }
 
@@ -176,22 +202,7 @@ function check(error: { message: string } | null) {
 
 export async function upsertLiveScene(s: LiveScene): Promise<void> {
   if (!supabase) throw new Error('Not signed in.')
-  const { error } = await supabase.from('shared_scenes').upsert(
-    {
-      campaign_id: s.campaignId,
-      scene_id: s.sceneId,
-      name: s.name,
-      width: s.width,
-      height: s.height,
-      grid: s.grid,
-      map_image_id: s.mapImageId,
-      map_path: s.mapPath,
-      fog: s.fog,
-      templates: s.templates,
-      updated_at: new Date().toISOString(),
-    },
-    { onConflict: 'campaign_id' },
-  )
+  const { error } = await supabase.from('shared_scenes').upsert(sceneToRow(s), { onConflict: 'campaign_id' })
   check(error)
 }
 

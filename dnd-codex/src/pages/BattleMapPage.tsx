@@ -84,7 +84,8 @@ import { TokenCard } from '../components/battlemap/TokenCard'
 import { tokenCardData } from '../lib/tokenCard'
 import { KindChips, SectionHead, type KindFilter } from '../components/battlemap/KindSections'
 import { TOKEN_KINDS, normalizeKind, resolveKind } from '../lib/tokenKind'
-import { doorLinkPatch, doorTarget, doorTokenDefaults, enterDoor, leaveDoor, type DoorTrail } from '../lib/doorToken'
+import { doorLinkPatch, doorTarget, doorTokenDefaults, enterDoor, leaveDoor, leaveOrigin, type DoorTrail } from '../lib/doorToken'
+import type { DoorArrival } from '../lib/liveDoor'
 import { play, reducedMotion } from '../components/WorldMapStage'
 import type { Campaign, Id, Scene, SceneFog, SceneGrid, SceneGroup, SceneTemplate, SceneToken, TemplateShape, TokenCombat, TokenKind, TokenShape, TokenTerrain } from '../db/types'
 
@@ -148,7 +149,10 @@ export function BattleMapPage() {
   const [trail, setTrail] = useState<DoorTrail>([])
   const zoomRef = useRef<HTMLDivElement>(null)
   const zooming = useRef(false)
-  const pickScene = useCallback((id: string | null) => { setTrail([]); setSelectedId(id) }, [])
+  // The door move that opened the map on screen (T-219). The editor pushes it to players
+  // when the map the DM came from was the one on show.
+  const [arrival, setArrival] = useState<DoorArrival | null>(null)
+  const pickScene = useCallback((id: string | null) => { setTrail([]); setArrival(null); setSelectedId(id) }, [])
   const sceneIds = useMemo(() => (scenes ?? []).map((s) => s.id), [scenes])
 
   /** Swap to another map with the world map's zoom: the shown board zooms away, the next
@@ -180,14 +184,26 @@ export function BattleMapPage() {
   const openDoor = useCallback((fromId: string, token: SceneToken) => {
     const step = enterDoor(trail, fromId, token, sceneIds)
     if (!step) return
-    void zoomTo('in', () => { setTrail(step.trail); setSelectedId(step.sceneId) })
+    const origin = { col: token.col, row: token.row }
+    void zoomTo('in', () => {
+      setTrail(step.trail)
+      setArrival({ id: crypto.randomUUID(), kind: 'enter', fromSceneId: fromId, toSceneId: step.sceneId, origin })
+      setSelectedId(step.sceneId)
+    })
   }, [trail, sceneIds, zoomTo])
 
   const leave = useCallback(() => {
     const step = leaveDoor(trail, sceneIds)
     if (!step) return
-    void zoomTo('out', () => { setTrail(step.trail); setSelectedId(step.sceneId) })
-  }, [trail, sceneIds, zoomTo])
+    const from = selectedId
+    if (!from) return
+    const origin = leaveOrigin(scenes?.find((s) => s.id === step.sceneId)?.tokens ?? [], from)
+    void zoomTo('out', () => {
+      setTrail(step.trail)
+      setArrival({ id: crypto.randomUUID(), kind: 'leave', fromSceneId: from, toSceneId: step.sceneId, origin })
+      setSelectedId(step.sceneId)
+    })
+  }, [trail, sceneIds, zoomTo, selectedId, scenes])
 
   async function add() {
     const s = await createScene(campaign.id, { name: `Battle Map ${(scenes?.length ?? 0) + 1}` }, { draft: true })
@@ -264,6 +280,7 @@ export function BattleMapPage() {
             onDeleted={() => pickScene(null)}
             scenes={scenes ?? []}
             onOpenDoor={(t) => openDoor(selected.id, t)}
+            arrival={arrival}
             onSelectScene={pickScene}
             onNewScene={add}
             onBrowseLibrary={canBrowse ? () => setLibOpen(true) : undefined}
@@ -325,6 +342,7 @@ export function SceneEditor({
   scenes,
   onSelectScene,
   onOpenDoor,
+  arrival,
   onNewScene,
   onBrowseLibrary,
   onPublishToLibrary,
@@ -344,6 +362,8 @@ export function SceneEditor({
   onSelectScene?: (id: string) => void
   /** Opens the map a door token leads to (Battle Map tab only; Run mode leaves it out). */
   onOpenDoor?: (door: SceneToken) => void
+  /** The door move that opened this map (T-219), pushed to players if the map the DM came from was on show. */
+  arrival?: DoorArrival | null
   onNewScene?: () => void
   /** Opens the map library panel (omitted when the library is unavailable). */
   onBrowseLibrary?: () => void
@@ -440,6 +460,7 @@ export function SceneEditor({
         return m ? { ...t, col: m.col, row: m.row } : t
       }))
     },
+    arrival,
   )
   // Pings and colored cursors: shared with players over a private Broadcast
   // channel; in the demo and offline they only animate locally (T-102).
