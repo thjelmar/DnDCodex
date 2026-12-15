@@ -41,7 +41,16 @@ export function useDoorZoom(live: Live, boxRef: RefObject<HTMLElement | null>): 
     const t = held.transition
     void (async () => {
       const box = boxRef.current
-      const release = () => { if (!cancelled) flushSync(() => setHeld(null)) }
+      // Release to whatever the live row says now, and mark it as handled, so a second quick
+      // move (or the DM stopping the live map) lands on the newest map with no replay.
+      const release = () => {
+        if (cancelled) return
+        flushSync(() => {
+          const s = liveRef.current.scene
+          setTrack((tr) => ({ sceneId: s?.sceneId ?? null, seenAt: s?.transition?.at || tr.seenAt }))
+          setHeld(null)
+        })
+      }
       if (!box) { release(); return }
       const started = Date.now()
       const r = box.getBoundingClientRect()

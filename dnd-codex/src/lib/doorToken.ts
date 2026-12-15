@@ -35,6 +35,27 @@ export interface DoorStep {
   trail: DoorTrail
 }
 
+/** How many doors deep the DM can go (T-222). The trail holds one map per level, so the
+ *  limit is the trail's length. A town > tavern > cellar walk is two levels. */
+export const MAX_DOOR_DEPTH = 8
+
+/** The plain message the DM sees when a door would go past the limit. Players never get it. */
+export const DEPTH_LIMIT_MESSAGE = `You're ${MAX_DOOR_DEPTH} doors deep, which is as far as doors go. Use Leave to go back up before you open another door.`
+
+export function atDoorDepthLimit(trail: DoorTrail): boolean {
+  return trail.length >= MAX_DOOR_DEPTH
+}
+
+/** What a door's link is: 'none' (no link), 'ok', or 'missing' (the map was deleted, or the
+ *  link points at the door's own map). A missing link shows as unlinked and opens nothing. */
+export type DoorLinkState = 'none' | 'ok' | 'missing'
+
+export function doorLinkState(token: Pick<SceneToken, 'doorSceneId'>, ownSceneId: Id, sceneIds: Id[]): DoorLinkState {
+  if (!token.doorSceneId) return 'none'
+  if (token.doorSceneId === ownSceneId || !sceneIds.includes(token.doorSceneId)) return 'missing'
+  return 'ok'
+}
+
 /** The map a door opens, or null when it does nothing: not a door, not linked, linked to
  *  its own map, or linked to a map that no longer exists. */
 export function doorTarget(token: Pick<SceneToken, 'kind' | 'doorSceneId'>, ownSceneId: Id, sceneIds: Id[]): Id | null {
@@ -52,6 +73,7 @@ export function enterDoor(
   sceneIds: Id[],
 ): DoorStep | null {
   const target = doorTarget(token, ownSceneId, sceneIds)
+  if (atDoorDepthLimit(trail)) return null
   return target ? { sceneId: target, trail: [...trail, ownSceneId] } : null
 }
 
