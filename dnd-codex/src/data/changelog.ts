@@ -16,6 +16,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-15',
+    title: 'Doors between battle maps',
+    changes: [
+      { kind: 'new', text: 'Game Masters can now add a door to a battle map and link it to another map, such as the inside of a tavern. A new door starts hidden from players until you reveal it.' },
+      { kind: 'new', text: 'Open a door to zoom into its map, and press Leave to zoom back out. Players see the same zoom live, and the party moves through the door with you. Maps can go up to 8 doors deep.' },
+      { kind: 'new', text: 'The demo now has a town map with a hidden door that leads to a tavern. Maps with doors also get a short "How doors work" note in the maps list.' },
+    ],
+  },
+  {
     date: '2026-12-14',
     title: 'Manage your players, and a new World notes page',
     changes: [
