@@ -81,7 +81,7 @@ export const onRequestGet: (context: { request: Request }) => Promise<Response> 
   try {
     res = await fetch(DDB_BASE + id, {
       headers: {
-        'user-agent': 'Mozilla/5.0 (D&D Codex character import)',
+        'user-agent': "Mozilla/5.0 (Squonk's Table character import)",
         accept: 'application/json',
       },
     })

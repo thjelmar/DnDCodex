@@ -4,6 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useNavigate } from 'react-router-dom'
 import { db } from '../db/db'
 import type { Scene } from '../db/types'
+import { displayCredit } from '../lib/ownerCredit'
 import { libraryObjectUrl, useLibrary, useTemplateInCampaign, type LibraryTemplate } from '../lib/battleLibrary'
 import { Modal } from './Modal'
 import { TagLabel } from './TagLabel'
@@ -177,7 +178,7 @@ export function BattleLibrary({
               <span className="faint" style={{ fontSize: 12 }}>
                 {t.cols} × {t.rows} squares
               </span>
-              {t.credit && <span className="faint library-credit">Art: {t.credit}</span>}
+              {t.credit && <span className="faint library-credit">Art: {displayCredit(t.credit)}</span>}
             </span>
           </button>
         ))}
@@ -220,9 +221,9 @@ export function BattleLibrary({
                   <>
                     Art by{' '}
                     {safeHttpUrl(open.credit_url) ? (
-                      <a href={safeHttpUrl(open.credit_url)!} target="_blank" rel="noopener noreferrer">{open.credit}</a>
+                      <a href={safeHttpUrl(open.credit_url)!} target="_blank" rel="noopener noreferrer">{displayCredit(open.credit)}</a>
                     ) : (
-                      open.credit
+                      displayCredit(open.credit)
                     )}
                     .{' '}
                   </>
