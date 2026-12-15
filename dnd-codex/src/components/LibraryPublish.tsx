@@ -1,3 +1,4 @@
+import { displayCredit } from '../lib/ownerCredit'
 import { useEffect, useId, useState } from 'react'
 import { db } from '../db/db'
 import type { Scene } from '../db/types'
@@ -45,8 +46,8 @@ function initial(meta?: TemplateMeta, fallbackTitle = ''): FormState {
     title: meta.title,
     description: meta.description,
     tags: meta.tags.join(', '),
-    madeByMe: meta.credit === OWNER_CREDIT || (!meta.credit && meta.license_note === OWNER_LICENSE),
-    credit: meta.credit,
+    madeByMe: displayCredit(meta.credit) === OWNER_CREDIT || (!meta.credit && meta.license_note === OWNER_LICENSE),
+    credit: displayCredit(meta.credit),
     creditUrl: meta.credit_url ?? '',
     license: meta.license_note,
   }

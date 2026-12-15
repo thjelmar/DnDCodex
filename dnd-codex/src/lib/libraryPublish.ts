@@ -44,7 +44,7 @@ export interface TemplateMeta {
   license_note: string
 }
 
-export const OWNER_CREDIT = 'Original map by the D&D Codex owner'
+export { OWNER_CREDIT, displayCredit } from './ownerCredit'
 export const OWNER_LICENSE = 'Original work. Free to use in your own campaigns.'
 
 // Limits mirror migration 0042 (the database enforces them too).

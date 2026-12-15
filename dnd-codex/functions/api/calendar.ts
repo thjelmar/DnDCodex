@@ -110,7 +110,7 @@ export const onRequestGet: (ctx: { request: Request; env: Env }) => Promise<Resp
       status: 200,
       headers: {
         'content-type': 'text/calendar; charset=utf-8',
-        'content-disposition': 'inline; filename="dnd-codex.ics"',
+        'content-disposition': 'inline; filename="squonks-table.ics"',
         // Subscribed calendars re-poll on their own cadence; a short edge cache
         // keeps a popular feed off the database without hiding date changes long.
         'cache-control': 'public, max-age=3600',

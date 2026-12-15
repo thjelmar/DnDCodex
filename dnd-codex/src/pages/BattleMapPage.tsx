@@ -13,6 +13,7 @@ import { Tabletop } from '../components/Tabletop'
 import { TokenStatusCard, hasFloatingStatus } from '../components/TokenStatusCard'
 import { SidePanel } from '../components/SidePanel'
 import { BattleLibrary } from '../components/BattleLibrary'
+import { displayCredit } from '../lib/ownerCredit'
 import { libraryAvailable } from '../lib/battleLibrary'
 import { usePublisher } from '../lib/libraryPublish'
 import { PublishToLibraryModal } from '../components/LibraryPublish'
@@ -2181,9 +2182,9 @@ export function SceneEditor({
               <p className="faint" style={{ fontSize: 12 }}>
                 Map art:{' '}
                 {safeHttpUrl(scene.source.creditUrl) ? (
-                  <a href={safeHttpUrl(scene.source.creditUrl)!} target="_blank" rel="noopener noreferrer">{scene.source.credit}</a>
+                  <a href={safeHttpUrl(scene.source.creditUrl)!} target="_blank" rel="noopener noreferrer">{displayCredit(scene.source.credit)}</a>
                 ) : (
-                  scene.source.credit
+                  displayCredit(scene.source.credit)
                 )}
               </p>
             )}
@@ -3000,9 +3001,9 @@ export function SceneEditor({
         <p className="faint" style={{ fontSize: 12, margin: '4px 0' }}>
           Map art:{' '}
           {safeHttpUrl(scene.source.creditUrl) ? (
-            <a href={safeHttpUrl(scene.source.creditUrl)!} target="_blank" rel="noopener noreferrer">{scene.source.credit}</a>
+            <a href={safeHttpUrl(scene.source.creditUrl)!} target="_blank" rel="noopener noreferrer">{displayCredit(scene.source.credit)}</a>
           ) : (
-            scene.source.credit
+            displayCredit(scene.source.credit)
           )}
         </p>
       )}
