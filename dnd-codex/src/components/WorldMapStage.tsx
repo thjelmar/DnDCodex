@@ -54,7 +54,7 @@ export function mapChain(maps: StageMap[], rootId: string, openId: string | null
   return [rootId, ...down.reverse()]
 }
 
-const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+export const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
 /** Shows the root world map and, on top of it, the open detail map. Opening zooms the
  *  larger map toward the pin while the detail map grows out of it; Close reverses that.
@@ -212,36 +212,41 @@ export function WorldMapStage({
 }
 
 /** Run the open or close transition between two layers. Resolves when it ends. */
-async function play(
+export async function play(
   kind: 'open' | 'close',
   parent: HTMLElement | undefined,
   child: HTMLElement | undefined,
   origin: { x: number; y: number },
+  /** Keep a closing layer's end state instead of dropping it (the caller cancels it). */
+  keepEnd = false,
 ): Promise<void> {
-  if (!parent || !child) return
+  // Either layer may be missing: the battle map zooms one board out, then the next in.
+  if (!parent && !child) return
   const reduce = reducedMotion()
   const duration = reduce ? 200 : OPEN_MS
   const easing = reduce ? 'ease' : EASE
   const origin2 = `${origin.x}px ${origin.y}px`
-  parent.style.transformOrigin = origin2
-  child.style.transformOrigin = origin2
+  if (parent) parent.style.transformOrigin = origin2
+  if (child) child.style.transformOrigin = origin2
   const grow = (a: number, b: number) => (reduce ? {} : { transform: [`scale(${a})`, `scale(${b})`] })
   const fade = (a: number, b: number) => ({ opacity: [a, b] })
   const opts: KeyframeAnimationOptions = { duration, easing, fill: 'both' }
   const anims: Animation[] = []
+  let childAnim: Animation | undefined
   if (kind === 'open') {
-    anims.push(parent.animate({ ...grow(1, ZOOM_TO), ...fade(1, 0) } as PropertyIndexedKeyframes, opts))
-    anims.push(child.animate({ ...grow(0.2, 1), ...fade(0, 1) } as PropertyIndexedKeyframes, opts))
+    if (parent) anims.push(parent.animate({ ...grow(1, ZOOM_TO), ...fade(1, 0) } as PropertyIndexedKeyframes, opts))
+    if (child) childAnim = child.animate({ ...grow(0.2, 1), ...fade(0, 1) } as PropertyIndexedKeyframes, opts)
   } else {
-    anims.push(parent.animate({ ...grow(ZOOM_TO, 1), ...fade(0, 1) } as PropertyIndexedKeyframes, opts))
-    anims.push(child.animate({ ...grow(1, 0.2), ...fade(1, 0) } as PropertyIndexedKeyframes, opts))
+    if (parent) anims.push(parent.animate({ ...grow(ZOOM_TO, 1), ...fade(0, 1) } as PropertyIndexedKeyframes, opts))
+    if (child) anims.push(child.animate({ ...grow(1, 0.2), ...fade(1, 0) } as PropertyIndexedKeyframes, opts))
   }
+  if (childAnim) anims.push(childAnim)
   await Promise.all(anims.map((a) => a.finished.catch(() => undefined)))
-  if (kind === 'close') {
+  if (kind === 'close' && !keepEnd) {
     // The parent is back to its natural look; drop the finished effects.
     for (const a of anims) { try { a.cancel() } catch { /* already gone */ } }
   } else {
     // Keep the parent's end state (hidden) and the child's (natural) for the open.
-    anims[1].cancel()
+    try { childAnim?.cancel() } catch { /* already gone */ }
   }
 }

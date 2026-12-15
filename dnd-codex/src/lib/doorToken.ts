@@ -23,3 +23,45 @@ export function doorLinkPatch(ownSceneId: Id, targetSceneId: Id | null | undefin
   if (!targetSceneId || !canLinkDoorTo(ownSceneId, targetSceneId)) return { doorSceneId: undefined }
   return { doorSceneId: targetSceneId }
 }
+
+/** The maps the DM walked through by opening doors, oldest first. The map on screen is
+ *  not in the list. Leave pops the last one, so any number of levels works (T-218). */
+export type DoorTrail = Id[]
+
+export interface DoorStep {
+  /** The map to show next. */
+  sceneId: Id
+  /** The trail after the step. */
+  trail: DoorTrail
+}
+
+/** The map a door opens, or null when it does nothing: not a door, not linked, linked to
+ *  its own map, or linked to a map that no longer exists. */
+export function doorTarget(token: Pick<SceneToken, 'kind' | 'doorSceneId'>, ownSceneId: Id, sceneIds: Id[]): Id | null {
+  if (token.kind !== 'door' || !token.doorSceneId) return null
+  if (!canLinkDoorTo(ownSceneId, token.doorSceneId)) return null
+  return sceneIds.includes(token.doorSceneId) ? token.doorSceneId : null
+}
+
+/** Open a door: the map on screen goes onto the trail and the linked map shows. A cycle
+ *  (A links B, B links A) is fine: each open adds one level and each leave removes one. */
+export function enterDoor(
+  trail: DoorTrail,
+  ownSceneId: Id,
+  token: Pick<SceneToken, 'kind' | 'doorSceneId'>,
+  sceneIds: Id[],
+): DoorStep | null {
+  const target = doorTarget(token, ownSceneId, sceneIds)
+  return target ? { sceneId: target, trail: [...trail, ownSceneId] } : null
+}
+
+/** Leave the map on screen and go back one level. Maps deleted since are skipped. Null
+ *  when there is nowhere to go back to. */
+export function leaveDoor(trail: DoorTrail, sceneIds: Id[]): DoorStep | null {
+  const rest = [...trail]
+  while (rest.length) {
+    const back = rest.pop()!
+    if (sceneIds.includes(back)) return { sceneId: back, trail: rest }
+  }
+  return null
+}
