@@ -16,7 +16,7 @@ import {
 import { deleteMapImage, mapObjectPath, uploadMapImage } from '../lib/mapStorage'
 import { makeThumbnail } from '../lib/image'
 import { useLiveSession } from '../lib/useLiveSession'
-import { tokenRevealed } from '../lib/tabletop'
+import { playerVisibleTokens } from '../lib/tabletop'
 import { tokenCombat } from '../lib/tokenCombat'
 import { activeIds, getCombat, type CombatState } from '../lib/combat'
 import { isDemo, notifyDemoBlocked } from '../lib/demo'
@@ -71,11 +71,9 @@ async function toLiveTokens(
   fog: SceneFog | null,
   combat: CombatState,
 ): Promise<LiveToken[]> {
-  const revealed = fog?.enabled ? new Set(fog.revealed) : null
   const acting = activeIds(combat)
   return Promise.all(
-    tokens
-      .filter((t) => !t.hidden && (!revealed || tokenRevealed(t, revealed)))
+    playerVisibleTokens(tokens, fog)
       .map(async (t) => {
         const linked = t.combatantId ? combat.combatants.find((c) => c.id === t.combatantId) : null
         return {
