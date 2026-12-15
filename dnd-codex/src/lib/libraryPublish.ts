@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react'
 import { useAuth } from '../auth/AuthProvider'
 import { LIBRARY_BUCKET, libraryAvailable } from './battleLibrary'
 import { supabase } from './supabase'
+import { processImageFile } from './image'
+import { detectGrid } from './gridDetect'
+import { MAP_MAX_DIM, defaultGrid } from './tabletop'
 
 // Publisher-only side of the battle map library (T-77). Every write is checked by
 // the database (row-level security + `is_library_publisher()`), so this file only
@@ -232,6 +235,30 @@ export async function publishNew(scene: SceneGeometry, dataUrl: string, meta: Te
     throw new Error(`Could not save the template (${error?.message ?? 'no data'}). Nothing was published.`)
   }
   return data as unknown as ManagedTemplate
+}
+
+/** A tidy default title from a file name: no extension, dashes and underscores as spaces. */
+export function titleFromFileName(name: string): string {
+  return name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80)
+}
+
+/**
+ * Publishes an image file straight from disk as a NEW template, as a DRAFT, with
+ * no battle map involved (T-215). Reuses the Battle Map tab's image processing,
+ * picks a starting grid (snapped to a drawn grid when the art has one), then goes
+ * through `publishNew`, so a failure leaves nothing behind.
+ */
+export async function publishFromFile(file: File, meta: TemplateMeta): Promise<ManagedTemplate> {
+  const processed = await processImageFile(file, MAP_MAX_DIM)
+  const base = defaultGrid(processed.width)
+  let grid = { cellPx: base.cellPx, offsetX: base.offsetX, offsetY: base.offsetY }
+  try {
+    const found = await detectGrid(processed.dataUrl, base.cellPx)
+    if (found) grid = { cellPx: found.cellPx, offsetX: found.offsetX, offsetY: found.offsetY }
+  } catch {
+    /* no usable grid in the art: keep the default */
+  }
+  return publishNew({ width: processed.width, height: processed.height, grid }, processed.dataUrl, meta)
 }
 
 /**

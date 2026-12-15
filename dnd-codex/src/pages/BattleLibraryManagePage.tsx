@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Icon } from '../components/Icon'
 import { Link } from 'react-router-dom'
-import { EditTemplateModal } from '../components/LibraryPublish'
+import { EditTemplateModal, UploadToLibraryModal } from '../components/LibraryPublish'
 import { Modal } from '../components/Modal'
 import { useConfirm } from '../components/ConfirmDialog'
 import { libraryAvailable, libraryObjectUrl } from '../lib/battleLibrary'
@@ -16,6 +16,8 @@ export function BattleLibraryManagePage() {
   const [error, setError] = useState<string | null>(null)
   const [edit, setEdit] = useState<ManagedTemplate | null>(null)
   const [preview, setPreview] = useState<ManagedTemplate | null>(null)
+  const [uploading, setUploading] = useState(false)
+  const [note, setNote] = useState<string | null>(null)
 
   const reload = useCallback(() => {
     listManaged().then(setRows).catch((e) => setError(e instanceof Error ? e.message : 'Could not load.'))
@@ -68,12 +70,17 @@ export function BattleLibraryManagePage() {
         <div>
           <h1 className="mb-0">Manage battle map library</h1>
           <div className="subtitle">
-            Drafts are visible only to you. To add a map, open it on the Battle Map tab and choose{' '}
-            <strong>Publish to library</strong>. Use the same action to add a new version of an existing map.
+            Drafts are visible only to you. Use <strong>Upload</strong> to add a map from an image file, or open a map
+            on the Battle Map tab and choose <strong>Publish to library</strong> (also how you add a new version of an
+            existing map).
           </div>
         </div>
-        <Link className="btn" to="/tools/battlemaps">View library</Link>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <button className="btn primary" onClick={() => setUploading(true)} data-testid="manage-upload">Upload</button>
+          <Link className="btn" to="/tools/battlemaps">View library</Link>
+        </div>
       </div>
+      {note && <p role="status" data-testid="manage-note" style={{ fontSize: 13 }}>{note}</p>}
       {error && <p role="alert" style={{ color: 'var(--danger)', fontSize: 13 }}>{error}</p>}
       {rows === null && !error && <p className="faint">Loading…</p>}
       {rows?.length === 0 && <p className="faint">Nothing here yet.</p>}
@@ -97,6 +104,16 @@ export function BattleLibraryManagePage() {
           </div>
         </div>
       ))}
+      {uploading && (
+        <UploadToLibraryModal
+          onClose={() => setUploading(false)}
+          onDone={(t) => {
+            setUploading(false)
+            setNote(`Saved “${t.title}” as a draft. Choose Publish to add it to the library.`)
+            reload()
+          }}
+        />
+      )}
       {edit && (
         <EditTemplateModal
           template={edit}

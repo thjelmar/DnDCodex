@@ -18,6 +18,10 @@ import {
 // `npm run e2e:live`. Each test makes a throwaway user and cleans up after itself.
 type Page = import('@playwright/test').Page
 
+// A 1x1 PNG, enough to exercise the upload path.
+const PNG_1X1 =
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
+
 function dbScene(page: Page, name: string): Promise<{ imageId: string }> {
   return page.evaluate(
     (n) =>
@@ -228,5 +232,47 @@ test.describe('battle map library publishing (live backend)', () => {
     await expect(page.getByRole('alert')).toContainText('Nothing was published')
     expect((await libraryRows()).filter((r) => r.title === t)).toHaveLength(0)
     expect(await webpFolders()).toEqual(before)
+  })
+
+  test('a publisher uploads a map from Manage with no battle map, as a draft', async ({ page }) => {
+    user = await createTestUser()
+    await addPublisher(user.id)
+    await signInPage(page, user)
+    const title = `Uploaded ${Date.now()}`
+    await page.goto('/#/tools/battlemaps/manage')
+
+    await page.getByTestId('manage-upload').click()
+    await page.getByTestId('upload-submit').click()
+    await expect(page.getByRole('alert')).toContainText('Choose a map image')
+    await page.getByTestId('upload-file').setInputFiles({ name: 'my_cave-map.png', mimeType: 'image/png', buffer: Buffer.from(PNG_1X1, 'base64') })
+    await expect(page.getByLabel('Title')).toHaveValue('my cave map')
+    await page.getByTestId('upload-submit').click()
+    await expect(page.getByRole('alert')).toContainText('Confirm that you own this map')
+    await page.getByLabel('Title').fill(title)
+    await page.getByTestId('upload-rights').check()
+    await page.getByTestId('upload-submit').click()
+
+    await expect(page.getByTestId('manage-note')).toContainText('as a draft')
+    const row = page.getByTestId('manage-row').filter({ hasText: title })
+    await expect(row.getByTestId('manage-status')).toHaveText('draft')
+    const rows = (await libraryRows()).filter((r) => r.title === title)
+    expect(rows).toHaveLength(1)
+    const id = rows[0].id as string
+    published.push(id)
+    expect(await libraryObjects(`${id}/v1`)).toEqual(expect.arrayContaining(['map.webp', 'thumb.webp']))
+
+    // Publishing makes it visible in the default library, where a session can pick it.
+    await row.getByRole('button', { name: 'Publish', exact: true }).click()
+    await expect(row.getByTestId('manage-status')).toHaveText('published')
+    await page.goto('/#/tools/battlemaps')
+    await expect(page.getByTestId('library-card').filter({ hasText: title })).toBeVisible()
+  })
+
+  test('a non-publisher cannot open the upload control', async ({ page }) => {
+    user = await createTestUser()
+    await signInPage(page, user)
+    await page.goto('/#/tools/battlemaps/manage')
+    await expect(page.getByTestId('library-manage-denied')).toBeVisible()
+    await expect(page.getByTestId('manage-upload')).toHaveCount(0)
   })
 })
