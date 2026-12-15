@@ -86,6 +86,7 @@ import { KindChips, SectionHead, type KindFilter } from '../components/battlemap
 import { TOKEN_KINDS, normalizeKind, resolveKind } from '../lib/tokenKind'
 import { doorLinkPatch, doorTarget, doorTokenDefaults, enterDoor, leaveDoor, leaveOrigin, type DoorTrail } from '../lib/doorToken'
 import type { DoorArrival } from '../lib/liveDoor'
+import { moveParty } from '../lib/doorParty'
 import { play, reducedMotion } from '../components/WorldMapStage'
 import type { Campaign, Id, Scene, SceneFog, SceneGrid, SceneGroup, SceneTemplate, SceneToken, TemplateShape, TokenCombat, TokenKind, TokenShape, TokenTerrain } from '../db/types'
 
@@ -152,7 +153,12 @@ export function BattleMapPage() {
   // The door move that opened the map on screen (T-219). The editor pushes it to players
   // when the map the DM came from was the one on show.
   const [arrival, setArrival] = useState<DoorArrival | null>(null)
-  const pickScene = useCallback((id: string | null) => { setTrail([]); setArrival(null); setSelectedId(id) }, [])
+  const pickScene = useCallback((id: string | null) => { setTrail([]); setArrival(null); setMoved(null); setSelectedId(id) }, [])
+  // Tokens the party just moved onto the map now opening (T-221), used until the saved map catches up.
+  const [moved, setMoved] = useState<{ sceneId: string; tokens: SceneToken[] } | null>(null)
+  useEffect(() => {
+    if (moved && selected?.id === moved.sceneId && JSON.stringify(selected.tokens) === JSON.stringify(moved.tokens)) setMoved(null)
+  }, [moved, selected])
   const sceneIds = useMemo(() => (scenes ?? []).map((s) => s.id), [scenes])
 
   /** Swap to another map with the world map's zoom: the shown board zooms away, the next
@@ -181,16 +187,32 @@ export function BattleMapPage() {
     }
   }, [])
 
+  /** The party's tokens follow the DM through a door (T-221): they leave one map and appear
+   *  on the other. Returns the step that saves both maps, run as the maps swap. */
+  const partyChange = useCallback((fromId: string, toId: string) => () => {
+    const from = scenes?.find((s) => s.id === fromId)
+    const to = scenes?.find((s) => s.id === toId)
+    if (!from || !to) return
+    const m = moveParty(from, to)
+    if (!m.moved) return
+    void updateScene(from.id, { tokens: m.fromTokens })
+    void updateScene(to.id, { tokens: m.toTokens })
+    // The next editor mounts before the saved maps reload, so hand it the moved tokens.
+    setMoved({ sceneId: to.id, tokens: m.toTokens })
+  }, [scenes])
+
   const openDoor = useCallback((fromId: string, token: SceneToken) => {
     const step = enterDoor(trail, fromId, token, sceneIds)
     if (!step) return
     const origin = { col: token.col, row: token.row }
+    const party = partyChange(fromId, step.sceneId)
     void zoomTo('in', () => {
+      party()
       setTrail(step.trail)
       setArrival({ id: crypto.randomUUID(), kind: 'enter', fromSceneId: fromId, toSceneId: step.sceneId, origin })
       setSelectedId(step.sceneId)
     })
-  }, [trail, sceneIds, zoomTo])
+  }, [trail, sceneIds, zoomTo, partyChange])
 
   const leave = useCallback(() => {
     const step = leaveDoor(trail, sceneIds)
@@ -198,12 +220,14 @@ export function BattleMapPage() {
     const from = selectedId
     if (!from) return
     const origin = leaveOrigin(scenes?.find((s) => s.id === step.sceneId)?.tokens ?? [], from)
+    const party = partyChange(from, step.sceneId)
     void zoomTo('out', () => {
+      party()
       setTrail(step.trail)
       setArrival({ id: crypto.randomUUID(), kind: 'leave', fromSceneId: from, toSceneId: step.sceneId, origin })
       setSelectedId(step.sceneId)
     })
-  }, [trail, sceneIds, zoomTo, selectedId, scenes])
+  }, [trail, sceneIds, zoomTo, selectedId, scenes, partyChange])
 
   async function add() {
     const s = await createScene(campaign.id, { name: `Battle Map ${(scenes?.length ?? 0) + 1}` }, { draft: true })
@@ -276,7 +300,7 @@ export function BattleMapPage() {
           <SceneEditor
             key={selected.id}
             campaign={campaign}
-            scene={selected}
+            scene={moved?.sceneId === selected.id ? { ...selected, tokens: moved.tokens } : selected}
             onDeleted={() => pickScene(null)}
             scenes={scenes ?? []}
             onOpenDoor={(t) => openDoor(selected.id, t)}
