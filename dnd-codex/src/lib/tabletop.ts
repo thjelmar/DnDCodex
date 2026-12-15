@@ -182,6 +182,13 @@ export function tokenRevealed(t: SceneToken, revealed: Set<string>): boolean {
   return false
 }
 
+/** The tokens players may see: never a hidden one, and under fog only those
+ *  standing on a revealed cell (so a position never leaks). */
+export function playerVisibleTokens(tokens: SceneToken[], fog: { enabled: boolean; revealed: string[] } | null | undefined): SceneToken[] {
+  const revealed = fog?.enabled ? new Set(fog.revealed) : null
+  return tokens.filter((t) => !t.hidden && (!revealed || tokenRevealed(t, revealed)))
+}
+
 /**
  * Whether the DM may broadcast a live drag of this token to players with it
  * over `cell` (T-181). Players get only what they could see: never a hidden

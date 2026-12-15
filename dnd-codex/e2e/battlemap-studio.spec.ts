@@ -377,8 +377,8 @@ test.describe('battle map studio', () => {
     expect(await clipped()).toEqual([])
     // Every category chip shows its whole label and a count.
     const chips = page.getByRole('group', { name: 'Filter by category' }).getByRole('button')
-    await expect(chips).toHaveCount(5)
-    for (const name of ['All', 'Characters', 'NPCs', 'Enemies', 'Props']) {
+    await expect(chips).toHaveCount(6)
+    for (const name of ['All', 'Characters', 'NPCs', 'Enemies', 'Props', 'Doors']) {
       await expect(chips.filter({ hasText: name })).toHaveCount(1)
     }
     // Squeeze the dock to the owner's reported width (about 165 px): labels still stay whole.

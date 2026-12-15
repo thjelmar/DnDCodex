@@ -83,6 +83,7 @@ import { TokenCard } from '../components/battlemap/TokenCard'
 import { tokenCardData } from '../lib/tokenCard'
 import { KindChips, SectionHead, type KindFilter } from '../components/battlemap/KindSections'
 import { TOKEN_KINDS, normalizeKind, resolveKind } from '../lib/tokenKind'
+import { doorLinkPatch, doorTokenDefaults } from '../lib/doorToken'
 import type { Campaign, Id, Scene, SceneFog, SceneGrid, SceneGroup, SceneTemplate, SceneToken, TemplateShape, TokenCombat, TokenKind, TokenShape, TokenTerrain } from '../db/types'
 
 /** Quick-add palette for non-NPC object tokens (T-21). Each drops a labeled,
@@ -1291,6 +1292,23 @@ export function SceneEditor({
                     </select>
                   </label>
                 )}
+                {kindOf0(current) === 'door' && (
+                  <label>
+                    Leads to
+                    <select
+                      className="select"
+                      data-testid="door-link"
+                      value={current.doorSceneId ?? ''}
+                      onChange={(e) => patchToken(current.id, doorLinkPatch(scene.id, e.target.value))}
+                      title="The battle map this door opens"
+                    >
+                      <option value="">Not linked</option>
+                      {(scenes ?? []).filter((s) => s.id !== scene.id).map((s) => (
+                        <option key={s.id} value={s.id}>{s.name}</option>
+                      ))}
+                    </select>
+                  </label>
+                )}
                 {studio && kindOf0(current) === 'prop' && (
                   <div className="bm-terrain" data-testid="bm-terrain">
                     <div className="battlemap-fields">
@@ -1766,7 +1784,7 @@ export function SceneEditor({
     }
     const needle = tokenFilter.trim().toLowerCase()
     const shown = tokens.filter((t) => !needle || t.label.toLowerCase().includes(needle))
-    const kindCounts = { character: 0, npc: 0, enemy: 0, prop: 0 } as Record<TokenKind, number>
+    const kindCounts = { character: 0, npc: 0, enemy: 0, prop: 0, door: 0 } as Record<TokenKind, number>
     for (const t of tokens) kindCounts[kindOf(t)]++
     const tokenGroups: { kind: TokenKind; title: string; list: SceneToken[] }[] = TOKEN_KINDS.filter(
       (k) => kindFilter === 'all' || kindFilter === k.kind,
@@ -2532,6 +2550,20 @@ export function SceneEditor({
                       <span>{p.label}</span>
                     </button>
                   ))}
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="bm-preset"
+                    title="Door: links to another battle map. Starts hidden from players."
+                    data-testid="add-door"
+                    onClick={() => {
+                      addToken({ ...doorTokenDefaults(), shape: 'square' })
+                      close()
+                    }}
+                  >
+                    <span aria-hidden>🚪</span>
+                    <span>Door</span>
+                  </button>
                 </div>
               )}
             </BmMenu>

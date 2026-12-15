@@ -6,6 +6,7 @@ export const TOKEN_KINDS: { kind: TokenKind; title: string; chip: string; one: s
   { kind: 'npc', title: 'NPCs', chip: 'NPCs', one: 'NPC' },
   { kind: 'enemy', title: 'Enemies', chip: 'Enemies', one: 'Enemy' },
   { kind: 'prop', title: 'Props', chip: 'Props', one: 'Prop' },
+  { kind: 'door', title: 'Doors', chip: 'Doors', one: 'Door' },
 ]
 
 /** Maps a stored `kind` (current or from before T-103) to the current name, or undefined when unset or unknown. */
@@ -22,6 +23,8 @@ export function normalizeKind(raw: string | null | undefined): TokenKind | undef
     case 'prop':
     case 'object':
       return 'prop'
+    case 'door':
+      return 'door'
     default:
       return undefined
   }

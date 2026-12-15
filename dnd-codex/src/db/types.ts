@@ -871,6 +871,9 @@ export interface SceneToken {
    *  Character, Enemy and Prop. DM-only: the live scene payload is built field by
    *  field (`toLiveTokens`), so this never reaches players. */
   kind?: TokenKind | LegacyTokenKind
+  /** Door tokens (T-217): the campaign battle map this door leads to. DM-only: never
+   *  sent to players (`toLiveTokens` builds the live token field by field). */
+  doorSceneId?: Id | null
   /** Manual walking speed in feet. Overrides the linked stat block's speed. */
   speedFt?: number | null
   /** Terrain and cover markers on a prop. The range ring walks around `blocks` and
@@ -885,7 +888,7 @@ export interface SceneToken {
   groupId?: Id | null
 }
 
-export type TokenKind = 'character' | 'npc' | 'enemy' | 'prop'
+export type TokenKind = 'character' | 'npc' | 'enemy' | 'prop' | 'door'
 /** Values written by T-95. Read as `character`, `enemy` and `prop`. */
 export type LegacyTokenKind = 'hero' | 'foe' | 'object'
 
