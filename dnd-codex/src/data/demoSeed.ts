@@ -17,6 +17,7 @@ import type {
   WorldMap,
 } from '../db/types'
 import { DEMO_CLOUD_ID, DEMO_PLAYER_CAMPAIGN_ID } from '../lib/demo'
+import { doorTokenDefaults } from '../lib/doorToken'
 import { DEMO_IMG_WORLDMAP, DEMO_IMG_DECREE, DEMO_IMG_WANTED, DEMO_IMG_SIGIL } from './demoSeedImages'
 
 // Sample campaign for the interactive demo (T-32, enriched in T-34). Loaded into
@@ -475,6 +476,45 @@ const scenes: Scene[] = [
     createdAt: T,
     updatedAt: T,
   },
+  // T-223: test maps for nested battle maps. A small town with a door that leads to the
+  // tavern's interior. The door starts hidden, like every new door (doorTokenDefaults).
+  {
+    id: 'demo-scene-town',
+    campaignId: CID,
+    name: 'Caldemar — Market Street',
+    imageId: null,
+    width: 770,
+    height: 560,
+    grid: { cellPx: 70, offsetX: 0, offsetY: 0, show: true, color: '#3a2f1f' },
+    tokens: [
+      tok('demo-tok-town-vara', 'Vara', '#14b8a6', 1, 6, { kind: 'character' }),
+      tok('demo-tok-town-pip', 'Pip', '#eab308', 2, 6, { kind: 'character' }),
+      tok('demo-tok-town-cart', 'Cart', '#92400e', 5, 5, { icon: '🛒', shape: 'square', kind: 'prop' }),
+      tok('demo-tok-town-stag-door', 'Door', '#a16207', 8, 2, {
+        ...doorTokenDefaults(),
+        shape: 'square',
+        doorSceneId: 'demo-scene-stag-inside',
+      }),
+    ],
+    createdAt: T,
+    updatedAt: T,
+  },
+  {
+    id: 'demo-scene-stag-inside',
+    campaignId: CID,
+    name: 'The Gilded Stag — Inside',
+    imageId: null,
+    width: 560,
+    height: 420,
+    grid: { cellPx: 70, offsetX: 0, offsetY: 0, show: true, color: '#3a2f1f' },
+    tokens: [
+      tok('demo-tok-inside-bram', 'Bram', '#16a34a', 1, 1, { npcId: NPC_INNKEEP, friendly: true, kind: 'npc' }),
+      tok('demo-tok-inside-bar', 'Bar', '#92400e', 2, 1, { icon: '🍺', shape: 'square', kind: 'prop', w: 4 }),
+      tok('demo-tok-inside-table', 'Table', '#92400e', 4, 3, { icon: '🪑', shape: 'square', kind: 'prop' }),
+    ],
+    createdAt: T,
+    updatedAt: T,
+  },
 ]
 
 // World map (T-34): the stylized realm background with pins linked to the demo's
@@ -567,7 +607,7 @@ const playerCharacter: PlayerNote = {
  * database that was seeded under a different version is wiped and reseeded on the
  * next demo entry. See docs/DEMO.md.
  */
-export const DEMO_SEED_VERSION = 2
+export const DEMO_SEED_VERSION = 3
 
 export const DEMO_SNAPSHOT: DatabaseSnapshot = {
   version: 8,
