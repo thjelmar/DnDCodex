@@ -5298,6 +5298,12 @@ body.ov-dragging * { cursor: inherit !important; }
   border: 1px solid var(--border); border-radius: 10px; padding: 4px 10px 4px 4px;
 }
 .wm-close { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; gap: 4px; }
+.bm-zoom { position: relative; min-width: 0; width: 100%; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.bm-trail {
+  display: flex; align-items: center; gap: 8px; margin: 0 0 6px; padding: 4px 10px 4px 4px;
+  background: color-mix(in srgb, var(--panel) 88%, transparent);
+  border: 1px solid var(--border); border-radius: 10px;
+}
 .wm-breadcrumb { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; min-width: 0; font-size: 13.5px; }
 .wm-crumb-part { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
 .wm-crumb-sep { color: var(--muted); }

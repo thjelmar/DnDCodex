@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
 import { createPortal } from 'react-dom'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -83,7 +84,8 @@ import { TokenCard } from '../components/battlemap/TokenCard'
 import { tokenCardData } from '../lib/tokenCard'
 import { KindChips, SectionHead, type KindFilter } from '../components/battlemap/KindSections'
 import { TOKEN_KINDS, normalizeKind, resolveKind } from '../lib/tokenKind'
-import { doorLinkPatch, doorTokenDefaults } from '../lib/doorToken'
+import { doorLinkPatch, doorTarget, doorTokenDefaults, enterDoor, leaveDoor, type DoorTrail } from '../lib/doorToken'
+import { play, reducedMotion } from '../components/WorldMapStage'
 import type { Campaign, Id, Scene, SceneFog, SceneGrid, SceneGroup, SceneTemplate, SceneToken, TemplateShape, TokenCombat, TokenKind, TokenShape, TokenTerrain } from '../db/types'
 
 /** Quick-add palette for non-NPC object tokens (T-21). Each drops a labeled,
@@ -140,9 +142,56 @@ export function BattleMapPage() {
   }, [sel])
   const selected = scenes?.find((s) => s.id === selectedId) ?? null
 
+  // Doors (T-218): the maps the DM opened through doors, oldest first. Picking a map
+  // from the list or the switcher starts over, so the trail never describes a path
+  // the DM did not walk.
+  const [trail, setTrail] = useState<DoorTrail>([])
+  const zoomRef = useRef<HTMLDivElement>(null)
+  const zooming = useRef(false)
+  const pickScene = useCallback((id: string | null) => { setTrail([]); setSelectedId(id) }, [])
+  const sceneIds = useMemo(() => (scenes ?? []).map((s) => s.id), [scenes])
+
+  /** Swap to another map with the world map's zoom: the shown board zooms away, the next
+   *  one grows in. Reduced-motion users get an instant swap. */
+  const zoomTo = useCallback(async (kind: 'in' | 'out', swap: () => void) => {
+    const box = zoomRef.current
+    if (zooming.current) return
+    if (!box || reducedMotion()) { swap(); return }
+    zooming.current = true
+    try {
+      const r = box.getBoundingClientRect()
+      const tok = box.querySelector('.tabletop-token.selected')?.getBoundingClientRect()
+      const origin = tok && kind === 'in'
+        ? { x: tok.left + tok.width / 2 - r.left, y: tok.top + tok.height / 2 - r.top }
+        : { x: r.width / 2, y: r.height / 2 }
+      if (kind === 'in') await play('open', box, undefined, origin)
+      else await play('close', undefined, box, origin, true)
+      // The finished zoom-out keeps the old board hidden while the next one mounts.
+      const old = box.getAnimations()
+      flushSync(swap)
+      if (kind === 'in') await play('open', undefined, box, origin)
+      else await play('close', box, undefined, origin)
+      for (const a of old) { try { a.cancel() } catch { /* already gone */ } }
+    } finally {
+      zooming.current = false
+    }
+  }, [])
+
+  const openDoor = useCallback((fromId: string, token: SceneToken) => {
+    const step = enterDoor(trail, fromId, token, sceneIds)
+    if (!step) return
+    void zoomTo('in', () => { setTrail(step.trail); setSelectedId(step.sceneId) })
+  }, [trail, sceneIds, zoomTo])
+
+  const leave = useCallback(() => {
+    const step = leaveDoor(trail, sceneIds)
+    if (!step) return
+    void zoomTo('out', () => { setTrail(step.trail); setSelectedId(step.sceneId) })
+  }, [trail, sceneIds, zoomTo])
+
   async function add() {
     const s = await createScene(campaign.id, { name: `Battle Map ${(scenes?.length ?? 0) + 1}` }, { draft: true })
-    setSelectedId(s.id)
+    pickScene(s.id)
   }
 
   // Map library panel (hidden in the demo and when there is no backend).
@@ -173,7 +222,7 @@ export function BattleMapPage() {
               key={s.id}
               className="list-row"
               style={{ cursor: 'pointer', borderColor: s.id === selectedId ? 'var(--accent)' : undefined }}
-              onClick={() => setSelectedId(s.id)}
+              onClick={() => pickScene(s.id)}
             >
               <div className="title">{s.name}</div>
               <span className="faint" style={{ fontSize: 12 }}>
@@ -187,18 +236,41 @@ export function BattleMapPage() {
       <div style={{ minWidth: 0 }}>
         {publishNote(publishedNote, () => setPublishedNote(null), !!selected)}
         {selected ? (
+          <div ref={zoomRef} className="bm-zoom" data-testid="bm-zoom">
+          {trail.length > 0 && (
+            <div className="bm-trail" data-testid="door-trail">
+              <button className="btn small wm-close" data-testid="door-leave" onClick={leave}
+                aria-label="Leave this map and go back to the map you came from">
+                <Icon name="chevron-left" size={16} color="inherit" /> Leave
+              </button>
+              <nav className="wm-breadcrumb" aria-label="Maps you opened through doors">
+                {[...trail, selected.id].map((id, i, all) => {
+                  const name = scenes?.find((x) => x.id === id)?.name?.trim() || 'Map'
+                  const last = i === all.length - 1
+                  return (
+                    <span key={i} className="wm-crumb-part">
+                      {i > 0 && <span className="wm-crumb-sep" aria-hidden>/</span>}
+                      {last ? <span className="wm-crumb-current" data-testid="door-level" aria-current="page">{name}</span> : <span className="faint">{name}</span>}
+                    </span>
+                  )
+                })}
+              </nav>
+            </div>
+          )}
           <SceneEditor
             key={selected.id}
             campaign={campaign}
             scene={selected}
-            onDeleted={() => setSelectedId(null)}
+            onDeleted={() => pickScene(null)}
             scenes={scenes ?? []}
-            onSelectScene={setSelectedId}
+            onOpenDoor={(t) => openDoor(selected.id, t)}
+            onSelectScene={pickScene}
             onNewScene={add}
             onBrowseLibrary={canBrowse ? () => setLibOpen(true) : undefined}
             onPublishToLibrary={publisher && selected?.imageId ? () => setPublishOpen(true) : undefined}
             studio
           />
+          </div>
         ) : (
           <div className="empty">
             <div className="big"><Icon name="map" size={40} strokeWidth={1.4} /></div>
@@ -252,6 +324,7 @@ export function SceneEditor({
   compact = false,
   scenes,
   onSelectScene,
+  onOpenDoor,
   onNewScene,
   onBrowseLibrary,
   onPublishToLibrary,
@@ -269,6 +342,8 @@ export function SceneEditor({
    *  omitted in Run mode). When given, the header shows a map picker + New. */
   scenes?: Scene[]
   onSelectScene?: (id: string) => void
+  /** Opens the map a door token leads to (Battle Map tab only; Run mode leaves it out). */
+  onOpenDoor?: (door: SceneToken) => void
   onNewScene?: () => void
   /** Opens the map library panel (omitted when the library is unavailable). */
   onBrowseLibrary?: () => void
@@ -1059,6 +1134,7 @@ export function SceneEditor({
   const current = tokens.find((t) => t.id === selectedToken) ?? null
 
   function openToken(t: SceneToken) {
+    if (t.kind === 'door' && onOpenDoor) { onOpenDoor(t); return }
     if (t.npcId) setPeek({ kind: 'npc', id: t.npcId })
   }
   function peekByName(target: string) {
@@ -1308,6 +1384,17 @@ export function SceneEditor({
                       ))}
                     </select>
                   </label>
+                )}
+                {kindOf0(current) === 'door' && onOpenDoor && (
+                  <button
+                    className="btn small"
+                    data-testid="door-open"
+                    disabled={!doorTarget(current, scene.id, (scenes ?? []).map((s) => s.id))}
+                    title={current.doorSceneId ? 'Zoom into the linked map' : 'Link this door to a map first'}
+                    onClick={() => onOpenDoor(current)}
+                  >
+                    Open map
+                  </button>
                 )}
                 {studio && kindOf0(current) === 'prop' && (
                   <div className="bm-terrain" data-testid="bm-terrain">
