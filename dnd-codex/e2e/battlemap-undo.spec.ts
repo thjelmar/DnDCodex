@@ -11,7 +11,7 @@ async function openStudio(page: Page): Promise<void> {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.addInitScript(() => sessionStorage.setItem('codex-demo', '1'))
   await page.goto('/#/campaign/demo-campaign-0001/battlemap')
-  await page.locator('.battlemap-maps .list-row').first().click()
+  await page.locator('.battlemap-maps .list-row', { hasText: 'The Gilded Stag — Brawl' }).click()
   await expect(page.getByTestId('bm-studio')).toBeVisible()
 }
 
@@ -164,6 +164,8 @@ test.describe('token delete and undo', () => {
   test('Run mode has the Undo button and the shortcut, and the Combat tab follows', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.addInitScript(() => sessionStorage.setItem('codex-demo', '1'))
+    // Run mode opens the last picked map: pick the brawl, not the town (T-224).
+    await page.addInitScript(() => localStorage.setItem('codex.runMap.demo-campaign-0001', 'demo-scene-stag'))
     await page.goto('/#/run/demo-campaign-0001')
     await expect(page.locator('.tabletop-view')).toBeVisible()
     const panel = page.getByTestId('bm-inspector')
@@ -186,7 +188,7 @@ test.describe('token delete and undo', () => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.addInitScript(() => sessionStorage.setItem('codex-demo', '1'))
     await page.goto('/#/campaign/demo-campaign-0001/battlemap')
-    await page.locator('.battlemap-maps .list-row').first().click()
+    await page.locator('.battlemap-maps .list-row', { hasText: 'The Gilded Stag — Brawl' }).click()
     await expect(page.getByTestId('bm-studio')).toBeVisible()
     await page.getByRole('button', { name: 'More actions' }).click()
     await expect(page.getByRole('menuitem', { name: 'Undo' })).toBeDisabled()

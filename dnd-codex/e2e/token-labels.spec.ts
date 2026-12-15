@@ -15,7 +15,7 @@ async function setup(page: Page, size: { width: number; height: number }) {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.addInitScript(() => sessionStorage.setItem('codex-demo', '1'))
   await page.goto('/#/campaign/demo-campaign-0001/battlemap')
-  await page.locator('.battlemap-maps .list-row').first().click()
+  await page.locator('.battlemap-maps .list-row', { hasText: 'The Gilded Stag — Brawl' }).click()
   await expect(page.getByTestId('bm-studio')).toBeVisible()
   const insp = page.getByTestId('bm-inspector')
   for (const [from, to, nth] of [['Thug', LONG_A, 1], ['Mordrek', LONG_B, 0]] as const) {

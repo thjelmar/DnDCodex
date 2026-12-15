@@ -11,7 +11,7 @@ async function open(page: Page, url: string, size: { width: number; height: numb
   await page.setViewportSize(size)
   await page.addInitScript(() => sessionStorage.setItem('codex-demo', '1'))
   await page.goto(url)
-  if (url === DM) await page.locator('.battlemap-maps .list-row').first().click()
+  if (url === DM) await page.locator('.battlemap-maps .list-row', { hasText: 'The Gilded Stag — Brawl' }).click()
   await expect(page.locator('.tabletop-view')).toBeVisible()
 }
 
