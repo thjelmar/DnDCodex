@@ -20,6 +20,7 @@ import { TokenStatusCard, hasFloatingStatus } from './TokenStatusCard'
 import { Icon } from './Icon'
 import { BmIcon, type BmIconName } from './battlemap/BmIcon'
 import { useMapClearRight, type PanelPlacement } from '../lib/usePanelPlacement'
+import { useDoorZoom } from '../lib/useDoorZoom'
 import type { SceneTemplate, TemplateShape } from '../db/types'
 
 /**
@@ -117,7 +118,7 @@ const SPELL_PRESETS: { label: string; shape: TemplateShape; sizeFt: number }[] =
  * between columns doesn't re-subscribe.
  */
 export function PlayerLiveBoardView({
-  live,
+  live: liveNow,
   linkedCampaignId,
   notes,
   notesLabel = 'Notes',
@@ -156,6 +157,9 @@ export function PlayerLiveBoardView({
   live: ReturnType<typeof useLiveScene>
 }) {
   const { user, profile } = useAuth()
+  // A door move (T-220) holds the old map and tokens while the board zooms, then swaps.
+  const zoomRef = useRef<HTMLDivElement>(null)
+  const live = useDoorZoom(liveNow, zoomRef)
   const [selected, setSelected] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const fs = useFullscreen()
@@ -578,6 +582,7 @@ export function PlayerLiveBoardView({
 
       <div ref={bodyRef} className={`battlemap-body player${withNotes ? ' with-notes' : ''}`}>
         {withNotes && <aside className="battlemap-notes">{notes}</aside>}
+        <div ref={zoomRef} className="bm-zoom pl-zoom" data-testid="pl-zoom">
         <Tabletop
           fitWhole={phoneFs}
           pings={pings}
@@ -653,6 +658,7 @@ export function PlayerLiveBoardView({
             )
           }}
         />
+        </div>
         {withPanel && panelShown && (panelDocked ? <div className="pl-fs-panel" data-testid="fs-panel">{fsExtras?.panel}</div> : fsExtras?.panel)}
       </div>
       {compact && !fs.expanded && ownIds.size > 0 && (
