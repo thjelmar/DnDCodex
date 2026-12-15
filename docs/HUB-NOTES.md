@@ -34,11 +34,7 @@ instead of in Claude's memory. Keep this file short.
 - Check on the live site with a second account: **Remove** and **New invite
   code** in Invite players (T-212). Never tried with real accounts or an iPhone.
 - Check on the owner's iPhone: the World notes board and tag labels.
-- Audit follow-ups from T-212, all low, no tickets yet: a deleted campaign tells
-  players they were removed; a removed player keeps the calendar link; the
-  membership check could run after sync instead of alongside it.
-- Owner dashboard checks still unconfirmed: Supabase Email sign-in setting, and
-  the Cloudflare rate limit on the bug report form.
+- More follow-ups are in the private `.tickets/release-followups.md` on the PC.
 - 2026-12-14 release: the owner confirmed the iPad looks good (T-203, T-205).
   Still to check on the live site: a signed-in player sees the DM's links
   (T-202), the signed-out home page (T-204), and no console policy warning for
