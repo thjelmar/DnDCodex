@@ -64,3 +64,18 @@ export function newMapReady(held: { mapUrl: string | null; tokens: unknown }, no
   if (waitedMs >= maxMs) return true
   return now.tokens !== held.tokens && now.mapUrl !== held.mapUrl
 }
+
+/**
+ * The element a door zoom animates (T-225): the map board only. The page around it, the
+ * editor panels and the token card (a sibling of the board) stay still.
+ */
+export function doorBoard(box: HTMLElement | null): HTMLElement | null {
+  return box?.querySelector<HTMLElement>('.tabletop-view') ?? null
+}
+
+/** Clip the board to its own frame while it zooms, so it can't spill over its neighbours. Returns the undo. */
+export function clipBoard(board: HTMLElement | null): () => void {
+  const frame = board?.parentElement
+  frame?.classList.add('door-clip')
+  return () => frame?.classList.remove('door-clip')
+}

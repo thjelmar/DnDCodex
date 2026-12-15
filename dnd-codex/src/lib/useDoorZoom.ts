@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { flushSync } from 'react-dom'
 import { play, reducedMotion } from '../components/WorldMapStage'
-import { START_TRACK, newMapReady, planZoom, zoomOrigin, type ZoomTrack } from './doorZoom'
+import { START_TRACK, clipBoard, doorBoard, newMapReady, planZoom, zoomOrigin, type ZoomTrack } from './doorZoom'
 import type { LiveTransition } from './liveDoor'
 import type { useLiveScene } from '../auth/liveScene'
 
@@ -40,7 +40,8 @@ export function useDoorZoom(live: Live, boxRef: RefObject<HTMLElement | null>): 
     let cancelled = false
     const t = held.transition
     void (async () => {
-      const box = boxRef.current
+      // Only the map board zooms (T-225); the page around it stays still.
+      const box = doorBoard(boxRef.current)
       // Release to whatever the live row says now, and mark it as handled, so a second quick
       // move (or the DM stopping the live map) lands on the newest map with no replay.
       const release = () => {
@@ -53,6 +54,7 @@ export function useDoorZoom(live: Live, boxRef: RefObject<HTMLElement | null>): 
       }
       if (!box) { release(); return }
       const started = Date.now()
+      let unclip = clipBoard(box)
       const r = box.getBoundingClientRect()
       const at = (scene: Held['scene']) => zoomOrigin({ width: r.width, height: r.height }, scene, t)
       const enter = t.kind === 'enter'
@@ -60,13 +62,17 @@ export function useDoorZoom(live: Live, boxRef: RefObject<HTMLElement | null>): 
       if (enter) await play('open', box, undefined, at(held.scene))
       else await play('close', undefined, box, { x: r.width / 2, y: r.height / 2 }, true)
       while (!cancelled && !newMapReady(held, liveRef.current, Date.now() - started)) await new Promise((res) => setTimeout(res, 50))
-      if (cancelled) return
+      if (cancelled) { unclip(); return }
       const next = liveRef.current.scene
       const origin = next ? at(next) : { x: r.width / 2, y: r.height / 2 }
       const old = box.getAnimations()
       release()
-      if (enter) await play('open', undefined, box, origin)
-      else await play('close', box, undefined, origin)
+      // A new map may mount its own board; zoom whichever board is on screen now.
+      const nextBoard = doorBoard(boxRef.current) ?? box
+      unclip(); unclip = clipBoard(nextBoard)
+      if (enter) await play('open', undefined, nextBoard, origin)
+      else await play('close', nextBoard, undefined, origin)
+      unclip()
       for (const a of old) { try { a.cancel() } catch { /* already gone */ } }
     })()
     return () => { cancelled = true }
