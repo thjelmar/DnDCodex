@@ -1,4 +1,4 @@
-import { displayCredit } from '../lib/ownerCredit'
+import { ARTIST_CREDITS_MAX, CREDIT_COLUMN_MAX, displayCredit, joinCredit, splitCredit } from '../lib/ownerCredit'
 import { useEffect, useId, useState } from 'react'
 import { db } from '../db/db'
 import type { Scene } from '../db/types'
@@ -26,6 +26,8 @@ interface FormState {
   tags: string
   madeByMe: boolean
   credit: string
+  /** Optional artist credits, saved on a second line of the credit (T-228). */
+  artists: string
   creditUrl: string
   license: string
 }
@@ -38,16 +40,19 @@ function initial(meta?: TemplateMeta, fallbackTitle = ''): FormState {
       tags: '',
       madeByMe: true,
       credit: OWNER_CREDIT,
+      artists: '',
       creditUrl: '',
       license: OWNER_LICENSE,
     }
   }
+  const { line, artists } = splitCredit(displayCredit(meta.credit))
   return {
     title: meta.title,
     description: meta.description,
     tags: meta.tags.join(', '),
-    madeByMe: displayCredit(meta.credit) === OWNER_CREDIT || (!meta.credit && meta.license_note === OWNER_LICENSE),
-    credit: displayCredit(meta.credit),
+    madeByMe: line === OWNER_CREDIT || (!meta.credit && meta.license_note === OWNER_LICENSE),
+    credit: line,
+    artists,
     creditUrl: meta.credit_url ?? '',
     license: meta.license_note,
   }
@@ -68,11 +73,13 @@ function validate(f: FormState): { meta: TemplateMeta } | { error: string } {
   if (!title) return { error: 'Add a title.' }
   if (title.length > 80) return { error: 'Keep the title to 80 characters.' }
   if (f.description.length > 600) return { error: 'Keep the description to 600 characters.' }
-  const credit = f.credit.trim()
+  const credit = joinCredit(f.credit, f.artists)
+  const creditLine = f.credit.trim()
   const license = f.license.trim()
-  if (!f.madeByMe && (!credit || !license)) {
+  if (!f.madeByMe && (!creditLine || !license)) {
     return { error: 'For art you did not make, add a credit line and a licence note.' }
   }
+  if (credit.length > CREDIT_COLUMN_MAX) return { error: 'The credit line and credits are too long together. Shorten them.' }
   const url = f.creditUrl.trim()
   if (url && !safeHttpUrl(url)) return { error: 'The credit link must start with http:// or https://.' }
   return {
@@ -141,6 +148,15 @@ function Fields({ f, set }: { f: FormState; set: (patch: Partial<FormState>) => 
           placeholder={f.madeByMe ? '' : 'Artist or pack name'}
           onChange={(e) => set({ credit: e.target.value })}
         />
+      </div>
+      <div className="field">
+        <label htmlFor={`${uid}-artists`}>Credits (optional)</label>
+        <input id={`${uid}-artists`} className="input"
+          value={f.artists}
+          maxLength={ARTIST_CREDITS_MAX}
+          onChange={(e) => set({ artists: e.target.value })}
+        />
+        <span className="faint" style={{ fontSize: 12 }}>For example: Map by 2-Minute Tabletop. Shown as plain text with the map.</span>
       </div>
       <div className="field">
         <label htmlFor={`${uid}-url`}>Credit link (optional)</label>
