@@ -13,6 +13,7 @@ import {
   type LiveScene,
   type LiveToken,
 } from '../auth/liveScene'
+import { shouldFollowDoor, transitionFor, type DoorArrival, type LiveTransition } from '../lib/liveDoor'
 import { deleteMapImage, mapObjectPath, uploadMapImage } from '../lib/mapStorage'
 import { makeThumbnail } from '../lib/image'
 import { useLiveSession } from '../lib/useLiveSession'
@@ -111,7 +112,7 @@ async function uploadMap(campaignId: Id, imageId: Id | null) {
   if (img.dataUrl) await uploadMapImage(campaignId, img.id, img.dataUrl)
 }
 
-function liveSceneOf(campaignId: Id, d: Draft): LiveScene {
+function liveSceneOf(campaignId: Id, d: Draft, transition: LiveTransition | null = null): LiveScene {
   return {
     campaignId,
     sceneId: d.sceneId,
@@ -123,6 +124,7 @@ function liveSceneOf(campaignId: Id, d: Draft): LiveScene {
     mapPath: d.imageId ? mapObjectPath(campaignId, d.imageId) : null,
     fog: d.fog,
     templates: d.templates,
+    transition,
   }
 }
 
@@ -160,6 +162,9 @@ export function useDmLiveScene(
   campaign: Campaign,
   draft: Draft,
   applyRemoteMoves: (moves: { id: string; col: number; row: number }[]) => void,
+  /** The door move that opened this map (T-219), if any. When the map the DM came from is
+   *  the one on show, this map replaces it for players and the move is recorded. */
+  arrival?: DoorArrival | null,
 ) {
   const { user } = useAuth()
   // The demo never touches the live backend (it runs on a throwaway DB and must
@@ -181,6 +186,12 @@ export function useDmLiveScene(
   const pushedTokens = useRef(new Map<string, LiveToken>())
   const pushedScene = useRef<string | null>(null)
   const pushedMapId = useRef<string | null | undefined>(undefined)
+  // The door move recorded on the scene row while this map is the one on show. It rides
+  // every scene push, so later edits keep it. Cleared by a plain show or stop.
+  const transition = useRef<LiveTransition | null>(null)
+  const followed = useRef<string | null>(null)
+  const latest = useRef(draft)
+  latest.current = draft
   const thumbs = useRef(new Map<string, string | null>())
   // Whether our diff state reflects the cloud. False after a reload while the
   // map is already on show: adopt the cloud first so we don't push stale
@@ -240,7 +251,7 @@ export function useDmLiveScene(
         throw e
       }
     }
-    const scene = liveSceneOf(campaign.id, d)
+    const scene = liveSceneOf(campaign.id, d, transition.current)
     const sceneKey = JSON.stringify(scene)
     if (sceneKey !== pushedScene.current) {
       pushedScene.current = sceneKey
@@ -347,6 +358,36 @@ export function useDmLiveScene(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isShowing, live.tokens])
 
+  // T-219: the DM opened a door's map (or left it) while the map they came from was on
+  // show. Swap the live scene to this map in one write, with the move recorded, and let
+  // the diff below remove the old map's tokens. Nothing is cleared first, so players
+  // never see an empty table in between. A map that was not on show stays private.
+  useEffect(() => {
+    if (!arrival || followed.current === arrival.id) return
+    if (!available || !sessionLive || !user) return
+    if (!shouldFollowDoor(arrival, live.scene?.sceneId, sceneId)) return
+    followed.current = arrival.id
+    ;(async () => {
+      setBusy(true)
+      setError(null)
+      try {
+        pushedTokens.current = new Map(live.tokens.map((t) => [t.id, t]))
+        pushedScene.current = null
+        // Leave the old map's Storage object alone: the DM may walk back to it.
+        pushedMapId.current = undefined
+        transition.current = transitionFor(arrival)
+        await enqueuePush(latest.current)
+        setSeeded(true)
+        await live.refresh()
+      } catch (e) {
+        setError(e instanceof Error ? e.message : 'Could not show the map to players.')
+      } finally {
+        setBusy(false)
+      }
+    })()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [arrival, available, sessionLive, user, live.scene?.sceneId, sceneId])
+
   async function show() {
     if (!user) return
     if (!sessionLive) {
@@ -360,6 +401,7 @@ export function useDmLiveScene(
       await enableCampaignSharing({ id: campaign.id, name: campaign.name }, user.id)
       // Replace whatever map was on show: clear it, then push this one fresh.
       await stopLiveScene(campaign.id)
+      transition.current = null
       pushedTokens.current.clear()
       pushedScene.current = null
       pushedMapId.current = undefined
@@ -378,6 +420,7 @@ export function useDmLiveScene(
     setError(null)
     try {
       await stopLiveScene(campaign.id)
+      transition.current = null
       pushedTokens.current.clear()
       pushedScene.current = null
       pushedMapId.current = undefined

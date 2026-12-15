@@ -65,3 +65,13 @@ export function leaveDoor(trail: DoorTrail, sceneIds: Id[]): DoorStep | null {
   }
   return null
 }
+
+/** The cell a zoom starts from, or null for the middle of the map. */
+export interface DoorOrigin { col: number; row: number }
+
+/** Where the party left the parent map: the door there that leads to `childId`. Null when
+ *  that door is gone (the zoom then starts from the middle). */
+export function leaveOrigin(parentTokens: Pick<SceneToken, 'kind' | 'doorSceneId' | 'col' | 'row'>[], childId: Id): DoorOrigin | null {
+  const door = parentTokens.find((t) => t.kind === 'door' && t.doorSceneId === childId)
+  return door ? { col: door.col, row: door.row } : null
+}
