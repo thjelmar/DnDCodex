@@ -17,6 +17,15 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-15',
+    title: 'Credits on library maps',
+    changes: [
+      { kind: 'new', text: 'Maps in the battle map library can now show who made the art, such as "Map by 2-Minute Tabletop".' },
+      { kind: 'improved', text: 'Maps from the site owner are now credited to Tavernbreaker Targ.' },
+      { kind: 'improved', text: 'The calendar file you download is now named squonks-table.ics.' },
+    ],
+  },
+  {
+    date: '2026-12-15',
     title: 'Doors between battle maps',
     changes: [
       { kind: 'new', text: 'Game Masters can now add a door to a battle map and link it to another map, such as the inside of a tavern. A new door starts hidden from players until you reveal it.' },
