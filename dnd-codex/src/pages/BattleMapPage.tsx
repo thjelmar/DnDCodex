@@ -84,7 +84,7 @@ import { TokenCard } from '../components/battlemap/TokenCard'
 import { tokenCardData } from '../lib/tokenCard'
 import { KindChips, SectionHead, type KindFilter } from '../components/battlemap/KindSections'
 import { TOKEN_KINDS, normalizeKind, resolveKind } from '../lib/tokenKind'
-import { doorLinkPatch, doorTarget, doorTokenDefaults, enterDoor, leaveDoor, leaveOrigin, type DoorTrail } from '../lib/doorToken'
+import { DEPTH_LIMIT_MESSAGE, MAX_DOOR_DEPTH, atDoorDepthLimit, doorLinkPatch, doorLinkState, doorTarget, doorTokenDefaults, enterDoor, leaveDoor, leaveOrigin, type DoorTrail } from '../lib/doorToken'
 import type { DoorArrival } from '../lib/liveDoor'
 import { moveParty } from '../lib/doorParty'
 import { play, reducedMotion } from '../components/WorldMapStage'
@@ -153,7 +153,9 @@ export function BattleMapPage() {
   // The door move that opened the map on screen (T-219). The editor pushes it to players
   // when the map the DM came from was the one on show.
   const [arrival, setArrival] = useState<DoorArrival | null>(null)
-  const pickScene = useCallback((id: string | null) => { setTrail([]); setArrival(null); setMoved(null); setSelectedId(id) }, [])
+  // A plain message for the DM when a door can't open (T-222). It lives only in this DM page.
+  const [doorNote, setDoorNote] = useState<string | null>(null)
+  const pickScene = useCallback((id: string | null) => { setDoorNote(null); setTrail([]); setArrival(null); setMoved(null); setSelectedId(id) }, [])
   // Tokens the party just moved onto the map now opening (T-221), used until the saved map catches up.
   const [moved, setMoved] = useState<{ sceneId: string; tokens: SceneToken[] } | null>(null)
   useEffect(() => {
@@ -202,8 +204,10 @@ export function BattleMapPage() {
   }, [scenes])
 
   const openDoor = useCallback((fromId: string, token: SceneToken) => {
+    if (atDoorDepthLimit(trail) && doorTarget(token, fromId, sceneIds)) { setDoorNote(DEPTH_LIMIT_MESSAGE); return }
     const step = enterDoor(trail, fromId, token, sceneIds)
     if (!step) return
+    setDoorNote(null)
     const origin = { col: token.col, row: token.row }
     const party = partyChange(fromId, step.sceneId)
     void zoomTo('in', () => {
@@ -217,6 +221,7 @@ export function BattleMapPage() {
   const leave = useCallback(() => {
     const step = leaveDoor(trail, sceneIds)
     if (!step) return
+    setDoorNote(null)
     const from = selectedId
     if (!from) return
     const origin = leaveOrigin(scenes?.find((s) => s.id === step.sceneId)?.tokens ?? [], from)
@@ -270,6 +275,18 @@ export function BattleMapPage() {
               </span>
             </div>
           ))}
+          <details className="bm-howto" data-testid="door-howto">
+            <summary>How doors work</summary>
+            <p className="faint">A door lets you walk the party from one map into another, such as from a town into a tavern.</p>
+            <ol>
+              <li>Open the town map. Choose <strong>Add object</strong>, then <strong>Door</strong>, and put the door on the building.</li>
+              <li>A new door starts hidden, so players can't see it. Use the hide switch when you want them to.</li>
+              <li>With the door selected, pick the building's map in <strong>Leads to</strong>.</li>
+              <li>To go in, double-click the door or press <strong>Open map</strong>. The map zooms in. If this map is on show to players, they zoom in with you.</li>
+              <li>To come back out, press <strong>Leave</strong> at the top of the map. Players zoom back out with you.</li>
+            </ol>
+            <p className="faint">Your players never see where a door leads. You can go up to {MAX_DOOR_DEPTH} doors deep. If you delete the map a door leads to, the door shows as not linked until you pick another map.</p>
+          </details>
         </div>
       )}
 
@@ -277,6 +294,7 @@ export function BattleMapPage() {
         {publishNote(publishedNote, () => setPublishedNote(null), !!selected)}
         {selected ? (
           <div ref={zoomRef} className="bm-zoom" data-testid="bm-zoom">
+          {doorNote && <p className="bm-door-note" role="status" data-testid="door-note">{doorNote}</p>}
           {trail.length > 0 && (
             <div className="bm-trail" data-testid="door-trail">
               <button className="btn small wm-close" data-testid="door-leave" onClick={leave}
@@ -1419,16 +1437,21 @@ export function SceneEditor({
                     <select
                       className="select"
                       data-testid="door-link"
-                      value={current.doorSceneId ?? ''}
+                      value={doorLinkState(current, scene.id, (scenes ?? []).map((x) => x.id)) === 'ok' ? current.doorSceneId ?? '' : ''}
                       onChange={(e) => patchToken(current.id, doorLinkPatch(scene.id, e.target.value))}
                       title="The battle map this door opens"
                     >
-                      <option value="">Not linked</option>
+                      <option value="">{doorLinkState(current, scene.id, (scenes ?? []).map((x) => x.id)) === 'missing' ? 'Not linked (the map it led to is gone)' : 'Not linked'}</option>
                       {(scenes ?? []).filter((s) => s.id !== scene.id).map((s) => (
                         <option key={s.id} value={s.id}>{s.name}</option>
                       ))}
                     </select>
                   </label>
+                )}
+                {kindOf0(current) === 'door' && doorLinkState(current, scene.id, (scenes ?? []).map((x) => x.id)) === 'missing' && (
+                  <p className="faint" role="status" data-testid="door-missing">
+                    The map this door led to is gone, so the door is unlinked for now. Pick another map to link it again.
+                  </p>
                 )}
                 {kindOf0(current) === 'door' && onOpenDoor && (
                   <button

@@ -5305,6 +5305,11 @@ body.ov-dragging * { cursor: inherit !important; }
   background: color-mix(in srgb, var(--panel) 88%, transparent);
   border: 1px solid var(--border); border-radius: 10px;
 }
+.bm-door-note { margin: 0 0 6px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 10px; background: color-mix(in srgb, var(--panel) 88%, transparent); font-size: 14px; }
+.bm-howto { margin: 12px 0 0; font-size: 14px; }
+.bm-howto summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
+.bm-howto ol { margin: 4px 0 0; padding-left: 20px; }
+.bm-howto li { margin: 4px 0; }
 .wm-breadcrumb { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; min-width: 0; font-size: 13.5px; }
 .wm-crumb-part { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
 .wm-crumb-sep { color: var(--muted); }
