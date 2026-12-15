@@ -14,16 +14,17 @@ instead of in Claude's memory. Keep this file short.
 
 ## State
 
-- `main` = `f44709f` (release on 2026-12-15: nested battle maps with doors,
-  T-215 to T-225, PRs #286 to #295, and migration 0056 which the owner ran).
-  Checks: typecheck, build, script tests, full e2e (1192 passed, 23 skipped,
-  1 flaky: T-226) on the code before the What's New commit. Read-only audit
-  ran: pass with notes. Previous release: `6a8c525`.
+- `main` = `6d6e1d3` (second release on 2026-12-15: T-227 and T-228, PRs #296
+  and #297, and data-only migration 0057 which the owner ran). Checks:
+  typecheck, build, script tests, full e2e (1193 passed, 23 skipped) on the
+  code before the What's New commit. Read-only audit ran: pass with notes
+  (T-229). Previous release: `f44709f` (nested battle maps with doors,
+  T-215 to T-225, PRs #286 to #295, migration 0056).
 - `dev` = `main` plus this notes file.
-- After the 2026-12-15 release the owner still needs to check on the live
-  site: Manage > Upload (T-215, needs sign-in), and the door zoom for players
-  and in phone full-screen. `docs/DEMO.md` doesn't mention the two new demo
-  maps yet.
+- The owner still needs to check on the live site: Manage > Upload and the new
+  Credits box (T-215, T-228, need sign-in), and the door zoom for players and
+  in phone full-screen. `docs/DEMO.md` doesn't mention the two new demo maps
+  yet.
 - Releases run in the current Hub session; after one, the Hub archives its
   workers and then itself.
 - What's New: the owner reads and approves every draft before it's committed.
