@@ -15,7 +15,7 @@ async function openDemo(page: Page, hash: string, width = 375, height = 812): Pr
 
 async function openStudioMap(page: Page, width = 375): Promise<void> {
   await openDemo(page, `campaign/${CAMPAIGN}/battlemap`, width)
-  await page.locator('.battlemap-maps .list-row').first().click()
+  await page.locator('.battlemap-maps .list-row', { hasText: 'The Gilded Stag — Brawl' }).click()
   await expect(page.locator('.tabletop-view')).toBeVisible()
 }
 

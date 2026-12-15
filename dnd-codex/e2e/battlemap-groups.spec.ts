@@ -9,7 +9,7 @@ async function openStudio(page: Page): Promise<void> {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.addInitScript(() => sessionStorage.setItem('codex-demo', '1'))
   await page.goto('/#/campaign/demo-campaign-0001/battlemap')
-  await page.locator('.battlemap-maps .list-row').first().click()
+  await page.locator('.battlemap-maps .list-row', { hasText: 'The Gilded Stag — Brawl' }).click()
   await expect(page.getByTestId('bm-studio')).toBeVisible()
 }
 
@@ -202,7 +202,7 @@ test.describe('monster groups', () => {
     await page.setViewportSize({ width: 375, height: 812 })
     await page.addInitScript(() => sessionStorage.setItem('codex-demo', '1'))
     await page.goto('/#/campaign/demo-campaign-0001/battlemap')
-    await page.locator('.battlemap-maps .list-row').first().click()
+    await page.locator('.battlemap-maps .list-row', { hasText: 'The Gilded Stag — Brawl' }).click()
     await page.getByRole('button', { name: 'Inspector', exact: true }).click()
     await groupThugs(page)
     for (const b of [box(page).getByRole('button', { name: 'Ungroup' }), box(page).getByRole('button', { name: 'Roll' }), box(page).getByRole('button', { name: 'Add to initiative' })]) {

@@ -81,6 +81,8 @@ test('demo has no Supabase client at all', async ({ page }) => {
 test('demo DM: Run mode combat tools work with nothing signed in', async ({ page, supabaseRequests }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.addInitScript(() => sessionStorage.setItem('codex-demo', '1'))
+  // Run mode opens the last picked map: pick the brawl, not the town (T-224).
+  await page.addInitScript(() => localStorage.setItem('codex.runMap.demo-campaign-0001', 'demo-scene-stag'))
   await page.goto('/#/run/demo-campaign-0001')
   await expect(page.locator('.tabletop-view')).toBeVisible()
   const panel = page.getByTestId('bm-inspector')

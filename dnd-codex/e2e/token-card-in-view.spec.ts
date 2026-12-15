@@ -89,7 +89,7 @@ test.describe('DM token card', () => {
       await page.setViewportSize({ width: size.w, height: size.h })
       await page.addInitScript(() => sessionStorage.setItem('codex-demo', '1'))
       await page.goto('/#/campaign/demo-campaign-0001/battlemap')
-      await page.locator('.battlemap-maps .list-row').first().click()
+      await page.locator('.battlemap-maps .list-row', { hasText: 'The Gilded Stag — Brawl' }).click()
       await expect(page.getByTestId('bm-studio')).toBeVisible()
       const b = (await page.locator('.tabletop-view g.tabletop-token').first().boundingBox())!
       await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2)

@@ -10,7 +10,7 @@ async function openStudio(page: Page, width = 1440, height = 900): Promise<void>
   await page.setViewportSize({ width, height })
   await page.addInitScript(() => sessionStorage.setItem('codex-demo', '1'))
   await page.goto(MAP_PATH)
-  await page.locator('.battlemap-maps .list-row').first().click()
+  await page.locator('.battlemap-maps .list-row', { hasText: 'The Gilded Stag — Brawl' }).click()
   await expect(page.getByTestId('bm-studio')).toBeVisible()
 }
 

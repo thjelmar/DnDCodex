@@ -10,7 +10,7 @@ async function openBoard(page: Page) {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.addInitScript(() => sessionStorage.setItem('codex-demo', '1'))
   await page.goto('/#/campaign/demo-campaign-0001/battlemap')
-  await page.locator('.battlemap-maps .list-row').first().click()
+  await page.locator('.battlemap-maps .list-row', { hasText: 'The Gilded Stag — Brawl' }).click()
   const board = page.locator('.tabletop-view').first()
   await expect(board).toBeVisible()
   const box = (await board.boundingBox())!

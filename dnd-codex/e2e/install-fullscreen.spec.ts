@@ -16,7 +16,7 @@ async function openMap(page: Page, size: { width: number; height: number }): Pro
   await page.setViewportSize(size)
   await page.addInitScript(() => sessionStorage.setItem('codex-demo', '1'))
   await page.goto(`/#/campaign/${CAMPAIGN}/battlemap`)
-  await page.locator('.battlemap-maps .list-row').first().click()
+  await page.locator('.battlemap-maps .list-row', { hasText: 'The Gilded Stag — Brawl' }).click()
   await expect(page.locator('.tabletop-view')).toBeVisible()
 }
 
