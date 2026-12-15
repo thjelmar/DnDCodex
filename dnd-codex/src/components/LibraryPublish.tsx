@@ -5,7 +5,9 @@ import {
   OWNER_CREDIT,
   OWNER_LICENSE,
   listManaged,
+  publishFromFile,
   publishNew,
+  titleFromFileName,
   republish,
   updateMeta,
   type ManagedTemplate,
@@ -236,6 +238,74 @@ export function PublishToLibraryModal({
       <Fields f={f} set={set} />
       <label className="library-check">
         <input type="checkbox" checked={rights} onChange={(e) => setRights(e.target.checked)} data-testid="publish-rights" />
+        <span>I own this map or have permission to share its art.</span>
+      </label>
+      {error && <p role="alert" style={{ color: 'var(--danger)', fontSize: 13 }}>{error}</p>}
+    </Modal>
+  )
+}
+
+/** Upload an image file straight into the library as a draft (no battle map needed). */
+export function UploadToLibraryModal({
+  onClose,
+  onDone,
+}: {
+  onClose: () => void
+  onDone: (t: ManagedTemplate) => void
+}) {
+  const [f, setF] = useState<FormState>(() => initial())
+  const [file, setFile] = useState<File | null>(null)
+  const [rights, setRights] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const set = (patch: Partial<FormState>) => setF((p) => ({ ...p, ...patch }))
+
+  function pick(next: File | null) {
+    setFile(next)
+    // Suggest a name from the file, unless the owner already typed one.
+    if (next && !f.title.trim()) set({ title: titleFromFileName(next.name) })
+  }
+
+  async function submit() {
+    setError(null)
+    if (!file) return setError('Choose a map image first.')
+    if (!rights) return setError('Confirm that you own this map or have permission to share its art.')
+    const v = validate(f)
+    if ('error' in v) return setError(v.error)
+    setBusy(true)
+    try {
+      onDone(await publishFromFile(file, v.meta))
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not upload this map.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Modal
+      title="Upload a map"
+      onClose={onClose}
+      footer={
+        <>
+          <button className="btn ghost" onClick={onClose} disabled={busy}>Cancel</button>
+          <button className="btn primary" onClick={submit} disabled={busy} data-testid="upload-submit">
+            {busy ? 'Uploading…' : 'Save as draft'}
+          </button>
+        </>
+      }
+    >
+      <p className="faint" style={{ fontSize: 13, marginTop: 0 }}>
+        This saves a <strong>draft</strong> in the library, visible only to you. Publish it from this page when you're
+        ready. You can adjust the grid later by opening the map on the Battle Map tab.
+      </p>
+      <div className="field">
+        <label htmlFor="upload-file">Map image</label>
+        <input id="upload-file" type="file" accept="image/*" data-testid="upload-file" onChange={(e) => pick(e.target.files?.[0] ?? null)} />
+      </div>
+      <Fields f={f} set={set} />
+      <label className="library-check">
+        <input type="checkbox" checked={rights} onChange={(e) => setRights(e.target.checked)} data-testid="upload-rights" />
         <span>I own this map or have permission to share its art.</span>
       </label>
       {error && <p role="alert" style={{ color: 'var(--danger)', fontSize: 13 }}>{error}</p>}
