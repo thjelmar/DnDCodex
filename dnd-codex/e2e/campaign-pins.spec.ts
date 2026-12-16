@@ -138,6 +138,43 @@ test.describe('pinned campaigns on a phone', () => {
   })
 })
 
+const openCampaign = (page: Page, name: string) =>
+  page.evaluate(async (n) => {
+    const { db } = await window.__load('/src/db/db.ts')
+    const c = await db.campaigns.filter((x: { name: string }) => x.name === n).first()
+    location.hash = `#/${c.role === 'player' ? 'player' : 'campaign'}/${c.id}`
+  }, name)
+
+for (const phone of [false, true]) {
+  test.describe(`pin from inside a campaign (${phone ? 'phone menu' : 'desktop sidebar'})`, () => {
+    test.use(phone ? { viewport: { width: 375, height: 812 }, hasTouch: true } : { viewport: { width: 1280, height: 900 } })
+
+    for (const [name, slot, kind] of [['Alpha Keep', 'dm', 'DM'], ['Gamma Road', 'player', 'player']] as const) {
+      test(`a ${kind} campaign pins and unpins from the sidebar`, async ({ page }) => {
+        await seed(page)
+        await openCampaign(page, name)
+        if (phone) await page.getByRole('button', { name: 'Open menu' }).click()
+        const sidebar = page.locator('.sidebar')
+        const block = page.getByTestId(`pinned-${slot}`)
+        const pin = sidebar.getByRole('button', { name: `Pin ${name} as your ${kind} campaign`, exact: true })
+
+        await pin.click()
+        await expect(block).toContainText(name)
+        await expect(sidebar.locator('.ctree-head', { hasText: name })).toHaveCount(1)
+        // Just the icon on the campaign's row: no "Pinned" heading.
+        await expect(sidebar.locator('.sidebar-heading', { hasText: /pinned/i })).toHaveCount(0)
+
+        const unpin = block.getByRole('button', { name: `Unpin ${name} (pinned ${kind} campaign)`, exact: true })
+        await expect(unpin).toHaveClass(new RegExp(`pin-${slot}`))
+        await expect(unpin).toHaveAttribute('title', `Pinned as your ${kind} campaign. Click to unpin.`)
+        await unpin.click()
+        await expect(block).toHaveCount(0)
+        await expect(pin).toBeVisible()
+      })
+    }
+  })
+}
+
 test.describe('pinned campaigns in the demo', () => {
   test('a demo pin works and lasts only until a reload', async ({ page, supabaseRequests }) => {
     await page.goto('/#/')

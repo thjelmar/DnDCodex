@@ -6611,9 +6611,15 @@ a.player-character-card { text-decoration: none; color: inherit; }
 
 /* Pinned campaigns (T-230): stacked trees share one dividing line. */
 .ctree-pinned + .ctree { margin-top: -6px; border-top: none; }
-.ctree-pin-label { display: flex; align-items: center; justify-content: space-between; margin: 0 0 0 8px; }
-.ctree-pin-row { display: flex; align-items: center; gap: 2px; }
-.ctree-pin-row .ctree-head { flex: 1; min-width: 0; }
+.ctree-pin-row { display: flex; align-items: center; }
+/* Tight, so a short name stays on one line beside the pin and chevron (T-233). */
+.ctree-pin-row .ctree-head { flex: 1; min-width: 0; gap: 6px; padding-left: 7px; padding-right: 4px; }
+.ctree-pin-row .ctree-head .ico { width: 12px; }
 .ctree-pinned .ctree-name { white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .ctree-pin-btn { flex: 0 0 auto; width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; background: none; border: none; border-radius: var(--radius-sm); color: var(--text-faint); cursor: pointer; }
+.ctree-pin-btn[aria-expanded] { width: 24px; }
 .ctree-pin-btn:hover { color: var(--text); background: var(--bg-elev-2); }
+/* A pinned campaign's pin wears its Home badge (.home-badge); --link keeps contrast in light. */
+.ctree-pin-btn.pinned.pin-dm { color: var(--link); background: color-mix(in srgb, var(--accent) 14%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 32%, transparent); }
+.ctree-pin-btn.pinned.pin-player { color: var(--text-dim); background: var(--bg-elev-2); border: 1px solid var(--border); }
+.ctree-pin-btn.pinned:hover { color: var(--text); }

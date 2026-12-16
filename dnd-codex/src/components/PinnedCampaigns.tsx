@@ -1,10 +1,11 @@
 import { useEffect } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { Icon } from './Icon'
+import { PinButton } from './PinButton'
 import { CampaignGroups } from './CampaignTree'
 import type { Campaign } from '../db/types'
 import { pinSlot } from '../lib/campaignPins'
-import { toggleCampaign, useCampaignPins } from '../lib/useCampaignPins'
+import { useCampaignPins } from '../lib/useCampaignPins'
 import { useNavCollapsed } from '../lib/useNavCollapsed'
 
 // Pinned campaigns at the top of the sidebar, and so of the phone drawer (T-230): at most one
@@ -36,18 +37,6 @@ function PinnedCampaign({ campaign }: { campaign: Campaign }) {
 
   return (
     <div className="ctree ctree-pinned" aria-label={`${campaign.name} (pinned)`} data-testid={`pinned-${slot}`}>
-      <div className="sidebar-heading ctree-pin-label">
-        <span>Pinned · {slot === 'dm' ? 'DM' : 'Player'}</span>
-        <button
-          type="button"
-          className="ctree-pin-btn"
-          onClick={() => toggleCampaign(campaign)}
-          aria-label={`Unpin ${campaign.name}`}
-          title="Unpin"
-        >
-          <Icon name="x" size={12} color="currentColor" />
-        </button>
-      </div>
       <div className="ctree-pin-row">
         <NavLink to={base} end className="nav-link ctree-head">
           <span className="ico" style={{ color: campaign.color }} aria-hidden>
@@ -55,6 +44,7 @@ function PinnedCampaign({ campaign }: { campaign: Campaign }) {
           </span>
           <span className="ctree-name">{campaign.name}</span>
         </NavLink>
+        <PinButton campaign={campaign} inSidebar />
         <button
           type="button"
           className="ctree-pin-btn"
