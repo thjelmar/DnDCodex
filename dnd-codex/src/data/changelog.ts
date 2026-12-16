@@ -16,6 +16,18 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-16',
+    title: 'Your own maps, and pinned campaigns',
+    changes: [
+      { kind: 'new', text: 'Game Masters can save battle maps in Tools > My maps without picking a campaign, then add one to any campaign later. When you\'re signed in, your saved maps follow you between devices.' },
+      { kind: 'new', text: 'Pull up a saved map during a session with From My maps in Run mode. Players don\'t see it until you show it.' },
+      { kind: 'new', text: 'Pin one campaign you run and one you play in, so they stay in the side menu.' },
+      { kind: 'improved', text: 'In Add object, the door that links two maps is now called Map door and sits apart from the plain door.' },
+      { kind: 'improved', text: 'Select a map door to see where it leads, and open that map from the pop-up.' },
+      { kind: 'fixed', text: 'Changing battle maps now keeps you in full screen, and the side panel stays the way you left it.' },
+    ],
+  },
+  {
     date: '2026-12-15',
     title: 'Credits on library maps',
     changes: [
