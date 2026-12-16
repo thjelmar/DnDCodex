@@ -50,7 +50,7 @@ import { dmMovePlayerTemplate, dmRemovePlayerTemplate, dmRestorePlayerTemplate, 
 import { usePings } from '../lib/usePings'
 import { useAuth } from '../auth/AuthProvider'
 import { useRegisterSceneEditor } from './LiveSceneKeeper'
-import { useFullscreen } from '../lib/useFullscreen'
+import { useCarriedFullScreen, useKeepFullScreen, type KeepFullScreen } from '../lib/useFullscreen'
 import { useMediaQuery } from '../lib/useMediaQuery'
 import { isIphoneSafari, isStandalone } from '../lib/standalone'
 import { PHONE_QUERY, useIsPhone, useIsPhoneLandscape } from '../lib/usePhone'
@@ -141,10 +141,16 @@ export function BattleMapPage() {
   const [searchParams] = useSearchParams()
   const sel = searchParams.get('sel')
   const [selectedId, setSelectedId] = useState<string | null>(() => sel)
-  useEffect(() => {
-    if (sel) setSelectedId(sel)
-  }, [sel])
   const selected = scenes?.find((s) => s.id === selectedId) ?? null
+  // Changing maps from full screen stays in full screen (T-234): every change of map
+  // below calls carryTo first.
+  const fullScreen = useKeepFullScreen(selected?.id)
+  const { carryTo } = fullScreen
+  useEffect(() => {
+    if (!sel) return
+    carryTo(sel)
+    setSelectedId(sel)
+  }, [sel, carryTo])
 
   // Doors (T-218): the maps the DM opened through doors, oldest first. Picking a map
   // from the list or the switcher starts over, so the trail never describes a path
@@ -157,7 +163,7 @@ export function BattleMapPage() {
   const [arrival, setArrival] = useState<DoorArrival | null>(null)
   // A plain message for the DM when a door can't open (T-222). It lives only in this DM page.
   const [doorNote, setDoorNote] = useState<string | null>(null)
-  const pickScene = useCallback((id: string | null) => { setDoorNote(null); setTrail([]); setArrival(null); setMoved(null); setSelectedId(id) }, [])
+  const pickScene = useCallback((id: string | null) => { if (id) carryTo(id); setDoorNote(null); setTrail([]); setArrival(null); setMoved(null); setSelectedId(id) }, [carryTo])
   // Tokens the party just moved onto the map now opening (T-221), used until the saved map catches up.
   const [moved, setMoved] = useState<{ sceneId: string; tokens: SceneToken[] } | null>(null)
   useEffect(() => {
@@ -219,12 +225,13 @@ export function BattleMapPage() {
     const origin = { col: token.col, row: token.row }
     const party = partyChange(fromId, step.sceneId)
     void zoomTo('in', () => {
+      carryTo(step.sceneId)
       party()
       setTrail(step.trail)
       setArrival({ id: crypto.randomUUID(), kind: 'enter', fromSceneId: fromId, toSceneId: step.sceneId, origin })
       setSelectedId(step.sceneId)
     })
-  }, [trail, sceneIds, zoomTo, partyChange])
+  }, [trail, sceneIds, zoomTo, partyChange, carryTo])
 
   const leave = useCallback(() => {
     const step = leaveDoor(trail, sceneIds)
@@ -235,12 +242,13 @@ export function BattleMapPage() {
     const origin = leaveOrigin(scenes?.find((s) => s.id === step.sceneId)?.tokens ?? [], from)
     const party = partyChange(from, step.sceneId)
     void zoomTo('out', () => {
+      carryTo(step.sceneId)
       party()
       setTrail(step.trail)
       setArrival({ id: crypto.randomUUID(), kind: 'leave', fromSceneId: from, toSceneId: step.sceneId, origin })
       setSelectedId(step.sceneId)
     })
-  }, [trail, sceneIds, zoomTo, selectedId, scenes, partyChange])
+  }, [trail, sceneIds, zoomTo, selectedId, scenes, partyChange, carryTo])
 
   async function add() {
     const s = await createScene(campaign.id, { name: `Battle Map ${(scenes?.length ?? 0) + 1}` }, { draft: true })
@@ -251,7 +259,7 @@ export function BattleMapPage() {
   const [libOpen, setLibOpen] = useState(false)
   const canBrowse = libraryAvailable()
   // "From My maps" (T-231): the user's own saved maps, copied into this campaign.
-  const myMaps = useFromMyMaps(campaign.id, selected?.id, (scene) => pickScene(scene.id))
+  const myMaps = useFromMyMaps(campaign.id, (scene) => pickScene(scene.id))
   const publisher = usePublisher()
   const [publishOpen, setPublishOpen] = useState(false)
   const [publishedNote, setPublishedNote] = useState<string | null>(null)
@@ -309,27 +317,6 @@ export function BattleMapPage() {
         {publishNote(publishedNote, () => setPublishedNote(null), !!selected)}
         {selected ? (
           <div ref={zoomRef} className="bm-zoom" data-testid="bm-zoom">
-          {doorNote && <p className="bm-door-note" role="status" data-testid="door-note">{doorNote}</p>}
-          {trail.length > 0 && (
-            <div className="bm-trail" data-testid="door-trail">
-              <button className="btn small wm-close" data-testid="door-leave" onClick={leave}
-                aria-label="Leave this map and go back to the map you came from">
-                <Icon name="chevron-left" size={16} color="inherit" /> Leave
-              </button>
-              <nav className="wm-breadcrumb" aria-label="Maps you opened through doors">
-                {[...trail, selected.id].map((id, i, all) => {
-                  const name = scenes?.find((x) => x.id === id)?.name?.trim() || 'Map'
-                  const last = i === all.length - 1
-                  return (
-                    <span key={i} className="wm-crumb-part">
-                      {i > 0 && <span className="wm-crumb-sep" aria-hidden>/</span>}
-                      {last ? <span className="wm-crumb-current" data-testid="door-level" aria-current="page">{name}</span> : <span className="faint">{name}</span>}
-                    </span>
-                  )
-                })}
-              </nav>
-            </div>
-          )}
           <SceneEditor
             key={selected.id}
             campaign={campaign}
@@ -342,7 +329,32 @@ export function BattleMapPage() {
             onNewScene={add}
             onBrowseLibrary={canBrowse ? () => setLibOpen(true) : undefined}
             onFromMyMaps={myMaps.open}
-            startFullScreen={myMaps.startFullScreen(selected.id)}
+            fullScreen={fullScreen}
+            doorBar={
+              <>
+                {doorNote && <p className="bm-door-note" role="status" data-testid="door-note">{doorNote}</p>}
+                {trail.length > 0 && (
+                  <div className="bm-trail" data-testid="door-trail">
+                    <button className="btn small wm-close" data-testid="door-leave" onClick={leave}
+                      aria-label="Leave this map and go back to the map you came from">
+                      <Icon name="chevron-left" size={16} color="inherit" /> Leave
+                    </button>
+                    <nav className="wm-breadcrumb" aria-label="Maps you opened through doors">
+                      {[...trail, selected.id].map((id, i, all) => {
+                        const name = scenes?.find((x) => x.id === id)?.name?.trim() || 'Map'
+                        const last = i === all.length - 1
+                        return (
+                          <span key={i} className="wm-crumb-part">
+                            {i > 0 && <span className="wm-crumb-sep" aria-hidden>/</span>}
+                            {last ? <span className="wm-crumb-current" data-testid="door-level" aria-current="page">{name}</span> : <span className="faint">{name}</span>}
+                          </span>
+                        )
+                      })}
+                    </nav>
+                  </div>
+                )}
+              </>
+            }
             onPublishToLibrary={publisher && selected?.imageId ? () => setPublishOpen(true) : undefined}
             studio
           />
@@ -370,6 +382,7 @@ export function BattleMapPage() {
           <BattleLibrary
             campaignId={campaign.id}
             onUsed={(scene) => {
+              carryTo(scene.id)
               setSelectedId(scene.id)
               setLibOpen(false)
             }}
@@ -406,7 +419,8 @@ export function SceneEditor({
   onNewScene,
   onBrowseLibrary,
   onFromMyMaps,
-  startFullScreen = false,
+  fullScreen,
+  doorBar,
   onPublishToLibrary,
   studio = false,
   runKit,
@@ -429,11 +443,12 @@ export function SceneEditor({
   onNewScene?: () => void
   /** Opens the map library panel (omitted when the library is unavailable). */
   onBrowseLibrary?: () => void
-  /** Opens the "From My maps" panel (omitted in the demo).
-   *  In full screen it passes the step that hands full screen on to the map picked there. */
-  onFromMyMaps?: (keepFullScreen: (() => void) | null) => void
-  /** Open already in full screen (see onFromMyMaps). */
-  startFullScreen?: boolean
+  /** Opens the "From My maps" panel (omitted in the demo). */
+  onFromMyMaps?: () => void
+  /** Keeps full screen when the parent swaps this editor for another map's. */
+  fullScreen?: KeepFullScreen
+  /** The door trail and messages (Battle Map tab): above the editor, and inside it in full screen. */
+  doorBar?: ReactNode
   /** Opens the publish form (publishers only). */
   onPublishToLibrary?: () => void
   /** The round 2 layout: one top bar, a tool rail, an edge-to-edge board and a
@@ -664,12 +679,12 @@ export function SceneEditor({
   // In full screen, Esc closes the inspector drawer before it leaves full screen.
   const drawerOpenRef = useRef(false)
   // An installed app on a phone has no browser bars, so the studio starts in full screen (Exit still works).
-  const fs = useFullscreen(
+  const fs = useCarriedFullScreen(
+    fullScreen,
+    scene.id,
     () => peekOpen.current || drawerOpenRef.current,
-    startFullScreen ||
-      (studio && isStandalone() && typeof window !== 'undefined' && !!window.matchMedia?.(PHONE_QUERY).matches),
+    studio && isStandalone() && typeof window !== 'undefined' && !!window.matchMedia?.(PHONE_QUERY).matches,
   )
-  const fromMyMaps = () => onFromMyMaps?.(fs.expanded ? fs.handOff : null)
   const runDocked = !!runKit?.docked
   const expanded = fs.expanded || (!!runKit && !runDocked)
   const enterFullscreen = fs.enter
@@ -2319,7 +2334,7 @@ export function SceneEditor({
                   </button>
                 )}
                 {onFromMyMaps && (
-                  <button type="button" role="menuitem" className="bm-item" onClick={() => { close(); fromMyMaps() }}>
+                  <button type="button" role="menuitem" className="bm-item" onClick={() => { close(); onFromMyMaps() }}>
                     <BmIcon name="map" size={16} /> From My maps
                   </button>
                 )}
@@ -2385,6 +2400,8 @@ export function SceneEditor({
     ) : null
 
     return (
+      <>
+      {!expanded && doorBar}
       <div
         className={`bm-studio${expanded ? ' expanded' : ''}${isPhone ? ' phone' : ''}${isLand ? ' land' : ''}${
           (asDrawer && drawerOpen && inspMode !== 'window') || (isPhone && expanded && !runKit && notesOpen) ? ' drawer-open' : ''
@@ -2395,6 +2412,7 @@ export function SceneEditor({
         <input ref={tokenImageRef} type="file" accept="image/*" hidden onChange={(e) => addTokenFromImage(e.target.files)} />
 
         {runHeader}
+        {expanded && doorBar}
         {!runDocked && (
         <header className="bm-top">
           <nav className="bm-crumb" aria-label="Breadcrumb">
@@ -2433,7 +2451,7 @@ export function SceneEditor({
                   {onFromMyMaps && (
                     <>
                       <div className="bm-menu-sep" />
-                      <button type="button" role="menuitem" className="bm-item" onClick={() => { close(); fromMyMaps() }}>
+                      <button type="button" role="menuitem" className="bm-item" onClick={() => { close(); onFromMyMaps() }}>
                         <BmIcon name="map" size={16} /> From My maps
                       </button>
                     </>
@@ -2611,7 +2629,7 @@ export function SceneEditor({
                   </button>
                 )}
                 {onFromMyMaps && (
-                  <button type="button" role="menuitem" className="bm-item" onClick={() => { close(); fromMyMaps() }}>
+                  <button type="button" role="menuitem" className="bm-item" onClick={() => { close(); onFromMyMaps() }}>
                     <BmIcon name="map" size={16} /> From My maps
                   </button>
                 )}
@@ -2884,6 +2902,7 @@ export function SceneEditor({
           </SidePanel>
         )}
       </div>
+      </>
     )
   }
 

@@ -25,6 +25,7 @@ import { InitiativeList } from '../components/InitiativeList'
 import { RunTimer } from '../components/RunTimer'
 import { RunHandouts } from '../components/RunHandouts'
 import { useFromMyMaps } from '../components/MyMaps'
+import { useKeepFullScreen } from '../lib/useFullscreen'
 import { JoinVoiceButton } from '../components/JoinVoiceButton'
 import { VoiceRoster } from '../components/VoiceRoster'
 import { campaignVoiceRef } from '../lib/discord'
@@ -515,6 +516,7 @@ function RunBattleMap({
     try { return localStorage.getItem(pickKey) } catch { return null }
   })
   const setPicked = (id: Id | null) => {
+    if (id) carryTo(id)
     setPickedState(id)
     try { if (id) localStorage.setItem(pickKey, id); else localStorage.removeItem(pickKey) } catch { /* ignore */ }
   }
@@ -528,13 +530,22 @@ function RunBattleMap({
     if (added && scenes?.some((s) => s.id === added.id)) setAdded(null)
   }, [added, scenes])
   const scene = scenes?.find((s) => s.id === picked) ?? (added && added.id === picked ? added : scenes?.[0] ?? null)
-  const myMaps = useFromMyMaps(campaign.id, scene?.id, (s) => {
+  // Changing maps from full screen stays in full screen (T-234): setPicked carries it over.
+  const fullScreen = useKeepFullScreen(scene?.id)
+  const { carryTo } = fullScreen
+  // With no map picked yet, hold on to the one on screen: the list is newest first, so a new
+  // map would otherwise take over before it is picked, and drop out of full screen.
+  useEffect(() => {
+    if (!picked && scene) setPickedState(scene.id)
+  }, [picked, scene])
+  const showNew = (s: Scene) => {
     setAdded(s)
     setPicked(s.id)
-  })
+  }
+  const myMaps = useFromMyMaps(campaign.id, showNew)
   if (!scenes) return null
 
-  const newScene = async () => setPicked((await createScene(campaign.id, { name: `Battle Map ${scenes.length + 1}` })).id)
+  const newScene = async () => showNew(await createScene(campaign.id, { name: `Battle Map ${scenes.length + 1}` }))
 
   const fromMyMapsButton = myMaps.open && (
     <button className="btn" style={{ marginLeft: 8 }} onClick={() => myMaps.open?.()}>
@@ -617,7 +628,7 @@ function RunBattleMap({
         notesSessionId={sessionId}
         compact={!desktop}
         onFromMyMaps={myMaps.open}
-        startFullScreen={myMaps.startFullScreen(scene.id)}
+        fullScreen={fullScreen}
         {...(desktop
           ? {
               // Desktop and tablet: the studio with its panel docked (a drawer on a tablet).
@@ -634,7 +645,7 @@ function RunBattleMap({
               runKit: { tabs: runTabs, onBack },
               scenes,
               onSelectScene: setPicked,
-              onNewScene: async () => setPicked((await createScene(campaign.id, { name: `Battle Map ${scenes.length + 1}` })).id),
+              onNewScene: newScene,
             }
           : {})}
       />

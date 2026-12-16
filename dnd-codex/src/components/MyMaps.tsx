@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
@@ -116,37 +116,17 @@ export function MyMapFields({
 
 /**
  * "From My maps" on a battle map, for the Battle Map tab and Run mode. `open` is what the editor's
- * `onFromMyMaps` takes (undefined in the demo), `panel` renders the picker, and `startFullScreen`
- * says whether the copy's editor should open in full screen because the DM picked it from there.
+ * `onFromMyMaps` takes (undefined in the demo) and `panel` renders the picker.
  */
-export function useFromMyMaps(campaignId: string, shownId: string | undefined, onAdded: (scene: Scene) => void) {
+export function useFromMyMaps(campaignId: string, onAdded: (scene: Scene) => void) {
   const [isOpen, setOpen] = useState(false)
-  // Adding a map from full screen stays in full screen: the open editor hands it to the copy's editor.
-  const handOff = useRef<(() => void) | null>(null)
-  const [startFullFor, setStartFullFor] = useState<string | null>(null)
-  useEffect(() => {
-    if (startFullFor && shownId === startFullFor) setStartFullFor(null)
-  }, [startFullFor, shownId])
-
-  const open = myMapsAvailable()
-    ? (keepFullScreen: (() => void) | null = null) => {
-        handOff.current = keepFullScreen
-        setOpen(true)
-      }
-    : undefined
-  const close = () => {
-    handOff.current = null
-    setOpen(false)
-  }
+  const open = myMapsAvailable() ? () => setOpen(true) : undefined
+  const close = () => setOpen(false)
   const panel = isOpen ? (
     <SidePanel title="From My maps" onClose={close}>
       <MyMapsPicker
         campaignId={campaignId}
         onAdded={(scene) => {
-          if (handOff.current) {
-            handOff.current()
-            setStartFullFor(scene.id)
-          }
           onAdded(scene)
           close()
         }}
@@ -154,7 +134,7 @@ export function useFromMyMaps(campaignId: string, shownId: string | undefined, o
     </SidePanel>
   ) : null
 
-  return { open, panel, startFullScreen: (sceneId: string) => startFullFor === sceneId }
+  return { open, panel }
 }
 
 /** The battle map's "From My maps" panel: one click copies a saved map into the campaign. */
