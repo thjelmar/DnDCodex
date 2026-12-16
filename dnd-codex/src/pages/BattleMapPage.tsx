@@ -83,6 +83,8 @@ import { cleanTerrain, terrainTags, MIN_FOOTPRINT, MAX_FOOTPRINT } from '../lib/
 import { ringSquares, type RingDiagonals } from '../lib/rangeRing'
 import { dmSide, ringObstacles, type ObstacleToken } from '../lib/rangeObstacles'
 import { TokenCard } from '../components/battlemap/TokenCard'
+import { DoorPopup } from '../components/battlemap/DoorPopup'
+import { useKeptState, useKeptStore, type KeptState } from '../lib/useKeptState'
 import { tokenCardData } from '../lib/tokenCard'
 import { KindChips, SectionHead, type KindFilter } from '../components/battlemap/KindSections'
 import { TOKEN_KINDS, normalizeKind, resolveKind } from '../lib/tokenKind'
@@ -146,6 +148,8 @@ export function BattleMapPage() {
   // below calls carryTo first.
   const fullScreen = useKeepFullScreen(selected?.id)
   const { carryTo } = fullScreen
+  // The side panel and notes stay as they were when the map changes (T-238).
+  const panels = useKeptStore()
   useEffect(() => {
     if (!sel) return
     carryTo(sel)
@@ -302,7 +306,7 @@ export function BattleMapPage() {
             <summary>How doors work</summary>
             <p className="faint">A door lets you walk the party from one map into another, such as from a town into a tavern.</p>
             <ol>
-              <li>Open the town map. Choose <strong>Add object</strong>, then <strong>Door</strong>, and put the door on the building.</li>
+              <li>Open the town map. Choose <strong>Add object</strong>, then <strong>Map door</strong>, and put the door on the building.</li>
               <li>A new door starts hidden, so players can't see it. Use the hide switch when you want them to.</li>
               <li>With the door selected, pick the building's map in <strong>Leads to</strong>.</li>
               <li>To go in, double-click the door or press <strong>Open map</strong>. The map zooms in. If this map is on show to players, they zoom in with you.</li>
@@ -330,6 +334,7 @@ export function BattleMapPage() {
             onBrowseLibrary={canBrowse ? () => setLibOpen(true) : undefined}
             onFromMyMaps={myMaps.open}
             fullScreen={fullScreen}
+            panels={panels}
             doorBar={
               <>
                 {doorNote && <p className="bm-door-note" role="status" data-testid="door-note">{doorNote}</p>}
@@ -420,6 +425,7 @@ export function SceneEditor({
   onBrowseLibrary,
   onFromMyMaps,
   fullScreen,
+  panels,
   doorBar,
   onPublishToLibrary,
   studio = false,
@@ -447,6 +453,8 @@ export function SceneEditor({
   onFromMyMaps?: () => void
   /** Keeps full screen when the parent swaps this editor for another map's. */
   fullScreen?: KeepFullScreen
+  /** Keeps the side panel as it was when the parent swaps this editor for another map's. */
+  panels?: KeptState
   /** The door trail and messages (Battle Map tab): above the editor, and inside it in full screen. */
   doorBar?: ReactNode
   /** Opens the publish form (publishers only). */
@@ -689,19 +697,19 @@ export function SceneEditor({
   const expanded = fs.expanded || (!!runKit && !runDocked)
   const enterFullscreen = fs.enter
   const exitFullscreen = runKit && !runDocked ? runKit.onBack : fs.exit
-  const [panelOpen, setPanelOpen] = useState(!compact)
+  const [panelOpen, setPanelOpen] = useKeptState(panels, 'panelOpen', !compact)
   // Full screen only: session notes beside the map.
-  const [notesOpen, setNotesOpen] = useState(() => !(typeof window !== 'undefined' && window.matchMedia?.(PHONE_QUERY).matches))
+  const [notesOpen, setNotesOpen] = useKeptState(panels, 'notesOpen', () => !(typeof window !== 'undefined' && window.matchMedia?.(PHONE_QUERY).matches))
   // Studio layout state: inspector (docked, floating, or an on-demand drawer
   // in full screen and on a phone), its tab, the token filter and the hint chip.
   const isPhone = useIsPhone()
   const isLand = useIsPhoneLandscape()
-  const [dockOpen, setDockOpen] = useState(!compact)
-  const [drawerOpen, setDrawerOpen] = useState(false)
-  const [inspFloat, setInspFloat] = useState(false)
-  const [inspTab, setInspTab] = useState<string>(runKit?.tabs[0]?.id ?? 'tokens')
+  const [dockOpen, setDockOpen] = useKeptState(panels, 'dockOpen', !compact)
+  const [drawerOpen, setDrawerOpen] = useKeptState(panels, 'drawerOpen', false)
+  const [inspFloat, setInspFloat] = useKeptState(panels, 'inspFloat', false)
+  const [inspTab, setInspTab] = useKeptState<string>(panels, 'inspTab', runKit?.tabs[0]?.id ?? 'tokens')
   // Docked Run mode folds Tokens, Grid and Map into one Scene tab with sub-tabs.
-  const [sceneSub, setSceneSub] = useState<'tokens' | 'grid' | 'map'>('tokens')
+  const [sceneSub, setSceneSub] = useKeptState<'tokens' | 'grid' | 'map'>(panels, 'sceneSub', 'tokens')
   const [playOpen, setPlayOpen] = useState(false)
   // Pans the board to these tokens when a combatant is picked outside the board (Run mode's list).
   const [focus, setFocus] = useState<{ ids: string[]; seq: number }>({ ids: [], seq: 0 })
@@ -1495,12 +1503,11 @@ export function SceneEditor({
                     The map this door led to is gone, so the door is unlinked for now. Pick another map to link it again.
                   </p>
                 )}
-                {kindOf0(current) === 'door' && onOpenDoor && (
+                {kindOf0(current) === 'door' && onOpenDoor && doorTarget(current, scene.id, (scenes ?? []).map((s) => s.id)) && (
                   <button
                     className="btn small"
                     data-testid="door-open"
-                    disabled={!doorTarget(current, scene.id, (scenes ?? []).map((s) => s.id))}
-                    title={current.doorSceneId ? 'Zoom into the linked map' : 'Link this door to a map first'}
+                    title="Zoom into the linked map"
                     onClick={() => onOpenDoor(current)}
                   >
                     Open map
@@ -1623,7 +1630,7 @@ export function SceneEditor({
                     )}
                   </label>
                 )}
-                <TokenCombatControl
+                {(kindOf0(current) !== 'door' || combatByToken[current.id]) && <TokenCombatControl
                   token={current}
                   combatant={current.combatantId ? combat.state.combatants.find((c) => c.id === current.combatantId) ?? null : null}
                   onAdd={() => addTokenToCombat(current)}
@@ -1632,7 +1639,7 @@ export function SceneEditor({
                   onDamage={(n) => current.combatantId && combat.adjustHp(current.combatantId, -n)}
                   onHeal={(n) => current.combatantId && combat.adjustHp(current.combatantId, n)}
                   onConditions={(conds) => current.combatantId && combat.patch(current.combatantId, { conditions: conds })}
-                />
+                />}
                 <div className="row" style={{ gap: 6 }}>
                   {current.npcId && (
                     <button className="btn small" onClick={() => openToken(current)}>View NPC</button>
@@ -1839,16 +1846,28 @@ export function SceneEditor({
                     </>
                   )}
                 </div>
-                <TokenCombatControl
-                  token={t}
-                  combatant={t.combatantId ? combat.state.combatants.find((c) => c.id === t.combatantId) ?? null : null}
-                  onAdd={() => addTokenToCombat(t)}
-                  onRemove={() => removeTokenFromCombat(t)}
-                  onFriendly={(v) => patchToken(t.id, { friendly: v })}
-                  onDamage={(n) => t.combatantId && combat.adjustHp(t.combatantId, -n)}
-                  onHeal={(n) => t.combatantId && combat.adjustHp(t.combatantId, n)}
-                  onConditions={(conds) => t.combatantId && combat.patch(t.combatantId, { conditions: conds })}
-                />
+                {kindOf0(t) === 'door' && (
+                  <DoorPopup
+                    door={t}
+                    sceneId={scene.id}
+                    scenes={scenes ?? []}
+                    onLink={(patch) => patchToken(t.id, patch)}
+                    onOpen={onOpenDoor ? () => onOpenDoor(t) : undefined}
+                  />
+                )}
+                {/* A linked door isn't a combatant (T-237); one already in the fight keeps its controls. */}
+                {(kindOf0(t) !== 'door' || combatByToken[t.id]) && (
+                  <TokenCombatControl
+                    token={t}
+                    combatant={t.combatantId ? combat.state.combatants.find((c) => c.id === t.combatantId) ?? null : null}
+                    onAdd={() => addTokenToCombat(t)}
+                    onRemove={() => removeTokenFromCombat(t)}
+                    onFriendly={(v) => patchToken(t.id, { friendly: v })}
+                    onDamage={(n) => t.combatantId && combat.adjustHp(t.combatantId, -n)}
+                    onHeal={(n) => t.combatantId && combat.adjustHp(t.combatantId, n)}
+                    onConditions={(conds) => t.combatantId && combat.patch(t.combatantId, { conditions: conds })}
+                  />
+                )}
               </div>
             )
           }
@@ -2750,6 +2769,7 @@ export function SceneEditor({
             >
               {(close) => (
                 <div className="bm-presets">
+                  <div className="bm-presets-head">Scenery</div>
                   {TOKEN_PRESETS.map((p) => (
                     <button
                       key={p.label}
@@ -2766,19 +2786,21 @@ export function SceneEditor({
                       <span>{p.label}</span>
                     </button>
                   ))}
+                  <div className="bm-menu-sep bm-presets-wide" />
+                  <div className="bm-presets-head">Goes to another map</div>
                   <button
                     type="button"
                     role="menuitem"
-                    className="bm-preset"
-                    title="Door: links to another battle map. Starts hidden from players."
+                    className="bm-preset bm-preset-link bm-presets-wide"
+                    title="Map door: opens another battle map. Starts hidden from players."
                     data-testid="add-door"
                     onClick={() => {
                       addToken({ ...doorTokenDefaults(), shape: 'square' })
                       close()
                     }}
                   >
-                    <span aria-hidden>🚪</span>
-                    <span>Door</span>
+                    <span aria-hidden><Icon name="map" size={20} /></span>
+                    <span>Map door</span>
                   </button>
                 </div>
               )}

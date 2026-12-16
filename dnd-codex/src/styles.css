@@ -5088,6 +5088,9 @@ body.ov-dragging * { cursor: inherit !important; }
 .bm-preset { display: grid; justify-items: center; gap: 2px; padding: 8px 4px; background: none; border: 1px solid transparent; border-radius: var(--radius-sm); color: var(--text); font: inherit; font-size: 12px; cursor: pointer; }
 .bm-preset:hover { background: var(--bg-elev-2); border-color: var(--border); }
 .bm-preset > span:first-child { font-size: 20px; }
+.bm-presets-wide { grid-column: 1 / -1; }
+.bm-presets-head { grid-column: 1 / -1; padding: 2px 4px; color: var(--text-dim); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+.bm-preset-link { grid-auto-flow: column; justify-content: start; align-items: center; gap: 8px; border-color: var(--border); }
 
 .bm-work { position: relative; flex: 1; min-height: 0; display: flex; }
 .bm-rail {
@@ -5125,6 +5128,8 @@ body.ov-dragging * { cursor: inherit !important; }
 }
 .tabletop-quickcombat-head { display: flex; align-items: center; gap: 2px; }
 .tabletop-quickcombat-head .tabletop-quickcombat-name { flex: 1; min-width: 0; }
+.bm-door-pop { display: flex; flex-direction: column; gap: 6px; max-width: 250px; }
+.bm-door-pop p { margin: 0; overflow-wrap: anywhere; }
 
 /* Inspector: docked at 300px, floating over the map, or an on-demand drawer. */
 .bm-insp { display: flex; flex-direction: column; min-height: 0; background: var(--bg-elev); }
