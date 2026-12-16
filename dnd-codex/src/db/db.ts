@@ -22,6 +22,7 @@ import type {
   GenTable,
   DuelRecord,
   OverviewLayoutRecord,
+  CampaignPinsRecord,
   LibraryCharacter,
   Template,
   PendingChange,
@@ -64,6 +65,8 @@ export class CodexDB extends Dexie {
   // through the user_records channel like templates.
   duelHistory!: EntityTable<DuelRecord, 'day'>
   overviewLayout!: EntityTable<OverviewLayoutRecord, 'id'>
+  // The user's pinned campaigns (T-230). GLOBAL; rides the user_records channel.
+  campaignPins!: EntityTable<CampaignPinsRecord, 'id'>
   // The player's account-level character library (T-138). GLOBAL; rides the user_records channel.
   characters!: EntityTable<LibraryCharacter, 'id'>
   // Local-only sync bookkeeping (Phase 3). Not exported, not mirrored.
@@ -304,6 +307,11 @@ export class CodexDB extends Dexie {
     // user_records channel (kind 'character', no Supabase migration).
     this.version(23).stores({
       characters: 'id, updatedAt',
+    })
+    // v24 adds the pinned campaigns (T-230): one record per account. Additive; rides the global
+    // user_records channel (kind 'campaignPins', no Supabase migration).
+    this.version(24).stores({
+      campaignPins: 'id, updatedAt',
     })
   }
 }

@@ -8,6 +8,7 @@ import { tableForKind } from '../lib/syncKinds'
 import { LOCATION_TYPES } from './types'
 import { CARDS, LAYOUT_VERSION, OVERVIEW_LAYOUT_ID, type ResolvedLayout } from '../lib/overviewCards'
 import type { ShareableKind } from '../lib/reveal'
+import { CAMPAIGN_PINS_ID, togglePin, type PinSlot } from '../lib/campaignPins'
 import type {
   Campaign,
   Session,
@@ -484,6 +485,23 @@ export async function resetOverviewLayout(): Promise<void> {
   if (skipDemoWrite()) return
   await db.overviewLayout.delete(OVERVIEW_LAYOUT_ID)
   await enqueueGlobalDel('overviewLayout', OVERVIEW_LAYOUT_ID)
+}
+
+// --- Pinned campaigns (T-230; global, synced via user_records) -------------
+
+/**
+ * Pins a campaign in its slot (DM or player), replacing the previous pin of that kind, or
+ * unpins it when it is already there. Unpinning both keeps the empty record, so the change
+ * syncs like any other. Silent no-op in the demo (lib/useCampaignPins holds demo pins in
+ * memory); the sync enqueue is a no-op when signed out.
+ */
+export async function toggleCampaignPin(slot: PinSlot, campaignId: string): Promise<void> {
+  if (skipDemoWrite()) return
+  await db.transaction('rw', db.campaignPins, async () => {
+    const current = await db.campaignPins.get(CAMPAIGN_PINS_ID)
+    await db.campaignPins.put({ id: CAMPAIGN_PINS_ID, ...togglePin(current, slot, campaignId), updatedAt: now() })
+  })
+  await enqueueGlobalPut('campaignPins', CAMPAIGN_PINS_ID)
 }
 
 // --- Entity templates (T-8; global, synced via user_records) ---------------

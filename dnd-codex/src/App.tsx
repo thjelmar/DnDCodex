@@ -12,6 +12,7 @@ import { SyncProvider } from './auth/SyncProvider'
 import { AccountArea, TopbarSignIn } from './auth/AccountArea'
 import { Icon } from './components/Icon'
 import { CampaignTree } from './components/CampaignTree'
+import { PinnedCampaigns } from './components/PinnedCampaigns'
 import { useNavCollapsed } from './lib/useNavCollapsed'
 import { NotificationBell } from './components/NotificationBell'
 import { JoinCampaignModal } from './auth/JoinCampaignModal'
@@ -278,8 +279,11 @@ function Sidebar({
         </NavLink>
       )}
 
+      {/* Pinned campaigns (T-230): at most one DM and one player campaign. */}
+      <PinnedCampaigns />
+
       {/* The open campaign's pages (Prep / Run / World / Reference); renders
-          only on /campaign/:id routes. */}
+          only on /campaign/:id routes, and not for a pinned one. */}
       <CampaignTree />
 
       {/* DM: campaign creation & management */}
