@@ -26,6 +26,7 @@ import { RunTimer } from '../components/RunTimer'
 import { RunHandouts } from '../components/RunHandouts'
 import { useFromMyMaps } from '../components/MyMaps'
 import { useKeepFullScreen } from '../lib/useFullscreen'
+import { useKeptStore } from '../lib/useKeptState'
 import { JoinVoiceButton } from '../components/JoinVoiceButton'
 import { VoiceRoster } from '../components/VoiceRoster'
 import { campaignVoiceRef } from '../lib/discord'
@@ -533,6 +534,8 @@ function RunBattleMap({
   // Changing maps from full screen stays in full screen (T-234): setPicked carries it over.
   const fullScreen = useKeepFullScreen(scene?.id)
   const { carryTo } = fullScreen
+  // The side panel stays as it was when the map changes (T-238).
+  const panels = useKeptStore()
   // With no map picked yet, hold on to the one on screen: the list is newest first, so a new
   // map would otherwise take over before it is picked, and drop out of full screen.
   useEffect(() => {
@@ -629,6 +632,7 @@ function RunBattleMap({
         compact={!desktop}
         onFromMyMaps={myMaps.open}
         fullScreen={fullScreen}
+        panels={panels}
         {...(desktop
           ? {
               // Desktop and tablet: the studio with its panel docked (a drawer on a tablet).

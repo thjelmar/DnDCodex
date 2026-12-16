@@ -160,7 +160,8 @@ test.describe('in the browser (demo)', () => {
     await expect(page.getByTestId('door-missing')).toBeVisible()
     await expect(page.getByTestId('door-link')).toHaveValue('')
     await expect(page.getByTestId('door-link').locator('option').first()).toContainText('gone')
-    await expect(page.getByTestId('door-open')).toBeDisabled()
+    await expect(page.getByTestId('door-open')).toHaveCount(0)
+    await expect(page.getByTestId('door-popup-link')).toBeVisible()
     // Opening the door does nothing and the map stays up.
     await doorToken(page).dblclick()
     await expect(page.getByTestId('door-trail')).toHaveCount(0)
