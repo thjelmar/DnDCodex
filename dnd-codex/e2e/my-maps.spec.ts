@@ -133,6 +133,75 @@ test.describe('my maps', () => {
     expect(supabaseRequests.filter((u) => u.includes('shared_scene'))).toEqual([])
   })
 
+  for (const [label, size] of [
+    ['desktop', { width: 1440, height: 900 }],
+    ['tablet', { width: 1024, height: 768 }],
+  ] as const) {
+    test(`From My maps in Run mode (${label}), docked and full screen`, async ({ page, supabaseRequests }) => {
+      await page.setViewportSize(size)
+      const campaignId = await newCampaign(page)
+      await uploadMyMap(page, 'Bandit Camp')
+      const sceneCount = async () => (await readTable(page, 'scenes')).length
+
+      // With no map in the campaign yet.
+      await page.goto(`/#/run/${campaignId}`)
+      await page.getByRole('button', { name: 'From My maps' }).click()
+      await page.getByTestId('mymaps-pick').click()
+      await expect(page.getByTestId('mymaps-picker')).toHaveCount(0)
+      const top = page.getByTestId('run-top')
+      await expect(top.getByRole('button', { name: 'Switch battle map' })).toContainText('Bandit Camp')
+
+      const fromMyMaps = async (count: number) => {
+        const before = new Set((await readTable(page, 'scenes')).map((s) => s.id))
+        await top.getByRole('button', { name: 'Switch battle map' }).click()
+        await page.getByRole('menuitem', { name: 'From My maps' }).click()
+        await page.getByTestId('mymaps-pick').click()
+        await expect(page.getByTestId('mymaps-picker')).toHaveCount(0)
+        await expect.poll(sceneCount).toBe(count)
+        // The new copy is the one in the map pane.
+        const copy = (await readTable(page, 'scenes')).find((s) => !before.has(s.id))!
+        await expect.poll(() => page.evaluate((id) => localStorage.getItem(`codex.runMap.${id}`), campaignId)).toBe(copy.id)
+      }
+
+      // Docked, from the map switcher.
+      await fromMyMaps(2)
+      await expect(page).toHaveURL(new RegExp(`#/run/${campaignId}`))
+      await expect(page.locator('.bm-studio.expanded')).toHaveCount(0)
+
+      // In full screen: still there on the new copy, and Exit still leaves it.
+      await page.getByTestId('map-fullscreen').click()
+      await expect(page.locator('.bm-studio.expanded')).toBeVisible()
+      await fromMyMaps(3)
+      await expect(page.locator('.bm-studio.expanded')).toBeVisible()
+      await top.getByRole('button', { name: 'Exit full screen' }).click()
+      await expect(page.locator('.bm-studio.expanded')).toHaveCount(0)
+      await expect.poll(() => page.evaluate(() => !!document.fullscreenElement)).toBe(false)
+      expect(supabaseRequests.filter((u) => u.includes('shared_scene'))).toEqual([])
+    })
+  }
+
+  test('From My maps in Run mode on a phone', async ({ page, supabaseRequests }) => {
+    const campaignId = await newCampaign(page)
+    await uploadMyMap(page, 'Bandit Camp')
+    await page.setViewportSize({ width: 390, height: 844 })
+
+    await page.goto(`/#/run/${campaignId}`)
+    await page.getByRole('tab', { name: 'Battle Map' }).click()
+    // With no map in the campaign yet.
+    await page.getByRole('button', { name: 'From My maps' }).click()
+    await page.getByTestId('mymaps-pick').click()
+    await expect(page.getByLabel('Battle map name')).toHaveValue('Bandit Camp')
+    // The phone map is full screen; adding another keeps it that way.
+    await page.getByRole('button', { name: 'More actions' }).click()
+    await page.getByRole('menuitem', { name: 'From My maps' }).click()
+    await page.getByTestId('mymaps-pick').click()
+    await expect(page.getByTestId('mymaps-picker')).toHaveCount(0)
+    await expect.poll(async () => (await readTable(page, 'scenes')).length).toBe(2)
+    await expect(page.locator('.bm-studio.expanded')).toBeVisible()
+    await expect(page).toHaveURL(new RegExp(`#/run/${campaignId}`))
+    expect(supabaseRequests.filter((u) => u.includes('shared_scene'))).toEqual([])
+  })
+
   test('the demo has no My maps', async ({ page, supabaseRequests }) => {
     await page.addInitScript(() => sessionStorage.setItem('codex-demo', '1'))
     await page.goto('/#/tools/mymaps')
@@ -141,6 +210,10 @@ test.describe('my maps', () => {
     await page.goto('/#/campaign/demo-campaign-0001/battlemap')
     await expect(page.getByRole('button', { name: 'New Battle Map' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'From My maps' })).toHaveCount(0)
+    await page.goto('/#/run/demo-campaign-0001')
+    await page.getByRole('button', { name: 'Switch battle map' }).click()
+    await expect(page.getByRole('menuitem', { name: 'New map' })).toBeVisible()
+    await expect(page.getByRole('menuitem', { name: 'From My maps' })).toHaveCount(0)
     expect(supabaseRequests).toEqual([])
   })
 })
