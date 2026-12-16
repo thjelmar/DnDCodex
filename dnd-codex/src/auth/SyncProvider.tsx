@@ -15,6 +15,7 @@ import {
 } from '../lib/sync'
 import { reconcileMemberships } from '../lib/membership'
 import { bootstrapGlobal, teardownGlobal, syncGlobal, repairGlobalSync } from '../lib/globalSync'
+import { syncMyMapImages } from '../lib/myMaps'
 import { isDemo } from '../lib/demo'
 import { loadSyncedCampaigns } from '../lib/syncQueue'
 import {
@@ -101,6 +102,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
       // After the pull, so campaigns new to this device are checked too.
       if (!cancelled) await reconcileMemberships(userId).catch(() => {})
       await bootstrapGlobal(userId).catch(() => {})
+      void syncMyMapImages(userId) // My maps (T-231): fetch and send map images in the background
       if (!cancelled) bootstrapped.current = true
     })()
     return () => {

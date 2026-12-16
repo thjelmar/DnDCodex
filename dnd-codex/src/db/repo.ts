@@ -23,6 +23,8 @@ import type {
   TemplateKind,
   PlayerNote,
   LibraryCharacter,
+  MyMap,
+  MyMapImage,
   StoredImage,
   Link,
   Encounter,
@@ -700,6 +702,40 @@ export async function setActiveCharacter(campaignId: Id, id: Id): Promise<void> 
     const want = n.id === id
     if (!!n.active !== want) await updatePlayerNote(n.id, { active: want })
   }
+}
+
+// --- My maps (T-231; global, synced via user_records) -------------------------
+
+/** Saves a new My maps entry and this device's copy of its image. */
+export async function createMyMap(
+  input: Pick<MyMap, 'name' | 'mime' | 'width' | 'height' | 'bytes' | 'grid'>,
+  image: Pick<MyMapImage, 'dataUrl' | 'thumbUrl'>,
+): Promise<MyMap> {
+  blockDemoWrite()
+  const ts = now()
+  const rec: MyMap = { ...input, id: newId(), name: input.name.trim() || 'Untitled map', createdAt: ts, updatedAt: ts }
+  await db.transaction('rw', [db.myMaps, db.myMapImages], async () => {
+    await db.myMaps.add(rec)
+    await db.myMapImages.put({ id: rec.id, ...image })
+  })
+  await enqueueGlobalPut('myMaps', rec.id)
+  return rec
+}
+
+export async function updateMyMap(id: Id, patch: Partial<Pick<MyMap, 'name' | 'grid'>>): Promise<void> {
+  blockDemoWrite()
+  await db.myMaps.update(id, { ...patch, updatedAt: now() })
+  await enqueueGlobalPut('myMaps', id)
+}
+
+/** Removes the entry and this device's image. Campaign copies are separate and stay. */
+export async function deleteMyMap(id: Id): Promise<void> {
+  blockDemoWrite()
+  await db.transaction('rw', [db.myMaps, db.myMapImages], async () => {
+    await db.myMaps.delete(id)
+    await db.myMapImages.delete(id)
+  })
+  await enqueueGlobalDel('myMaps', id)
 }
 
 // --- Character library (T-138; global, synced via user_records) ---------------

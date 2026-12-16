@@ -23,6 +23,8 @@ import type {
   DuelRecord,
   OverviewLayoutRecord,
   LibraryCharacter,
+  MyMap,
+  MyMapImage,
   Template,
   PendingChange,
   SyncStateRow,
@@ -66,6 +68,10 @@ export class CodexDB extends Dexie {
   overviewLayout!: EntityTable<OverviewLayoutRecord, 'id'>
   // The player's account-level character library (T-138). GLOBAL; rides the user_records channel.
   characters!: EntityTable<LibraryCharacter, 'id'>
+  // The user's own battle maps (T-231). GLOBAL; rides the user_records channel. The image
+  // bytes are kept apart, per device, so they never travel inside a synced record.
+  myMaps!: EntityTable<MyMap, 'id'>
+  myMapImages!: EntityTable<MyMapImage, 'id'>
   // Local-only sync bookkeeping (Phase 3). Not exported, not mirrored.
   pending!: EntityTable<PendingChange, 'id'>
   syncState!: EntityTable<SyncStateRow, 'campaignId'>
@@ -304,6 +310,12 @@ export class CodexDB extends Dexie {
     // user_records channel (kind 'character', no Supabase migration).
     this.version(23).stores({
       characters: 'id, updatedAt',
+    })
+    // v24 adds "My maps" (T-231). Additive; `myMaps` rides the global user_records channel
+    // (kind 'myMap'), `myMapImages` is local-only.
+    this.version(24).stores({
+      myMaps: 'id, updatedAt',
+      myMapImages: 'id',
     })
   }
 }

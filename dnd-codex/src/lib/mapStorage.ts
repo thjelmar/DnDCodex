@@ -43,11 +43,44 @@ export async function downloadMapDataUrl(path: string): Promise<string | null> {
   if (!supabase) return null
   const { data, error } = await supabase.storage.from(BUCKET).download(path)
   if (error || !data) return null
-  return await new Promise<string | null>((resolve) => {
+  return await blobToDataUrl(data)
+}
+
+// "My maps" images (T-231, migration 0058): a second private bucket, readable and writable
+// only by its owner. Path convention `<userId>/<mapId>.webp`; the policies gate on the folder.
+const MY_MAPS_BUCKET = 'my-maps'
+
+const myMapObjectPath = (userId: string, mapId: string) => `${userId}/${mapId}.webp`
+
+export async function uploadMyMapImage(userId: string, mapId: string, dataUrl: string): Promise<void> {
+  if (!supabase) throw new Error('Not signed in.')
+  const blob = dataUrlToBlob(dataUrl)
+  const { error } = await supabase.storage
+    .from(MY_MAPS_BUCKET)
+    .upload(myMapObjectPath(userId, mapId), blob, { upsert: true, contentType: blob.type || 'image/webp' })
+  if (error) throw new Error(error.message)
+}
+
+/** The image as a data URL, or null when it can't be fetched (offline, or not uploaded yet). */
+export async function downloadMyMapDataUrl(userId: string, mapId: string): Promise<string | null> {
+  if (!supabase) return null
+  const { data, error } = await supabase.storage.from(MY_MAPS_BUCKET).download(myMapObjectPath(userId, mapId))
+  if (error || !data) return null
+  return await blobToDataUrl(data)
+}
+
+/** Best-effort: an object left behind is private and unused. */
+export async function deleteMyMapImage(userId: string, mapId: string): Promise<void> {
+  if (!supabase) return
+  await supabase.storage.from(MY_MAPS_BUCKET).remove([myMapObjectPath(userId, mapId)])
+}
+
+function blobToDataUrl(blob: Blob): Promise<string | null> {
+  return new Promise((resolve) => {
     const reader = new FileReader()
     reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : null)
     reader.onerror = () => resolve(null)
-    reader.readAsDataURL(data)
+    reader.readAsDataURL(blob)
   })
 }
 
