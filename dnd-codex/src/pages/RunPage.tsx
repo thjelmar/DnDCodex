@@ -24,6 +24,7 @@ import { useCombat, useCombatState, CombatantRow, AddCustom, combatantFromNpc } 
 import { InitiativeList } from '../components/InitiativeList'
 import { RunTimer } from '../components/RunTimer'
 import { RunHandouts } from '../components/RunHandouts'
+import { useFromMyMaps } from '../components/MyMaps'
 import { JoinVoiceButton } from '../components/JoinVoiceButton'
 import { VoiceRoster } from '../components/VoiceRoster'
 import { campaignVoiceRef } from '../lib/discord'
@@ -35,7 +36,7 @@ import { showSceneToPlayers } from './useDmLiveScene'
 import { parseLeadingInt } from '../lib/combat'
 import { formatDate, todayISODate } from '../lib/format'
 import { isRichTextEmpty, wikiTargets } from '../lib/richtext'
-import type { Campaign, Id, Item, Location, Note, NPC, Session } from '../db/types'
+import type { Campaign, Id, Item, Location, Note, NPC, Scene, Session } from '../db/types'
 
 // Run mode: the DM's at-the-table screen for one session. Three columns — what's
 // in play (entities the session's notes link to, plus manual pins), the session's
@@ -521,10 +522,25 @@ function RunBattleMap({
     if (requestedSceneId) setPicked(requestedSceneId)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [requestedSceneId])
+  // A map just copied from My maps: shown at once, before the list above has reloaded with it.
+  const [added, setAdded] = useState<Scene | null>(null)
+  useEffect(() => {
+    if (added && scenes?.some((s) => s.id === added.id)) setAdded(null)
+  }, [added, scenes])
+  const scene = scenes?.find((s) => s.id === picked) ?? (added && added.id === picked ? added : scenes?.[0] ?? null)
+  const myMaps = useFromMyMaps(campaign.id, scene?.id, (s) => {
+    setAdded(s)
+    setPicked(s.id)
+  })
   if (!scenes) return null
-  const scene = scenes.find((s) => s.id === picked) ?? scenes[0] ?? null
 
   const newScene = async () => setPicked((await createScene(campaign.id, { name: `Battle Map ${scenes.length + 1}` })).id)
+
+  const fromMyMapsButton = myMaps.open && (
+    <button className="btn" style={{ marginLeft: 8 }} onClick={() => myMaps.open?.()}>
+      <Icon name="image" size={15} /> From My maps
+    </button>
+  )
 
   // Desktop with no map yet: keep the top bar and the tabs, and offer a new map in the middle.
   if (!scene && desktop) {
@@ -541,6 +557,7 @@ function RunBattleMap({
             <button className="btn primary" onClick={newScene}>
               <Icon name="plus" size={15} color="inherit" /> New battle map
             </button>
+            {fromMyMapsButton}
           </div>
           <aside className="bm-insp bm-insp-docked" aria-label="Run panel">
             <div className="bm-insp-hd">
@@ -556,6 +573,7 @@ function RunBattleMap({
             <div className="bm-insp-body">{renderTab(desktop.tabs[emptyTab])}</div>
           </aside>
         </div>
+        {myMaps.panel}
       </div>
     )
   }
@@ -571,6 +589,8 @@ function RunBattleMap({
         >
           <Icon name="plus" size={15} color="inherit" /> New battle map
         </button>
+        {fromMyMapsButton}
+        {myMaps.panel}
       </div>
     )
   }
@@ -596,6 +616,8 @@ function RunBattleMap({
         onDeleted={() => setPicked(null)}
         notesSessionId={sessionId}
         compact={!desktop}
+        onFromMyMaps={myMaps.open}
+        startFullScreen={myMaps.startFullScreen(scene.id)}
         {...(desktop
           ? {
               // Desktop and tablet: the studio with its panel docked (a drawer on a tablet).
@@ -616,6 +638,7 @@ function RunBattleMap({
             }
           : {})}
       />
+      {myMaps.panel}
     </>
   )
 }

@@ -15,8 +15,7 @@ import { SidePanel } from '../components/SidePanel'
 import { BattleLibrary } from '../components/BattleLibrary'
 import { CreditText } from '../components/CreditText'
 import { libraryAvailable } from '../lib/battleLibrary'
-import { MyMapsPicker } from '../components/MyMaps'
-import { myMapsAvailable } from '../lib/myMaps'
+import { useFromMyMaps } from '../components/MyMaps'
 import { usePublisher } from '../lib/libraryPublish'
 import { PublishToLibraryModal } from '../components/LibraryPublish'
 import { EntityImage } from '../components/EntityImage'
@@ -252,15 +251,7 @@ export function BattleMapPage() {
   const [libOpen, setLibOpen] = useState(false)
   const canBrowse = libraryAvailable()
   // "From My maps" (T-231): the user's own saved maps, copied into this campaign.
-  const [myMapsOpen, setMyMapsOpen] = useState(false)
-  const canUseMyMaps = myMapsAvailable()
-  // Adding a map from full screen stays in full screen: the open editor hands it to the
-  // copy's editor, so picking a map mid-session doesn't drop the DM back into the page.
-  const handOff = useRef<(() => void) | null>(null)
-  const [startFullFor, setStartFullFor] = useState<string | null>(null)
-  useEffect(() => {
-    if (startFullFor && selected?.id === startFullFor) setStartFullFor(null)
-  }, [startFullFor, selected?.id])
+  const myMaps = useFromMyMaps(campaign.id, selected?.id, (scene) => pickScene(scene.id))
   const publisher = usePublisher()
   const [publishOpen, setPublishOpen] = useState(false)
   const [publishedNote, setPublishedNote] = useState<string | null>(null)
@@ -280,8 +271,8 @@ export function BattleMapPage() {
               <Icon name="map" size={15} /> Browse library
             </button>
           )}
-          {canUseMyMaps && (
-            <button className="btn" style={{ width: '100%', marginBottom: 12 }} onClick={() => setMyMapsOpen(true)}>
+          {myMaps.open && (
+            <button className="btn" style={{ width: '100%', marginBottom: 12 }} onClick={() => myMaps.open?.()}>
               <Icon name="image" size={15} /> From My maps
             </button>
           )}
@@ -350,8 +341,8 @@ export function BattleMapPage() {
             onSelectScene={pickScene}
             onNewScene={add}
             onBrowseLibrary={canBrowse ? () => setLibOpen(true) : undefined}
-            onFromMyMaps={canUseMyMaps ? (keepFullScreen) => { handOff.current = keepFullScreen; setMyMapsOpen(true) } : undefined}
-            startFullScreen={startFullFor === selected.id}
+            onFromMyMaps={myMaps.open}
+            startFullScreen={myMaps.startFullScreen(selected.id)}
             onPublishToLibrary={publisher && selected?.imageId ? () => setPublishOpen(true) : undefined}
             studio
           />
@@ -373,22 +364,7 @@ export function BattleMapPage() {
           }}
         />
       )}
-      {myMapsOpen && (
-        <SidePanel title="From My maps" onClose={() => { handOff.current = null; setMyMapsOpen(false) }}>
-          <MyMapsPicker
-            campaignId={campaign.id}
-            onAdded={(scene) => {
-              if (handOff.current) {
-                handOff.current()
-                handOff.current = null
-                setStartFullFor(scene.id)
-              }
-              pickScene(scene.id)
-              setMyMapsOpen(false)
-            }}
-          />
-        </SidePanel>
-      )}
+      {myMaps.panel}
       {libOpen && (
         <SidePanel title="Battle map library" onClose={() => setLibOpen(false)}>
           <BattleLibrary
@@ -453,7 +429,7 @@ export function SceneEditor({
   onNewScene?: () => void
   /** Opens the map library panel (omitted when the library is unavailable). */
   onBrowseLibrary?: () => void
-  /** Opens the "From My maps" panel (Battle Map tab only; omitted in Run mode and the demo).
+  /** Opens the "From My maps" panel (omitted in the demo).
    *  In full screen it passes the step that hands full screen on to the map picked there. */
   onFromMyMaps?: (keepFullScreen: (() => void) | null) => void
   /** Open already in full screen (see onFromMyMaps). */
@@ -2340,6 +2316,11 @@ export function SceneEditor({
                 {onNewScene && (
                   <button type="button" role="menuitem" className="bm-item" onClick={() => { close(); onNewScene() }}>
                     <BmIcon name="plus" size={16} /> New map
+                  </button>
+                )}
+                {onFromMyMaps && (
+                  <button type="button" role="menuitem" className="bm-item" onClick={() => { close(); fromMyMaps() }}>
+                    <BmIcon name="map" size={16} /> From My maps
                   </button>
                 )}
                 <Link to={`${campBase}/battlemap`} role="menuitem" className="bm-item" onClick={close}>
