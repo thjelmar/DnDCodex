@@ -5322,6 +5322,8 @@ body.ov-dragging * { cursor: inherit !important; }
   border: 1px solid var(--border); border-radius: 10px;
 }
 .bm-door-note { margin: 0 0 6px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 10px; background: color-mix(in srgb, var(--panel) 88%, transparent); font-size: 14px; }
+/* In full screen the trail and door messages sit inside the editor, above the top bar. */
+.bm-studio.expanded > .bm-trail, .bm-studio.expanded > .bm-door-note { flex: none; margin: calc(6px + var(--sat)) calc(8px + var(--sar)) 6px calc(8px + var(--sal)); }
 .bm-howto { margin: 12px 0 0; font-size: 14px; }
 .bm-howto summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
 .bm-howto ol { margin: 4px 0 0; padding-left: 20px; }

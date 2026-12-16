@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 type FsElement = HTMLElement & { webkitRequestFullscreen?: () => void }
 type FsDocument = Document & { webkitFullscreenElement?: Element | null; webkitExitFullscreen?: () => void }
@@ -109,4 +109,52 @@ export function useFullscreen(escBusy: () => boolean = () => false, startExpande
   }
 
   return { expanded, enter, exit, handOff }
+}
+
+/**
+ * For a page that swaps one full screen section for another, such as the map editor when the
+ * DM picks another map. Each section has its own useFullscreen, so without this the old one
+ * leaves full screen as it unmounts and the new one starts small.
+ *
+ * The section reports itself with `useCarriedFullScreen`; the page calls `carryTo(nextId)`
+ * just before it swaps.
+ */
+export function useKeepFullScreen(shownId: string | undefined) {
+  /** The shown section's handOff while it is in full screen, otherwise null. */
+  const handOff = useRef<(() => void) | null>(null)
+  const shown = useRef(shownId)
+  shown.current = shownId
+  // Kept until the next section is on screen: it can take a moment to load.
+  const [carried, setCarried] = useState<string | null>(null)
+  useEffect(() => {
+    if (carried && shownId === carried) setCarried(null)
+  }, [carried, shownId])
+
+  const carryTo = useCallback((nextId: string) => {
+    if (!handOff.current || nextId === shown.current) return
+    handOff.current()
+    setCarried(nextId)
+  }, [])
+
+  return { handOff, carryTo, startFullScreen: (id: string) => carried === id }
+}
+
+export type KeepFullScreen = ReturnType<typeof useKeepFullScreen>
+
+/** `useFullscreen` for a section that `useKeepFullScreen` can carry over to its replacement. */
+export function useCarriedFullScreen(
+  keep: KeepFullScreen | undefined,
+  id: string,
+  escBusy?: () => boolean,
+  startExpanded = false,
+) {
+  const fs = useFullscreen(escBusy, !!keep?.startFullScreen(id) || startExpanded)
+  useEffect(() => {
+    if (!keep || !fs.expanded) return
+    keep.handOff.current = fs.handOff
+    return () => {
+      keep.handOff.current = null
+    }
+  }, [fs.expanded])
+  return fs
 }
