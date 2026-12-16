@@ -1,0 +1,154 @@
+import { test, expect } from './fixtures'
+import type { Page } from '@playwright/test'
+import { resolvePins, togglePin } from '../src/lib/campaignPins'
+import type { Campaign } from '../src/db/types'
+
+// Pinned campaigns (T-230): at most one DM and one player campaign at the top of the sidebar.
+
+declare global {
+  interface Window {
+    // Dev-server module loader added by the init script below (see overview-layout-saved.spec.ts).
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    __load: (path: string) => Promise<any>
+  }
+}
+
+const campaign = (id: string, over: Partial<Campaign> = {}) => ({ id, archived: false, ...over }) as Campaign
+
+test.describe('pin rules', () => {
+  test('one pin per kind: a new one replaces it, the same one again unpins', () => {
+    let pins = togglePin(undefined, 'dm', 'a')
+    pins = togglePin(pins, 'player', 'p')
+    expect(pins).toEqual({ dm: 'a', player: 'p' })
+    pins = togglePin(pins, 'dm', 'b')
+    expect(pins).toEqual({ dm: 'b', player: 'p' })
+    expect(togglePin(pins, 'dm', 'b')).toEqual({ dm: null, player: 'p' })
+  })
+
+  test('archived, missing and wrong-kind campaigns are left out', () => {
+    const list = [campaign('a', { archived: true }), undefined, campaign('p', { role: 'player' })]
+    expect(resolvePins({ dm: 'a', player: 'p' }, list)).toEqual({ dm: null, player: list[2] })
+    expect(resolvePins({ dm: 'gone', player: null }, list)).toEqual({ dm: null, player: null })
+    expect(resolvePins({ dm: 'p', player: null }, list).dm).toBeNull()
+    expect(resolvePins(undefined, list)).toEqual({ dm: null, player: null })
+  })
+})
+
+async function seed(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    window.__load = (p: string) => import(/* @vite-ignore */ p)
+  })
+  await page.goto('/#/')
+  await expect(page.getByRole('button', { name: 'Start a campaign' })).toBeVisible()
+  await page.evaluate(async () => {
+    const repo = await window.__load('/src/db/repo.ts')
+    await repo.createCampaign({ name: 'Alpha Keep' })
+    await repo.createCampaign({ name: 'Beta Vale' })
+    await repo.createCampaign({ name: 'Gamma Road', role: 'player' })
+  })
+}
+
+const outbox = (page: Page) =>
+  page.evaluate(async () => {
+    const { db } = await window.__load('/src/db/db.ts')
+    return (await db.pendingGlobal.toArray()).length
+  })
+
+test.describe('pinned campaigns on desktop', () => {
+  test.use({ viewport: { width: 1280, height: 900 } })
+
+  test('pin from Home, replace, survive a reload, show once when open, and drop off when archived or deleted', async ({ page, supabaseRequests }) => {
+    await seed(page)
+    const sidebar = page.locator('.sidebar')
+    const dm = page.getByTestId('pinned-dm')
+    const player = page.getByTestId('pinned-player')
+
+    await page.getByRole('button', { name: 'Pin Alpha Keep' }).click()
+    await page.getByRole('button', { name: 'Pin Gamma Road' }).click()
+    await expect(dm).toContainText('Alpha Keep')
+    await expect(player).toContainText('Gamma Road')
+    // Pinning didn't open the card.
+    await expect(page).toHaveURL(/#\/$/)
+
+    await page.goto('/#/campaigns')
+    await page.getByRole('button', { name: 'Pin Beta Vale' }).click()
+    await expect(dm).toContainText('Beta Vale')
+    await expect(dm).not.toContainText('Alpha Keep')
+    await expect(page.getByRole('button', { name: 'Pin Alpha Keep' })).toBeVisible()
+
+    await page.reload()
+    await expect(dm).toContainText('Beta Vale')
+    await expect(player).toContainText('Gamma Road')
+
+    // One click from a pinned block to a page; the open campaign isn't shown twice.
+    await player.getByRole('link', { name: 'Story so far' }).click()
+    await expect(page).toHaveURL(/#\/player\/[^/]+\/story$/)
+    await dm.getByRole('button', { name: 'World' }).click()
+    await dm.getByRole('link', { name: 'NPCs' }).click()
+    await expect(page).toHaveURL(/#\/campaign\/[^/]+\/npcs$/)
+    await expect(sidebar.locator('.ctree-head', { hasText: 'Beta Vale' })).toHaveCount(1)
+
+    // Collapsing hides the pages and is remembered.
+    await page.goto('/#/')
+    await dm.getByRole('button', { name: 'Hide Beta Vale pages' }).click()
+    await expect(dm.getByRole('button', { name: 'World' })).toBeHidden()
+    await page.reload()
+    await expect(dm.getByRole('button', { name: 'Show Beta Vale pages' })).toBeVisible()
+
+    // Archived drops off; deleted drops off; unpin removes.
+    await page.evaluate(async () => {
+      const repo = await window.__load('/src/db/repo.ts')
+      const { db } = await window.__load('/src/db/db.ts')
+      const beta = await db.campaigns.filter((c: { name: string }) => c.name === 'Beta Vale').first()
+      await repo.updateCampaign(beta.id, { archived: true })
+    })
+    await expect(dm).toHaveCount(0)
+    await player.getByRole('button', { name: 'Unpin Gamma Road' }).click()
+    await expect(player).toHaveCount(0)
+
+    await page.getByRole('button', { name: 'Pin Alpha Keep' }).click()
+    await expect(dm).toContainText('Alpha Keep')
+    await page.evaluate(async () => {
+      const repo = await window.__load('/src/db/repo.ts')
+      const { db } = await window.__load('/src/db/db.ts')
+      const alpha = await db.campaigns.filter((c: { name: string }) => c.name === 'Alpha Keep').first()
+      await repo.deleteCampaign(alpha.id)
+    })
+    await expect(dm).toHaveCount(0)
+
+    // Signed out: nothing reaches Supabase and nothing waits to sync.
+    expect(await outbox(page)).toBe(0)
+    expect(supabaseRequests).toEqual([])
+  })
+})
+
+test.describe('pinned campaigns on a phone', () => {
+  test.use({ viewport: { width: 375, height: 812 }, hasTouch: true })
+
+  test('pin from Home and reach a page from the menu', async ({ page }) => {
+    await seed(page)
+    await page.getByRole('button', { name: 'Pin Alpha Keep' }).click()
+    await page.getByRole('button', { name: 'Open menu' }).click()
+    const dm = page.getByTestId('pinned-dm')
+    await dm.getByRole('button', { name: 'World' }).click()
+    await dm.getByRole('link', { name: 'NPCs' }).click()
+    await expect(page).toHaveURL(/#\/campaign\/[^/]+\/npcs$/)
+    // The tap closed the menu.
+    await expect(page.locator('.app')).not.toHaveAttribute('data-nav-open', 'true')
+  })
+})
+
+test.describe('pinned campaigns in the demo', () => {
+  test('a demo pin works and lasts only until a reload', async ({ page, supabaseRequests }) => {
+    await page.goto('/#/')
+    await page.getByRole('button', { name: 'Try the live demo' }).click()
+    const pin = page.getByRole('button', { name: /^Pin / }).first()
+    await expect(pin).toBeVisible()
+    await pin.click()
+    await expect(page.locator('.ctree-pinned')).toHaveCount(1)
+    await page.reload()
+    await expect(page.getByRole('button', { name: /^Pin / }).first()).toBeVisible()
+    await expect(page.locator('.ctree-pinned')).toHaveCount(0)
+    expect(supabaseRequests).toEqual([])
+  })
+})

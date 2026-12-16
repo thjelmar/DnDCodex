@@ -5,6 +5,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db/db'
 import { createCampaign } from '../db/repo'
 import { Modal } from '../components/Modal'
+import { PinButton } from '../components/PinButton'
 import { relativeTime } from '../lib/format'
 
 const COLORS = ['#7c3aed', '#db2777', '#0891b2', '#ca8a04', '#16a34a', '#dc2626', '#2563eb']
@@ -76,7 +77,8 @@ export function CampaignsPage() {
               onClick={() => navigate(`/campaign/${c.id}`)}
             >
               <div className="accent-bar" style={{ background: c.color }} />
-              <h3>{c.name}</h3>
+              <PinButton campaign={c} />
+              <h3 className="pinnable-title">{c.name}</h3>
               <div className="muted">
                 {c.summary || <span className="faint">No summary yet.</span>}
               </div>
