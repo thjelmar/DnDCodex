@@ -29,6 +29,7 @@ import { useTopbarAutoHide } from './lib/useTopbarAutoHide'
 import { isLegacyOrigin } from './lib/legacyOrigin'
 import { DemoBanner, DemoBlockedToast, OldOriginNotice } from './components/DemoChrome'
 import { libraryAvailable } from './lib/battleLibrary'
+import { myMapsAvailable } from './lib/myMaps'
 import { isDemo } from './lib/demo'
 import { StorageGuard } from './components/StorageGuard'
 import { purgeBlankDrafts, abandonOwnDrafts, resumeOwnDrafts, ownDraftIds } from './lib/drafts'
@@ -71,6 +72,7 @@ const WorldMapPage = lazyWithRetry(() => import('./pages/WorldMapPage').then((m)
 const BattleMapPage = lazyWithRetry(() => import('./pages/BattleMapPage').then((m) => ({ default: m.BattleMapPage })))
 const TagsPage = lazyWithRetry(() => import('./pages/TagsPage').then((m) => ({ default: m.TagsPage })))
 const PlayerNotesPage = lazyWithRetry(() => import('./pages/PlayerNotesPage').then((m) => ({ default: m.PlayerNotesPage })))
+const MyMapsPage = lazyWithRetry(() => import('./pages/MyMapsPage').then((m) => ({ default: m.MyMapsPage })))
 const CharacterLibraryPage = lazyWithRetry(() => import('./pages/CharacterLibraryPage').then((m) => ({ default: m.CharacterLibraryPage })))
 const PlayerCharactersPage = lazyWithRetry(() => import('./pages/PlayerCharactersPage').then((m) => ({ default: m.PlayerCharactersPage })))
 const PlayerStoryPage = lazyWithRetry(() => import('./pages/PlayerStoryPage').then((m) => ({ default: m.PlayerStoryPage })))
@@ -376,6 +378,11 @@ function ToolsMenu({ onOpenDice }: { onOpenDice: () => void }) {
           {libraryAvailable() && (
             <NavLink to="/tools/battlemaps" className="nav-link" style={{ paddingLeft: 22, fontSize: 13.5 }}>
               <span className="ico"><Icon name="map" size={15} /></span> Battle map library
+            </NavLink>
+          )}
+          {myMapsAvailable() && (
+            <NavLink to="/tools/mymaps" className="nav-link" style={{ paddingLeft: 22, fontSize: 13.5 }}>
+              <span className="ico"><Icon name="image" size={15} /></span> My maps
             </NavLink>
           )}
           <NavLink to="/tools/encounters" className="nav-link" style={{ paddingLeft: 22, fontSize: 13.5 }}>
@@ -706,6 +713,7 @@ export function App() {
             <Route path="/tools/templates" element={<TemplatesPage />} />
             <Route path="/tools/battlemaps" element={<BattleLibraryPage />} />
             <Route path="/tools/battlemaps/manage" element={<BattleLibraryManagePage />} />
+            <Route path="/tools/mymaps" element={<MyMapsPage />} />
             <Route path="/tools/combat" element={<CombatTrackerPage />} />
             <Route path="/run/:campaignId" element={<RunPage />} />
             <Route path="/player/:campaignId" element={<PlayerNotesPage />} />

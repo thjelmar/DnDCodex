@@ -532,6 +532,36 @@ export interface LibraryCharacter {
 }
 
 /**
+ * A battle map the user keeps for themself (T-231, "My maps"): an image, a name and a grid,
+ * in no campaign. GLOBAL; synced per-user through `user_records` (kind 'myMap'). The image
+ * is NOT part of this record: it lives in `myMapImages` on each device and in the private
+ * `my-maps` Storage bucket (migration 0058).
+ */
+export interface MyMap {
+  id: Id
+  name: string
+  mime: string
+  /** Image size in pixels. The image never changes after upload. */
+  width: number
+  height: number
+  bytes: number
+  grid: SceneGrid
+  createdAt: ISODate
+  updatedAt: ISODate
+}
+
+/** This device's copy of a My maps image. Local-only: never synced or exported. */
+export interface MyMapImage {
+  /** The MyMap id. */
+  id: Id
+  dataUrl: string
+  /** A small preview for lists, so they don't decode every full map. */
+  thumbUrl: string
+  /** The account whose Storage folder holds this image; unset until an upload worked. */
+  uploadedFor?: Id
+}
+
+/**
  * A player's personal entry for a campaign — kept separate from the DM's World
  * Notes. Each entry lives in a section of the player's campaign home.
  */
@@ -758,7 +788,7 @@ export interface CampaignPinsRecord {
 }
 
 /** Dexie tables synced through the per-user `user_records` channel. */
-export type GlobalSyncTable = 'templates' | 'genTables' | 'duelHistory' | 'overviewLayout' | 'characters' | 'campaignPins'
+export type GlobalSyncTable = 'templates' | 'genTables' | 'duelHistory' | 'overviewLayout' | 'characters' | 'campaignPins' | 'myMaps'
 
 /** One queued local mutation of global data waiting to be pushed. */
 export interface PendingGlobalChange {

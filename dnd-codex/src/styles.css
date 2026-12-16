@@ -4912,6 +4912,14 @@ a.ov-chip:hover { border-color: var(--accent); text-decoration: none; }
 .library-status { font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--border); width: fit-content; color: var(--text-dim); }
 .library-status.published { color: var(--good); border-color: var(--good); }
 
+/* My maps (T-231); the cards reuse the .library-* classes. */
+.mymaps-noimage { display: flex; align-items: center; justify-content: center; aspect-ratio: 4 / 3; background: var(--bg-elev-2); color: var(--text-dim); }
+.mymaps-preview { display: block; width: 100%; height: auto; max-height: 45vh; max-height: 45dvh; border-radius: var(--radius-sm); background: var(--bg-elev-2); margin-bottom: 10px; }
+.mymaps-grid-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 12px; }
+.mymaps-grid-fields label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.mymaps-add { display: flex; gap: 8px; flex-wrap: wrap; border-top: 1px solid var(--border); padding-top: 12px; }
+.mymaps-add .select { flex: 1 1 180px; min-width: 0; }
+
 /* ---- Overview edit mode (T-89) ---------------------------------------------------- */
 .ov-edit-bar {
   margin: 0 0 14px;

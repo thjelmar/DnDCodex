@@ -83,6 +83,17 @@ export function useFullscreen(escBusy: () => boolean = () => false, startExpande
     }
   }, [expanded])
 
+  // Starting expanded while the browser is already in real full screen means an earlier
+  // instance handed it over (see handOff), so this one takes over leaving it. Deferred a
+  // tick so the development double-mount doesn't drop full screen straight away.
+  useEffect(() => {
+    if (!startExpanded) return
+    const t = setTimeout(() => {
+      if (fsElement(document as FsDocument)) usedApi.current = true
+    }, 0)
+    return () => clearTimeout(t)
+  }, [])
+
   // Leaving the page while expanded must not strand the browser in full screen.
   useEffect(
     () => () => {
@@ -91,5 +102,11 @@ export function useFullscreen(escBusy: () => boolean = () => false, startExpande
     [],
   )
 
-  return { expanded, enter, exit }
+  /** Call just before this section is swapped for another that starts expanded: unmounting
+   *  then leaves the browser in full screen. */
+  function handOff() {
+    usedApi.current = false
+  }
+
+  return { expanded, enter, exit, handOff }
 }
