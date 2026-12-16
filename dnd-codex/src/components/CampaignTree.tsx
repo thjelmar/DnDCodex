@@ -7,38 +7,48 @@ import { CAMPAIGN_NAV_GROUPS, campaignGroupKey, type CampaignNavGroup } from '..
 import { useCampaignCounts, type CampaignCounts } from '../lib/useCampaignCounts'
 import { useNavCollapsed } from '../lib/useNavCollapsed'
 import { useCampaignPins } from '../lib/useCampaignPins'
+import { pinSlot } from '../lib/campaignPins'
+import { PinButton } from './PinButton'
 
 // The active campaign's pages as a tree in the sidebar (and so in the phone
 // drawer): the campaign name links to its Overview, then four collapsible groups.
-// It only renders on /campaign/:id routes, so other screens keep the plain
-// sidebar. Groups start collapsed, animate open and closed, and remember their
-// state per group, except the group holding the current page, which opens by
-// itself and is marked in accent.
+// It only renders on /campaign/:id and /player/:id routes, so other screens keep
+// the plain sidebar. Groups start collapsed, animate open and closed, and remember
+// their state per group, except the group holding the current page, which opens by
+// itself and is marked in accent. A player gets only the name row: their pages are
+// the in-page tab bar. The pin on that row pins the campaign from inside it (T-233).
 
 export function CampaignTree() {
-  const match = useMatch('/campaign/:campaignId/*')
-  const campaignId = match?.params.campaignId
+  const dmMatch = useMatch('/campaign/:campaignId/*')
+  const playerMatch = useMatch('/player/:campaignId/*')
+  const campaignId = (dmMatch ?? playerMatch)?.params.campaignId
   const campaign = useLiveQuery(
     async () => (campaignId ? ((await db.campaigns.get(campaignId)) ?? null) : null),
     [campaignId],
   )
-  const counts = useCampaignCounts(campaignId)
+  const counts = useCampaignCounts(dmMatch ? campaignId : undefined)
   const pins = useCampaignPins()
+  // The id check: just after a switch, the query still holds the last campaign.
+  if (!campaign || campaign.id !== campaignId || !pins) return null
+  const slot = pinSlot(campaign)
   // A pinned campaign already has its block at the top of the sidebar (PinnedCampaigns).
-  if (!campaignId || !campaign || !pins || pins.dm?.id === campaignId) return null
-  const base = `/campaign/${campaignId}`
+  if (pins[slot]?.id === campaignId) return null
+  if (playerMatch && slot !== 'player') return null
+  const base = `/${dmMatch ? 'campaign' : 'player'}/${campaignId}`
 
   return (
     <div className="ctree" aria-label={`${campaign.name} pages`}>
-      <NavLink to={base} end className="nav-link ctree-head">
-        <span className="ico" style={{ color: campaign.color }} aria-hidden>
-          ●
-        </span>
-        <span className="ctree-name">{campaign.name}</span>
-      </NavLink>
-      {CAMPAIGN_NAV_GROUPS.map((g) => (
-        <TreeGroup key={g.key} group={g} base={base} counts={counts} />
-      ))}
+      <div className="ctree-pin-row">
+        <NavLink to={base} end className="nav-link ctree-head">
+          <span className="ico" style={{ color: campaign.color }} aria-hidden>
+            ●
+          </span>
+          <span className="ctree-name">{campaign.name}</span>
+        </NavLink>
+        {/* An archived campaign can't be shown pinned (resolvePins). */}
+        {!campaign.archived && <PinButton campaign={campaign} inSidebar />}
+      </div>
+      {dmMatch && CAMPAIGN_NAV_GROUPS.map((g) => <TreeGroup key={g.key} group={g} base={base} counts={counts} />)}
     </div>
   )
 }
