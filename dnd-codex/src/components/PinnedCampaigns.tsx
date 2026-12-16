@@ -38,23 +38,23 @@ function PinnedCampaign({ campaign }: { campaign: Campaign }) {
   return (
     <div className="ctree ctree-pinned" aria-label={`${campaign.name} (pinned)`} data-testid={`pinned-${slot}`}>
       <div className="ctree-pin-row">
-        <NavLink to={base} end className="nav-link ctree-head">
-          <span className="ico" style={{ color: campaign.color }} aria-hidden>
-            ●
-          </span>
-          <span className="ctree-name">{campaign.name}</span>
-        </NavLink>
-        <PinButton campaign={campaign} inSidebar />
+        {/* The chevron stands where the campaign's dot would, in its color, so a pinned row has
+            as much room for the name as an unpinned one (T-236). */}
         <button
           type="button"
-          className="ctree-pin-btn"
+          className="ctree-fold-btn"
+          style={{ color: campaign.color }}
           onClick={toggle}
           aria-expanded={open}
           aria-controls={panelId}
           aria-label={`${open ? 'Hide' : 'Show'} ${campaign.name} pages`}
         >
-          <Icon name="chevron-right" size={13} color="currentColor" className={`sidebar-caret${open ? ' open' : ''}`} />
+          <Icon name="chevron-right" size={14} color="currentColor" className={`sidebar-caret${open ? ' open' : ''}`} />
         </button>
+        <NavLink to={base} end className="nav-link ctree-head">
+          <span className="ctree-name">{campaign.name}</span>
+        </NavLink>
+        <PinButton campaign={campaign} inSidebar />
       </div>
       <div id={panelId} hidden={!open}>
         {slot === 'dm' ? <CampaignGroups campaignId={campaign.id} /> : <PlayerPages campaign={campaign} base={base} />}

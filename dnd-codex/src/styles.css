@@ -6618,15 +6618,30 @@ a.player-character-card { text-decoration: none; color: inherit; }
 
 /* Pinned campaigns (T-230): stacked trees share one dividing line. */
 .ctree-pinned + .ctree { margin-top: -6px; border-top: none; }
-.ctree-pin-row { display: flex; align-items: center; }
-/* Tight, so a short name stays on one line beside the pin and chevron (T-233). */
-.ctree-pin-row .ctree-head { flex: 1; min-width: 0; gap: 6px; padding-left: 7px; padding-right: 4px; }
+/* One row, one highlight (T-236): the row carries the hover and current-page look, and the
+   name link and buttons inside it stay bare. The name starts at the same place and wraps the
+   same way (two lines at most, then cut off) whether the row shows a dot or a chevron. */
+.ctree-pin-row { display: flex; align-items: center; border-radius: var(--radius-sm); }
+.ctree-pin-row:hover { background: var(--bg-elev-2); }
+.ctree-pin-row:has(> .ctree-head.active) { background: var(--bg-elev-2); box-shadow: inset 3px 0 0 var(--accent); }
+.ctree-pin-row .ctree-head { flex: 1; min-width: 0; gap: 6px; padding-left: 6px; padding-right: 2px; background: none; box-shadow: none; }
 .ctree-pin-row .ctree-head .ico { width: 12px; }
-.ctree-pinned .ctree-name { white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-.ctree-pin-btn { flex: 0 0 auto; width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; background: none; border: none; border-radius: var(--radius-sm); color: var(--text-faint); cursor: pointer; }
-.ctree-pin-btn[aria-expanded] { width: 24px; }
-.ctree-pin-btn:hover { color: var(--text); background: var(--bg-elev-2); }
-/* A pinned campaign's pin wears its Home badge (.home-badge); --link keeps contrast in light. */
-.ctree-pin-btn.pinned.pin-dm { color: var(--link); background: color-mix(in srgb, var(--accent) 14%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 32%, transparent); }
-.ctree-pin-btn.pinned.pin-player { color: var(--text-dim); background: var(--bg-elev-2); border: 1px solid var(--border); }
+.ctree-pin-row .ctree-name { white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.ctree-fold-btn, .ctree-pin-btn { flex: 0 0 auto; align-self: stretch; min-height: 32px; display: inline-flex; align-items: center; justify-content: center; padding: 0; background: none; border: none; border-radius: var(--radius-sm); cursor: pointer; }
+.ctree-fold-btn { width: 24px; }
+.ctree-fold-btn + .ctree-head { padding-left: 0; }
+.ctree-pin-btn { width: 26px; color: var(--text-faint); }
+.ctree-pin-btn:hover { color: var(--text); }
+/* A pinned campaign's pin is filled, in its Home badge color (.home-badge); --link keeps contrast in light. */
+.ctree-pin-btn.pinned svg { fill: currentColor; }
+.ctree-pin-btn.pinned.pin-dm { color: var(--link); }
+.ctree-pin-btn.pinned.pin-player { color: var(--text-dim); }
 .ctree-pin-btn.pinned:hover { color: var(--text); }
+/* Bigger targets for fingers; the phone drawer is wider than the docked sidebar. */
+@media (pointer: coarse) {
+  .ctree-fold-btn { width: 32px; min-height: 44px; }
+  .ctree-pin-row .ctree-head { padding-left: 10px; }
+  .ctree-pin-row .ctree-fold-btn + .ctree-head { padding-left: 0; }
+  .ctree-pin-row .ctree-head .ico { width: 16px; }
+  .ctree-pin-btn { width: 36px; min-height: 44px; }
+}
