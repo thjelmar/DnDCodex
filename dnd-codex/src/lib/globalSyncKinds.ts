@@ -6,7 +6,7 @@ import type { GlobalSyncTable } from '../db/types'
 // for the campaign channel.
 
 /** Every Dexie table that participates in the per-user global sync. */
-export const GLOBAL_SYNC_TABLES: GlobalSyncTable[] = ['templates', 'genTables', 'duelHistory', 'overviewLayout', 'characters', 'myMaps']
+export const GLOBAL_SYNC_TABLES: GlobalSyncTable[] = ['templates', 'genTables', 'duelHistory', 'overviewLayout', 'characters', 'campaignPins', 'myMaps']
 
 const TABLE_TO_KIND: Record<GlobalSyncTable, string> = {
   templates: 'template',
@@ -14,6 +14,7 @@ const TABLE_TO_KIND: Record<GlobalSyncTable, string> = {
   duelHistory: 'duelRecord',
   overviewLayout: 'overviewLayout',
   characters: 'character',
+  campaignPins: 'campaignPins',
   myMaps: 'myMap',
 }
 
@@ -27,6 +28,7 @@ export const GLOBAL_TABLE_KEY: Record<GlobalSyncTable, string> = {
   duelHistory: 'day',
   overviewLayout: 'id',
   characters: 'id',
+  campaignPins: 'id',
   myMaps: 'id',
 }
 

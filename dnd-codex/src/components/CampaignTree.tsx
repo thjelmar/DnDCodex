@@ -6,6 +6,7 @@ import { Icon } from './Icon'
 import { CAMPAIGN_NAV_GROUPS, campaignGroupKey, type CampaignNavGroup } from '../lib/campaignNav'
 import { useCampaignCounts, type CampaignCounts } from '../lib/useCampaignCounts'
 import { useNavCollapsed } from '../lib/useNavCollapsed'
+import { useCampaignPins } from '../lib/useCampaignPins'
 
 // The active campaign's pages as a tree in the sidebar (and so in the phone
 // drawer): the campaign name links to its Overview, then four collapsible groups.
@@ -22,7 +23,9 @@ export function CampaignTree() {
     [campaignId],
   )
   const counts = useCampaignCounts(campaignId)
-  if (!campaignId || !campaign) return null
+  const pins = useCampaignPins()
+  // A pinned campaign already has its block at the top of the sidebar (PinnedCampaigns).
+  if (!campaignId || !campaign || !pins || pins.dm?.id === campaignId) return null
   const base = `/campaign/${campaignId}`
 
   return (
@@ -40,14 +43,25 @@ export function CampaignTree() {
   )
 }
 
+/** The four page groups of one campaign: the open one here, or the pinned one. */
+export function CampaignGroups({ campaignId }: { campaignId: string }) {
+  const counts = useCampaignCounts(campaignId)
+  return CAMPAIGN_NAV_GROUPS.map((g) => (
+    <TreeGroup key={g.key} group={g} base={`/campaign/${campaignId}`} counts={counts} idPrefix="pinned-" />
+  ))
+}
+
 function TreeGroup({
   group,
   base,
   counts,
+  idPrefix = '',
 }: {
   group: CampaignNavGroup
   base: string
   counts: CampaignCounts | undefined
+  /** Keeps panel ids unique: a pinned campaign and another open one can both show a tree. */
+  idPrefix?: string
 }) {
   // Collapsed by default (T-68), remembered per browser. The group that holds the
   // current page is the exception: it opens on first render and whenever the route
@@ -62,7 +76,7 @@ function TreeGroup({
     if (hasActive) openNow()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname, hasActive])
-  const panelId = `ctree-panel-${group.key}`
+  const panelId = `${idPrefix}ctree-panel-${group.key}`
   return (
     <>
       <button

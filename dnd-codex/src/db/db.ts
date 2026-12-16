@@ -22,6 +22,7 @@ import type {
   GenTable,
   DuelRecord,
   OverviewLayoutRecord,
+  CampaignPinsRecord,
   LibraryCharacter,
   MyMap,
   MyMapImage,
@@ -66,6 +67,8 @@ export class CodexDB extends Dexie {
   // through the user_records channel like templates.
   duelHistory!: EntityTable<DuelRecord, 'day'>
   overviewLayout!: EntityTable<OverviewLayoutRecord, 'id'>
+  // The user's pinned campaigns (T-230). GLOBAL; rides the user_records channel.
+  campaignPins!: EntityTable<CampaignPinsRecord, 'id'>
   // The player's account-level character library (T-138). GLOBAL; rides the user_records channel.
   characters!: EntityTable<LibraryCharacter, 'id'>
   // The user's own battle maps (T-231). GLOBAL; rides the user_records channel. The image
@@ -311,9 +314,14 @@ export class CodexDB extends Dexie {
     this.version(23).stores({
       characters: 'id, updatedAt',
     })
-    // v24 adds "My maps" (T-231). Additive; `myMaps` rides the global user_records channel
-    // (kind 'myMap'), `myMapImages` is local-only.
+    // v24 adds the pinned campaigns (T-230): one record per account. Additive; rides the global
+    // user_records channel (kind 'campaignPins', no Supabase migration).
     this.version(24).stores({
+      campaignPins: 'id, updatedAt',
+    })
+    // v25 adds "My maps" (T-231). Additive; `myMaps` rides the global user_records channel
+    // (kind 'myMap'), `myMapImages` is local-only.
+    this.version(25).stores({
       myMaps: 'id, updatedAt',
       myMapImages: 'id',
     })

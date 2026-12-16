@@ -182,7 +182,8 @@ test.describe('a removed player', () => {
     return cloud
   }
 
-  const card = (page: Page) => page.getByRole('button', { name: /Sunken Keep/ })
+  // The card itself, not the pin button beside it (T-230).
+  const card = (page: Page) => page.locator('.home-ccard', { hasText: 'Sunken Keep' })
 
   test('finds the campaign moved out of their list, with their notes kept', async ({ page }) => {
     await openPlayer(page, [])

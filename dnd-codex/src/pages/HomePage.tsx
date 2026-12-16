@@ -4,6 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db/db'
 import { createCampaign } from '../db/repo'
 import { Modal } from '../components/Modal'
+import { PinButton } from '../components/PinButton'
 import { Icon, type IconName } from '../components/Icon'
 import { useAuth } from '../auth/AuthProvider'
 import { JoinCampaignModal } from '../auth/JoinCampaignModal'
@@ -248,7 +249,9 @@ export function HomePage() {
       <div className="home-seclbl">Your campaigns</div>
       <div className="home-campaigns">
         {active.map((c) => (
-          <button key={c.id} className="home-ccard" onClick={() => navigate(routeFor(c))}>
+          // The pin sits beside the card, not inside it: a button can't hold a button.
+          <div key={c.id} className="home-ccard-wrap">
+          <button className="home-ccard" onClick={() => navigate(routeFor(c))}>
             <div className="home-ccard-top">
               <span className="home-dot" style={{ background: c.color }} />
               <span className={`home-badge ${isPlayer(c) ? 'pl' : 'dm'}`}>{isPlayer(c) ? 'Player' : 'DM'}</span>
@@ -263,6 +266,8 @@ export function HomePage() {
               <div className="home-ccard-when none"><Icon name="calendar-x" size={13} color="inherit" /> No session set</div>
             )}
           </button>
+          <PinButton campaign={c} />
+          </div>
         ))}
         <button className="home-ccard add" onClick={demoGuard(() => setCreating(true))}>
           <Icon name="plus" size={24} color="inherit" />

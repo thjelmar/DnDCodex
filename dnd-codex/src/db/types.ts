@@ -775,8 +775,20 @@ export interface OverviewLayoutRecord {
   updatedAt: ISODate
 }
 
+/** The user's pinned campaigns (T-230): one record per account, at most one DM campaign and
+ *  one player campaign, shown at the top of the sidebar. Its key is the fixed UUID
+ *  CAMPAIGN_PINS_ID. A pinned id may name a campaign that is archived, deleted or not on this
+ *  device yet, so every read resolves it (lib/campaignPins.resolvePins). Rides the global
+ *  `user_records` channel, last write wins on `updatedAt`. */
+export interface CampaignPinsRecord {
+  id: string
+  dm: Id | null
+  player: Id | null
+  updatedAt: ISODate
+}
+
 /** Dexie tables synced through the per-user `user_records` channel. */
-export type GlobalSyncTable = 'templates' | 'genTables' | 'duelHistory' | 'overviewLayout' | 'characters' | 'myMaps'
+export type GlobalSyncTable = 'templates' | 'genTables' | 'duelHistory' | 'overviewLayout' | 'characters' | 'campaignPins' | 'myMaps'
 
 /** One queued local mutation of global data waiting to be pushed. */
 export interface PendingGlobalChange {
