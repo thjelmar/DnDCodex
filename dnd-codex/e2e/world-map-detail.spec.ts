@@ -536,9 +536,9 @@ test.describe('world map: back button', () => {
     await expect(page).toHaveURL(/worldmap$/)
   })
 
-  test('the expand animation lasts 0.185s', async ({ page }) => {
+  test('the expand animation lasts 0.225s', async ({ page }) => {
     await openDemoMap(page, `${MAP_PATH}?map=${DETAIL}`)
-    expect(await back(page).evaluate((el) => getComputedStyle(el.querySelector('.wm-back-label')!).transitionDuration)).toContain('0.185s')
+    expect(await back(page).evaluate((el) => getComputedStyle(el.querySelector('.wm-back-label')!).transitionDuration)).toContain('0.225s')
   })
 
   test('the width change is instant with reduced motion', async ({ page }) => {
