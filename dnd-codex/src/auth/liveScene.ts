@@ -4,6 +4,7 @@ import { DEMO_PLAYER_ID, isDemo } from '../lib/demo'
 import { demoPlayer, isDemoCloud, useDemoLive } from '../lib/demoLive'
 import { useAuth } from './AuthProvider'
 import { downloadMapObjectUrl } from '../lib/mapStorage'
+import type { LiveDoor } from '../lib/liveDoors'
 import { transitionFromRow, transitionToColumns, type LiveTransition } from '../lib/liveDoor'
 import type { SceneFog, SceneGrid, SceneTemplate, SceneToken, TemplateShape, TokenCombat, TokenTerrain } from '../db/types'
 
@@ -31,6 +32,8 @@ export interface LiveScene {
   /** How the DM got to this map through a door (migration 0056), or null for a plain
    *  show. It stays on the row, so a late joiner compares `at` to tell old from new. */
   transition: LiveTransition | null
+  /** Animated door art with each door's open state (migration 0059), or null for none. */
+  doors: LiveDoor[] | null
 }
 
 
@@ -75,6 +78,7 @@ export function sceneFromRow(r: Row): LiveScene {
     fog: (r.fog as SceneFog) ?? null,
     templates: (r.templates as SceneTemplate[]) ?? null,
     transition: transitionFromRow(r),
+    doors: Array.isArray(r.doors) && r.doors.length ? (r.doors as LiveDoor[]) : null,
   }
 }
 
@@ -94,6 +98,9 @@ export function sceneToRow(s: LiveScene): Row {
     // Migration 0056 columns. Written as null for a plain show, so a map shown fresh
     // never carries the last door's zoom. Run the migration before this code ships.
     ...transitionToColumns(s.transition),
+    // Migration 0059 column. Always written (null for none) so a map shown after another never
+    // carries the last map's doors. Run the migration before this code ships.
+    doors: s.doors,
     updated_at: new Date().toISOString(),
   }
 }

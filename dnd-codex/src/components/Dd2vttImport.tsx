@@ -99,7 +99,7 @@ export function Dd2vttImportPanel({ campaignId, onAdded }: { campaignId: string;
     <div data-testid="dd2vtt-import">
       <p className="faint" style={{ fontSize: 13 }}>
         In Dungeondraft, choose File, Export, Universal VTT. Then pick that <strong>.dd2vtt</strong> file here. Players don't see
-        the new map until you press Show to players, and they never see its walls, doors or lights in this version.
+        the new map until you press Show to players, and they never see its walls or lights. Players do see the pictures of animated doors, open or closed.
       </p>
       <input ref={fileRef} type="file" accept=".dd2vtt,.json,application/json" hidden data-testid="dd2vtt-file" onChange={(e) => pick(e.target.files?.[0])} />
       <button className="btn" disabled={busy} onClick={() => fileRef.current?.click()} style={{ minHeight: 44 }}>

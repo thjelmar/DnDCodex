@@ -113,6 +113,7 @@ function initial(): DemoLiveState {
       fog: null,
       templates: null,
       transition: null,
+      doors: null,
     },
     tokens,
     mapUrl: mapSvgUrl(),

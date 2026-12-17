@@ -23,7 +23,8 @@ import { activeIds, getCombat, type CombatState } from '../lib/combat'
 import { isDemo, notifyDemoBlocked } from '../lib/demo'
 import { hasTerrain } from '../lib/terrain'
 import { withNpcImage } from '../lib/npcTokenArt'
-import type { Campaign, Id, Scene, SceneFog, SceneGrid, SceneTemplate, SceneToken } from '../db/types'
+import { liveDoorsOf } from '../lib/liveDoors'
+import type { Campaign, Id, Scene, SceneFog, SceneGrid, SceneTemplate, SceneToken, SceneWallDoor } from '../db/types'
 
 // The DM half of live battle maps. While the edited map is the one being shown
 // to players, every (debounced) change is mirrored to the cloud: the scene row,
@@ -41,6 +42,8 @@ export interface Draft {
   tokens: SceneToken[]
   fog: SceneFog | null
   templates: SceneTemplate[] | null
+  /** Wall doors: only animated, non-secret ones reach players (see liveDoorsOf). */
+  wallDoors?: SceneWallDoor[]
   combat: CombatState
 }
 
@@ -125,6 +128,7 @@ export function liveSceneOf(campaignId: Id, d: Draft, transition: LiveTransition
     fog: d.fog,
     templates: d.templates,
     transition,
+    doors: liveDoorsOf(d.wallDoors),
   }
 }
 
@@ -151,6 +155,7 @@ export async function showSceneToPlayers(campaign: Campaign, scene: Scene, userI
     tokens: scene.tokens,
     fog: scene.fog ?? null,
     templates: scene.templates ?? null,
+    wallDoors: scene.wallDoors,
     combat: getCombat(),
   }
   await uploadMap(campaign.id, draft.imageId)
@@ -297,7 +302,7 @@ export function useDmLiveScene(
 
   // Debounced mirror while this map is the one on show. A push still waiting
   // on the debounce is flushed if the editor unmounts (switching panes/maps).
-  const { sceneId, name, grid, width, height, imageId, tokens, fog, templates, combat } = draft
+  const { sceneId, name, grid, width, height, imageId, tokens, fog, templates, wallDoors, combat } = draft
   const pending = useRef<Draft | null>(null)
   // Changes to a linked NPC's image or sharing re-push the tokens that wear it.
   const npcArtKey = useLiveQuery(async () => {
@@ -309,7 +314,7 @@ export function useDmLiveScene(
   }, [tokens])
   useEffect(() => {
     if (!isShowing || !seeded) return
-    const d = { sceneId, name, grid, width, height, imageId, tokens, fog, templates, combat }
+    const d = { sceneId, name, grid, width, height, imageId, tokens, fog, templates, wallDoors, combat }
     pending.current = d
     const t = setTimeout(() => {
       pending.current = null
@@ -317,7 +322,7 @@ export function useDmLiveScene(
     }, PUSH_DELAY)
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isShowing, seeded, sceneId, name, grid, width, height, imageId, tokens, fog, templates, combat, members, npcArtKey])
+  }, [isShowing, seeded, sceneId, name, grid, width, height, imageId, tokens, fog, templates, wallDoors, combat, members, npcArtKey])
   useEffect(
     () => () => {
       if (pending.current) enqueuePush(pending.current)
