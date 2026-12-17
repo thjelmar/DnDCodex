@@ -18,6 +18,8 @@ import { libraryAvailable } from '../lib/battleLibrary'
 import { useFromMyMaps } from '../components/MyMaps'
 import { useDd2vttImport } from '../components/Dd2vttImport'
 import { WallsOverlay } from '../components/WallsOverlay'
+import { useWallEditor, WallEditBar } from '../components/WallEditor'
+import type { WallData } from '../lib/wallEdit'
 import { usePublisher } from '../lib/libraryPublish'
 import { PublishToLibraryModal } from '../components/LibraryPublish'
 import { EntityImage } from '../components/EntityImage'
@@ -95,7 +97,7 @@ import type { DoorArrival } from '../lib/liveDoor'
 import { moveParty } from '../lib/doorParty'
 import { play, reducedMotion } from '../components/WorldMapStage'
 import { clipBoard, doorBoard } from '../lib/doorZoom'
-import type { Campaign, Id, Scene, SceneFog, SceneGrid, SceneGroup, SceneTemplate, SceneToken, SceneWallDoor, TemplateShape, TokenCombat, TokenKind, TokenShape, TokenTerrain } from '../db/types'
+import type { Campaign, Id, Scene, SceneFog, SceneGrid, SceneGroup, SceneLightSource, SceneTemplate, SceneToken, SceneWall, SceneWallDoor, TemplateShape, TokenCombat, TokenKind, TokenShape, TokenTerrain } from '../db/types'
 
 /** Quick-add palette for non-NPC object tokens (T-21). Each drops a labeled,
  *  emoji-faced token; squares read better for built things (boats, doors). */
@@ -511,22 +513,27 @@ export function SceneEditor({
   const [groups, setGroups] = useState<SceneGroup[]>(scene.groups ?? [])
   // Wall doors open and close from the board (T-246). Walls and lights are only read here.
   const [wallDoors, setWallDoors] = useState<SceneWallDoor[]>(scene.wallDoors ?? [])
+  // The wall editor (T-247) changes all three lists, so they live here with the rest of the scene.
+  const [walls, setWalls] = useState<SceneWall[]>(scene.walls ?? [])
+  const [lights, setLights] = useState<SceneLightSource[]>(scene.lights ?? [])
   const [showWalls, setShowWalls] = useState(false)
-  const hasWallData = !!(scene.walls?.length || scene.wallDoors?.length || scene.lights?.length)
+  const [wallsEditing, setWallsEditing] = useState(false)
+  const hasWallData = !!(walls.length || wallDoors.length || lights.length)
+  const wallStored = !!(scene.walls || scene.wallDoors || scene.lights)
   const dirty = useRef(false)
   // The latest unsaved draft, flushed on unmount (e.g. switching Run mode's
   // pane or map inside the 400ms debounce) so the last edit isn't lost.
   const unsaved = useRef<Partial<Scene> | null>(null)
   useEffect(() => {
     if (!dirty.current) return
-    const patch = { name, grid, tokens, imageId, width: size.width, height: size.height, fog, templates, groups, ...(scene.wallDoors ? { wallDoors } : {}) }
+    const patch = { name, grid, tokens, imageId, width: size.width, height: size.height, fog, templates, groups, ...(wallStored || hasWallData ? { walls, wallDoors, lights } : {}) }
     unsaved.current = patch
     const t = setTimeout(() => {
       unsaved.current = null
       updateScene(scene.id, patch)
     }, 400)
     return () => clearTimeout(t)
-  }, [name, grid, tokens, imageId, size, fog, templates, groups, wallDoors, scene.id])
+  }, [name, grid, tokens, imageId, size, fog, templates, groups, wallDoors, walls, lights, scene.id])
   useEffect(
     () => () => {
       if (unsaved.current) updateScene(scene.id, unsaved.current)
@@ -1045,7 +1052,7 @@ export function SceneEditor({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scene.id])
   const historyActions = useRef({ undo, redo, enabled: !preview })
-  historyActions.current = { undo, redo, enabled: !preview }
+  historyActions.current = { undo, redo, enabled: !preview && !wallsEditing }
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!(e.metaKey || e.ctrlKey) || e.altKey) return
@@ -1797,6 +1804,36 @@ export function SceneEditor({
         }
       : null
 
+  const wallData: WallData = { walls, wallDoors, lights }
+  const wallEditor = useWallEditor({
+    grid,
+    data: wallData,
+    active: wallsEditing && !preview,
+    commit: (next) => {
+      touch()
+      setWalls(next.walls)
+      setWallDoors(next.wallDoors)
+      setLights(next.lights)
+    },
+    mapCells: grid.cellPx > 0 ? { cols: Math.round(size.width / grid.cellPx), rows: Math.round(size.height / grid.cellPx) } : undefined,
+    onDone: () => setWallsEditing(false),
+  })
+  function toggleWallEdit() {
+    if (wallsEditing) {
+      setWallsEditing(false)
+      return
+    }
+    setAligning(false)
+    setPreview(false)
+    setFogTool(null)
+    setMeasuring(false)
+    setTemplatesOpen(false)
+    setTemplateShape(null)
+    setSelectedToken(null)
+    setShowWalls(true)
+    setWallsEditing(true)
+  }
+
   function toggleWallDoor(id: string) {
     touch()
     setWallDoors((ds) => ds.map((d) => (d.id === id && !d.locked ? { ...d, open: !d.open } : d)))
@@ -1805,6 +1842,9 @@ export function SceneEditor({
   const board = (
         <Tabletop
           pings={pings}
+          wallTool={wallsEditing && !preview}
+          onBoardTap={wallEditor.onBoardTap}
+          onBoardHover={wallEditor.onBoardHover}
           overlays={
             <>
               <BoardOverlays
@@ -1815,15 +1855,16 @@ export function SceneEditor({
                 ring={rangeRing}
                 tokens={boardTokens}
               />
-              {showWalls && !preview && hasWallData && (
+              {(showWalls || wallsEditing) && !preview && (hasWallData || wallsEditing) && (
                 <WallsOverlay
                   grid={grid}
-                  walls={scene.walls ?? []}
-                  wallDoors={wallDoors}
-                  lights={scene.lights ?? []}
-                  onToggleDoor={toggleWallDoor}
+                  walls={wallsEditing ? wallEditor.display.walls : walls}
+                  wallDoors={wallsEditing ? wallEditor.display.wallDoors : wallDoors}
+                  lights={lights}
+                  onToggleDoor={wallsEditing ? undefined : toggleWallDoor}
                 />
               )}
+              {wallsEditing && !preview && wallEditor.layer}
             </>
           }
           width={size.width}
@@ -2313,7 +2354,7 @@ export function SceneEditor({
       inspVisible && inspectorEl
     )
 
-    const flyoutBar = preview ? null : fogTool ? fogBar : measuring ? measureBar : templatesOpen ? templateBar : null
+    const flyoutBar = preview ? null : wallsEditing ? <WallEditBar ed={wallEditor} /> : fogTool ? fogBar : measuring ? measureBar : templatesOpen ? templateBar : null
     const campBase = `/campaign/${campaign.id}`
     const liveEl = live.available &&
     (live.isShowing ? (
@@ -2417,8 +2458,8 @@ export function SceneEditor({
           aria-label="Undo"
           title="Undo (Ctrl or Cmd+Z)"
           data-testid="bm-undo"
-          disabled={historyDepth.undo === 0 || preview}
-          onClick={undo}
+          disabled={(wallsEditing ? !wallEditor.canUndo : historyDepth.undo === 0) || preview}
+          onClick={() => (wallsEditing ? wallEditor.undo() : undo())}
         >
           <BmIcon name="undo" />
           <span className="bm-sq-lbl" aria-hidden>Undo</span>
@@ -2429,8 +2470,8 @@ export function SceneEditor({
           aria-label="Redo"
           title="Redo (Ctrl or Cmd+Shift+Z)"
           data-testid="bm-redo"
-          disabled={historyDepth.redo === 0 || preview}
-          onClick={redo}
+          disabled={(wallsEditing ? !wallEditor.canRedo : historyDepth.redo === 0) || preview}
+          onClick={() => (wallsEditing ? wallEditor.redo() : redo())}
         >
           <BmIcon name="redo" />
           <span className="bm-sq-lbl" aria-hidden>Redo</span>
@@ -2572,8 +2613,8 @@ export function SceneEditor({
                 aria-label="Undo"
                 title="Undo (Ctrl or Cmd+Z)"
                 data-testid="bm-undo"
-                disabled={historyDepth.undo === 0 || preview}
-                onClick={undo}
+                disabled={(wallsEditing ? !wallEditor.canUndo : historyDepth.undo === 0) || preview}
+                onClick={() => (wallsEditing ? wallEditor.undo() : undo())}
               >
                 <BmIcon name="undo" />
                 <span className="bm-sq-lbl" aria-hidden>Undo</span>
@@ -2584,8 +2625,8 @@ export function SceneEditor({
                 aria-label="Redo"
                 title="Redo (Ctrl or Cmd+Shift+Z)"
                 data-testid="bm-redo"
-                disabled={historyDepth.redo === 0 || preview}
-                onClick={redo}
+                disabled={(wallsEditing ? !wallEditor.canRedo : historyDepth.redo === 0) || preview}
+                onClick={() => (wallsEditing ? wallEditor.redo() : redo())}
               >
                 <BmIcon name="redo" />
                 <span className="bm-sq-lbl" aria-hidden>Redo</span>
@@ -2616,10 +2657,10 @@ export function SceneEditor({
               <>
                 {isPhone && (
                   <>
-                    <button type="button" role="menuitem" className="bm-item" data-testid="bm-undo" disabled={historyDepth.undo === 0 || preview} onClick={() => { close(); undo() }}>
+                    <button type="button" role="menuitem" className="bm-item" data-testid="bm-undo" disabled={(wallsEditing ? !wallEditor.canUndo : historyDepth.undo === 0) || preview} onClick={() => { close(); if (wallsEditing) wallEditor.undo(); else undo() }}>
                       <BmIcon name="undo" size={16} /> Undo
                     </button>
-                    <button type="button" role="menuitem" className="bm-item" data-testid="bm-redo" disabled={historyDepth.redo === 0 || preview} onClick={() => { close(); redo() }}>
+                    <button type="button" role="menuitem" className="bm-item" data-testid="bm-redo" disabled={(wallsEditing ? !wallEditor.canRedo : historyDepth.redo === 0) || preview} onClick={() => { close(); if (wallsEditing) wallEditor.redo(); else redo() }}>
                       <BmIcon name="redo" size={16} /> Redo
                     </button>
                     <div className="bm-menu-sep" />
@@ -2688,6 +2729,9 @@ export function SceneEditor({
                     <BmIcon name="upload" size={16} /> Import Dungeondraft map
                   </button>
                 )}
+                <button type="button" role="menuitemcheckbox" aria-checked={wallsEditing} className={`bm-item${wallsEditing ? ' on' : ''}`} data-testid="walls-edit-menu" onClick={() => { close(); toggleWallEdit() }}>
+                  <BmIcon name="map" size={16} /> Edit walls
+                </button>
                 {hasWallData && (
                   <button type="button" role="menuitemcheckbox" aria-checked={showWalls} className={`bm-item${showWalls ? ' on' : ''}`} data-testid="walls-toggle" onClick={() => { close(); setShowWalls((v) => !v) }}>
                     <BmIcon name="eye" size={16} /> Show walls, doors and lights
@@ -3024,6 +3068,9 @@ export function SceneEditor({
               <Icon name="upload" size={14} /> {tight ? null : 'Import Dungeondraft map'}
             </button>
           )}
+          <button className={`btn small${wallsEditing ? ' primary' : ''}`} aria-pressed={wallsEditing} data-testid="walls-edit-classic" onClick={toggleWallEdit} title="Draw and fix walls and doors by hand. Only you see them." style={{ minHeight: 44 }}>
+            <Icon name="pencil" size={14} color={wallsEditing ? 'inherit' : undefined} /> {tight ? null : 'Edit walls'}
+          </button>
           {hasWallData && (
             <button className={`btn small${showWalls ? ' primary' : ''}`} aria-pressed={showWalls} data-testid="walls-toggle-classic" onClick={() => setShowWalls((v) => !v)} title="Draw the walls, doors and lights over the map. Only you see them." style={{ minHeight: 44 }}>
               <Icon name="eye" size={14} color={showWalls ? 'inherit' : undefined} /> {tight ? null : 'Show walls, doors and lights'}
@@ -3145,6 +3192,7 @@ export function SceneEditor({
           {!live.isShowing && live.available && ' This map isn’t shown to players yet.'}
         </div>
       )}
+      {wallsEditing && !preview && <WallEditBar ed={wallEditor} />}
       {fogTool && fogBar}
       {measuring && measureBar}
       {templatesOpen && templateBar}

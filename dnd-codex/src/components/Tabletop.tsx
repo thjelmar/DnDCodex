@@ -129,6 +129,12 @@ interface Props {
   /** Extra SVG layers drawn above the map and grid and below templates, fog and
    *  tokens: the light tint, terrain and the range ring (T-103). */
   overlays?: ReactNode
+  /** The wall editor is on (T-247): a tap on empty board goes to `onBoardTap`, tokens can't be grabbed. */
+  wallTool?: boolean
+  /** A tap (not a drag) on empty board while `wallTool` is on, in board px. */
+  onBoardTap?: (p: { x: number; y: number }, mods: { alt: boolean }) => void
+  /** The pointer's board position while `wallTool` is on, or null when it leaves. */
+  onBoardHover?: (p: { x: number; y: number } | null) => void
 }
 
 /** A token's drawn radius: its footprint less a thin margin. */
@@ -207,6 +213,9 @@ export function Tabletop({
   pings,
   shareDrag,
   overlays,
+  wallTool,
+  onBoardTap,
+  onBoardHover,
 }: Props) {
   const iconPaths = useTokenIconPaths()
   const clampRef = useRef<(tx: number, ty: number, k: number) => { tx: number; ty: number }>((tx, ty) => ({ tx, ty }))
@@ -565,7 +574,7 @@ export function Tabletop({
   function onTokenPointerDown(e: React.PointerEvent, t: SceneToken) {
     // In a board tool mode (fog paint, measure, template) let the press fall
     // through to the background handler instead of grabbing the token.
-    if (e.button !== 0 || aligning || fogTool || measureTool || templateTool) return
+    if (e.button !== 0 || aligning || fogTool || measureTool || templateTool || wallTool) return
     // Non-movable tokens can't be dragged, but a tap still selects one (to show
     // its status card) while a drag still pans the board.
     if (!movable(t)) {
@@ -593,7 +602,7 @@ export function Tabletop({
 
   // A placed template the viewer may change (T-137): its drag state overrides the stored position.
   const tplLive = (tpl: SceneTemplate): SceneTemplate => (tplDrag && tplDrag.id === tpl.id ? { ...tpl, col: tplDrag.col, row: tplDrag.row, dir: tplDrag.dir } : tpl)
-  const toolBusy = aligning || !!fogTool || measureTool || !!templateTool
+  const toolBusy = aligning || !!fogTool || measureTool || !!templateTool || !!wallTool
 
   function onTemplatePointerDown(e: React.PointerEvent, tpl: SceneTemplate) {
     if (e.button !== 0 || toolBusy || !canEditTemplate?.(tpl)) return
@@ -634,6 +643,7 @@ export function Tabletop({
       return
     }
     const d = drag.current
+    if (wallTool && onBoardHover && e.pointerType === 'mouse') onBoardHover(toBoard(e.clientX, e.clientY))
     if (!d) {
       // Not dragging: while in fog mode, track the hovered cell for the brush preview.
       if (fogTool) {
@@ -723,6 +733,7 @@ export function Tabletop({
       if (Math.hypot(e.clientX - d.startX, e.clientY - d.startY) < 4) {
         onSelect(d.selectId ?? null)
         setSelTpl(null)
+        if (wallTool && !d.selectId) onBoardTap?.(toBoard(e.clientX, e.clientY), { alt: e.altKey })
       }
     } else if (d.kind === 'token') {
       const t = tokens.find((x) => x.id === d.id)
@@ -934,14 +945,14 @@ export function Tabletop({
     <div className="tabletop">
       <div
         ref={wrapRef}
-        className={`tabletop-view${aligning ? ' aligning' : ''}${fogTool ? ' fogging' : ''}${measureTool || templateTool ? ' crosshair' : ''}${pings?.enabled ? ' pingable' : ''}`}
+        className={`tabletop-view${aligning ? ' aligning' : ''}${fogTool ? ' fogging' : ''}${measureTool || templateTool || wallTool ? ' crosshair' : ''}${pings?.enabled ? ' pingable' : ''}`}
         tabIndex={0}
         onPointerDownCapture={onViewPointerDownCapture}
         onPointerDown={onBgPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerCancel}
-        onPointerLeave={() => setFogHover(null)}
+        onPointerLeave={() => { setFogHover(null); onBoardHover?.(null) }}
         onKeyDown={onKeyDown}
         aria-label="Battle map board"
       >

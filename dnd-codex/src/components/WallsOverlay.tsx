@@ -16,6 +16,8 @@ const WALL = '#ff4d6d'
 const DOOR_CLOSED = '#ffb020'
 const DOOR_OPEN = '#4ade80'
 const LIGHT = '#ffd84a'
+const WINDOW = '#7dd3fc'
+const SECRET = '#c084fc'
 
 /** A 44px-wide screen target around a door, whatever the zoom. */
 const HIT_PX = 44
@@ -28,9 +30,18 @@ export function WallsOverlay({ grid, walls, wallDoors, lights, onToggleDoor }: P
       {walls.map((w) => {
         const a = px(w.a)
         const b = px(w.b)
+        if (w.kind === 'window') {
+          // A window: a pale band with a dark line down the middle.
+          return (
+            <g key={w.id} pointerEvents="none" data-testid="overlay-wall" data-type="window">
+              <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={WINDOW} strokeWidth={6} strokeLinecap="butt" vectorEffect="non-scaling-stroke" />
+              <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="#0b1220" strokeWidth={1.5} strokeLinecap="butt" vectorEffect="non-scaling-stroke" />
+            </g>
+          )
+        }
         return (
           <line key={w.id} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={WALL} strokeWidth={2.5} strokeLinecap="round"
-            vectorEffect="non-scaling-stroke" pointerEvents="none" data-testid="overlay-wall" />
+            vectorEffect="non-scaling-stroke" pointerEvents="none" data-testid="overlay-wall" data-type="wall" />
         )
       })}
       {lights.map((l) => {
@@ -54,17 +65,21 @@ export function WallsOverlay({ grid, walls, wallDoors, lights, onToggleDoor }: P
       {wallDoors.map((d) => {
         const a = px(d.a)
         const b = px(d.b)
-        const color = d.open ? DOOR_OPEN : DOOR_CLOSED
+        const color = d.secret ? SECRET : d.open ? DOOR_OPEN : DOOR_CLOSED
         const state = d.open ? 'open' : 'closed'
+        const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
+        const mark = Math.max(8, c * 0.3)
         const toggle = () => { if (!d.locked) onToggleDoor?.(d.id) }
         return (
           <g
             key={d.id}
             data-testid="overlay-door"
             data-open={d.open ? 'true' : 'false'}
+            data-type={d.secret ? 'secret' : 'door'}
+            data-locked={d.locked ? 'true' : 'false'}
             role={onToggleDoor ? 'button' : undefined}
             tabIndex={onToggleDoor ? 0 : undefined}
-            aria-label={`Door, ${state}${d.locked ? ', locked' : onToggleDoor ? `. Press to ${d.open ? 'close' : 'open'}` : ''}`}
+            aria-label={`${d.secret ? 'Secret door' : 'Door'}, ${state}${d.locked ? ', locked' : onToggleDoor ? `. Press to ${d.open ? 'close' : 'open'}` : ''}`}
             style={onToggleDoor ? { cursor: 'pointer' } : undefined}
             onPointerDown={(e) => e.stopPropagation()}
             onClick={(e) => { e.stopPropagation(); toggle() }}
@@ -72,7 +87,14 @@ export function WallsOverlay({ grid, walls, wallDoors, lights, onToggleDoor }: P
           >
             {/* Closed: a solid bar. Open: a dashed outline, so the gap reads as open. */}
             <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={color} strokeWidth={d.open ? 2.5 : 6} strokeLinecap="butt"
-              strokeDasharray={d.open ? '5 5' : undefined} vectorEffect="non-scaling-stroke" />
+              strokeDasharray={d.open ? '5 5' : d.secret ? '2 4' : undefined} vectorEffect="non-scaling-stroke" />
+            {d.secret && (
+              <text x={mid.x} y={mid.y - mark * 0.6} fontSize={mark} textAnchor="middle" fill={SECRET} stroke="#0b1220" strokeWidth={mark * 0.12}
+                paintOrder="stroke" pointerEvents="none" data-testid="door-secret-mark">S</text>
+            )}
+            {d.locked && (
+              <text x={mid.x} y={mid.y + mark * 1.4} fontSize={mark} textAnchor="middle" pointerEvents="none" data-testid="door-lock-mark">🔒</text>
+            )}
             <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="transparent" strokeWidth={HIT_PX} strokeLinecap="round"
               vectorEffect="non-scaling-stroke" pointerEvents={onToggleDoor ? 'stroke' : 'none'} />
           </g>
