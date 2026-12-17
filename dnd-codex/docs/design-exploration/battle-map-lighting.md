@@ -7,9 +7,23 @@ Date: December 17, 2026. Base: `origin/dev` at `2c1d57f`.
 
 The owner draws maps in Dungeondraft and wants the battle map to work more like Foundry VTT: walls that block sight, doors that open, torches that light a room, and a little motion.
 
-The recommendation, in one paragraph: ship it in four steps, each useful alone. **Step 1** imports a Dungeondraft Universal VTT file (`.dd2vtt`) and keeps its walls, doors and lights on the scene. The DM sees them drawn on the map. Players see no change. **Step 2** turns walls into automatic fog: the DM's device works out what the player tokens can see and adds it to the fog the app already has. **Step 3** adds real lighting and vision (darkness, torches, darkvision) on a canvas layer. **Step 4** adds motion: tokens glide, doors swing, flames flicker.
+The recommendation, in one paragraph: ship it in four steps, each useful alone, plus a wall editor that ships right after step 1. **Step 1** imports a Dungeondraft Universal VTT file (`.dd2vtt`) and keeps its walls, doors and lights on the scene. The DM sees them drawn on the map. Players see no change. **Step 1B** is a wall and door editor, so the DM can fix imported walls and draw walls on maps that have none. **Step 2** turns walls into automatic fog: the DM's device works out what the player tokens can see and adds it to the fog the app already has. **Step 3** adds real lighting and vision (darkness, torches, darkvision and other senses) on a canvas layer. **Step 4** adds motion: tokens glide, doors swing, flames flicker.
 
-Only step 3 needs SQL. It is one additive migration. Steps 1, 2 and 4 need none.
+Only step 3 needs SQL. It is one additive migration. Steps 1, 1B, 2 and 4 need none.
+
+## Owner decisions so far
+
+The owner answered the first round of questions. These are settled:
+
+- The order (import, then fog, then lighting, then animation) is fine.
+- The party shares one fog for now. Per-person fog comes later, next to the shared fog (section 3).
+- Vision must not be darkvision only. The data model covers darkvision, blindsight, truesight, devil's sight and magical darkness (section 4).
+- Players' phones get wall geometry for areas the party has explored. Explored walls are drawn normally, not fogged.
+- Nobody sees through a closed door. Windows come later.
+- Darkvision is read from the sheet's senses text, with a per-token DM override.
+- A wall drawing and editing tool is wanted, not optional. It has its own step (1B).
+
+Every other pick in this doc is a **working decision**: it stands unless the owner objects. Section 9 lists them.
 
 ## Goals, non-goals, anti-goals
 
@@ -23,8 +37,8 @@ Only step 3 needs SQL. It is one additive migration. Steps 1, 2 and 4 need none.
 ### Non-goals
 
 - Copying Foundry feature for feature. We skip its module system, weather, tile layers, darkness-sensitive effects and animated map backgrounds.
-- A full wall editor. Step 1 only imports. A small "draw a wall" tool is an open question below.
-- Blocking token movement with walls. Today the range ring walks around props that block (`src/lib/rangePath.ts`). Walls could feed it later, but that is not part of these four steps.
+- A Foundry-grade wall editor (curved walls, one-way walls, per-wall sound rules). Step 1B is a small editor: draw, move, delete, and set a type.
+- Blocking token movement with walls. Today the range ring walks around props that block (`src/lib/rangePath.ts`). Walls could feed it later, but that is not part of these steps.
 - Reading other VTT formats (Foundry, Roll20). `.dd2vtt` only.
 - Dynamic light that moves with a token in real time on every device. See "Performance".
 
@@ -56,48 +70,59 @@ Only step 3 needs SQL. It is one additive migration. Steps 1, 2 and 4 need none.
 
 ### What the file is
 
-A `.dd2vtt` file is JSON text. Dungeondraft writes it from **File → Export → Universal VTT**. As I understand the format (see "What I could not verify"):
+A `.dd2vtt` file is JSON text. Dungeondraft writes it from **File → Export → Universal VTT**. The field names and units below are confirmed against three real exports from the owner (`Tavern Interior`, `Dungeon 1`, `Desert_Camp_1`). All three are `format` 0.3 and have the same top-level keys.
 
-| Key | What it holds |
+| Key | What it holds (as seen in the real files) |
 | --- | --- |
-| `format` | A version number. |
-| `resolution` | `map_origin`, `map_size` (both in grid squares) and `pixels_per_grid`. |
-| `line_of_sight` | A list of polylines. Each polyline is a list of points that make a wall. Points are in grid squares, not pixels. |
-| `objects_line_of_sight` | Like `line_of_sight`, for objects that block sight. |
-| `portals` | Doors and windows. Each has a `position`, two `bounds` points, a `rotation`, `closed` and `freestanding`. |
-| `lights` | Each has a `position`, `range` (in squares), `intensity`, `color` and `shadows`. |
-| `environment` | `baked_lighting` and `ambient_light` (a color). |
-| `image` | The map picture as base64 text (PNG or WebP). |
+| `format` | A version number (0.3 in all three files). |
+| `resolution` | `map_origin` (`{x, y}`, 0 and 0 in all three), `map_size` (`{x, y}` in **grid cells**: 16 by 10, 11 by 8, 35 by 20) and `pixels_per_grid` (100 in all three). |
+| `line_of_sight` | A list of polylines. Each polyline is a list of `{x, y}` points. Points are in **grid units** (fractions allowed), not pixels. The files have 4 and 10 polylines. Some are closed boxes that run outside the map (for example from -1 to 12). The tavern lines are open and may run to the map edge. |
+| `objects_line_of_sight` | Same shape as `line_of_sight`, for objects. Empty in all three files. |
+| `portals` | Doors. Each has a `position` (`{x, y}`), `bounds` (the door's two end points), `rotation` (radians), `closed` (true in every file) and `freestanding` (false in every file). Four in the tavern and in Dungeon 1. None in the desert camp. |
+| `lights` | Each has a `position` (`{x, y}`), `range` (in grid cells: 8 and 5 in the files), `intensity` (0 to 1: 0.5 and 0.7), `color` (an 8-digit hex string with **alpha first**, such as `ffeccd8b`) and `shadows` (true). Three in the tavern and two in Dungeon 1. None in the desert camp. |
+| `environment` | `baked_lighting` and `ambient_light` (an alpha-first hex color). `baked_lighting` is **true** and `ambient_light` is `ffffffff` in all three files. |
+| `image` | The map picture as base64 text. It is a PNG in all three files. |
+
+The desert camp is an outdoor map with **no walls, no doors and no lights**. The import must work for a file like that, and it shows why the app needs its own wall tool (step 1B).
 
 ### What we keep, map, and ignore
 
 | Keep and map | How |
 | --- | --- |
-| `image` | Decode to a file, run it through `processImageFile(file, MAP_MAX_DIM)`, and store it like any other map image (see "Large files"). |
-| `resolution.pixels_per_grid` | Becomes `grid.cellPx` after the image is scaled. `offsetX` and `offsetY` are 0, because Dungeondraft's grid starts at the map's corner. |
-| `map_size` | Gives columns and rows. We still store `width` and `height` in pixels as today. |
-| `line_of_sight` and `objects_line_of_sight` | Wall segments, converted to fractional cells (see section 3). |
-| `portals` | Doors on a wall (see section 3). |
-| `lights` | Light sources (see section 3). |
-| `environment.ambient_light` | Tint hint. We use it only to suggest a darkness level on import. |
+| `image` | Decode to a file, run it through `processImageFile(file, MAP_MAX_DIM)` (the PNG becomes a WebP), and store it like any other map image. |
+| `resolution.pixels_per_grid` | Becomes `grid.cellPx` after the image is scaled. `offsetX` and `offsetY` are 0, because Dungeondraft's grid starts at the map's corner (`map_origin` is 0, 0 in every file). If `map_origin` is ever not 0, we shift all coordinates by it. |
+| `map_size` | Columns and rows. We still store `width` and `height` in pixels as today (`map_size × pixels_per_grid`, then scaled). |
+| `line_of_sight` and `objects_line_of_sight` | Wall segments, in fractional cells. Each polyline becomes two-point segments. Segments that lie entirely outside the map are dropped. Segments that cross the edge are kept, because they still block sight inside the map. |
+| `portals` | Wall doors (section 2). `bounds` gives the two ends. `rotation` is not needed, because the ends already give the angle. `closed: true` becomes `open: false`. |
+| `lights` | Light sources (section 2), **off by default** (see "Baked lighting"). `range` in cells times 5 ft is the dim distance. Half of it is the bright distance. `color` is converted from alpha-first hex (`ffeccd8b`) to `#eccd8b`. |
 
 | Ignore | Why |
 | --- | --- |
-| `baked_lighting` | Means the exported picture already has light painted in. We keep the picture and show a note: "This map has lighting baked in, so our lights will stack on top of it." |
-| `intensity` beyond a light's brightness | Foundry-style exact falloff curves don't map to D&D bright and dim light. |
-| `shadows` per light | We treat every light as casting shadows from walls. |
+| `environment.baked_lighting` and `ambient_light` | We read `baked_lighting` once, to set the lighting defaults (below). We don't use `ambient_light`, which is plain white in every sample. |
+| `intensity` and `shadows` | Foundry-style falloff curves don't map to D&D bright and dim light. Every light casts shadows from walls. |
+| `freestanding` and `rotation` on portals | The two end points say everything we need. |
 | Unknown keys | Ignored, so a newer Dungeondraft version doesn't break the import. |
 
-Pick: **store walls in grid cells, not pixels.** Tokens, templates and fog already use cells, so walls ride along when the DM re-aligns the grid. It also means the image can be downscaled without touching any wall.
+Pick (working decision): **store walls in grid cells, not pixels.** Tokens, templates and fog already use cells, so walls ride along when the DM re-aligns the grid. It also means the image can be downscaled without touching any wall. Dungeondraft already uses grid units, so the import needs no pixel math.
+
+### Baked lighting
+
+Dungeondraft **paints the light into the image** (`baked_lighting` is true in all three files). If our renderer also drew these lights, every torch would glow twice. So:
+
+- **Imported lights come in switched off** (`on: false`), and the scene's lighting starts **off**. Players see the image exactly as Dungeondraft drew it, and fog works as in step 2.
+- **How the DM turns ours on (step 3):** a scene switch **Dynamic lighting** (off by default), and a switch on each light. The import summary says so: "These lights are already painted into the picture. Our lights are off. Turn on Dynamic lighting to use them."
+- **What darkening looks like on top of a baked image.** Our layer darkens everything outside the lit circles and the players' vision. The painted glow stays in the picture underneath. A torch's painted glow plus our circle can look like a brighter spot on a dim room. To keep it clean, the DM can use a darkness around 30 to 50 percent, so rooms stay readable and the painted light is still visible. A map made with no baked light can use full darkness with no double glow.
+- **Preview.** A DM-only toggle shows the picture with and without our layer, so the DM can judge the look before the session.
 
 ### Large files and image limits
 
-- A `.dd2vtt` file is about a third bigger than its picture, because base64 adds a third. A big Dungeondraft map (for example 50 by 40 squares at 256 pixels) can be 20 to 60 MB.
-- **Limit: 80 MB per file.** Above that, refuse with a plain message: "This file is too big. In Dungeondraft, export at a lower pixels-per-square, then try again." The limit is my pick; the owner's real maps decide it (open question 9).
-- **Don't build a data URL for the whole file.** Read the file as text, parse the JSON, then turn the `image` string into a `Blob` with `atob` in chunks, and hand it to `processImageFile`. This avoids holding three copies of a 60 MB string at once.
-- **Image size:** `processImageFile(file, MAP_MAX_DIM)` already caps each side at 6144 pixels and writes WebP. If the image is scaled by a factor `s`, `cellPx = pixels_per_grid × s`. Walls don't change because they are in cells.
-- **Phone import:** an iPhone can run out of memory on a 60 MB file. Pick: the import button works everywhere, but on a small screen it warns for files over 25 MB and suggests importing on a laptop. The DM's maps are then on the phone through the normal scene sync.
-- **Progress:** show "Reading file", "Converting image", "Saving" so a slow import doesn't look frozen.
+The three real files are **0.6, 1.4 and 5.4 MB**. The largest map is 35 by 20 cells at 100 pixels, which is 3500 by 2000 pixels, well under the 6144 pixel limit. So the earlier 80 MB guess was far too high.
+
+- **Warn above 25 MB.** Show: "This file is large. It may be slow to import, especially on a phone." The DM can continue.
+- **Refuse above 60 MB.** Show: "This file is too big. In Dungeondraft, export at a lower pixels-per-square, then try again." Working decision. It is several times the biggest real file and keeps an iPhone from running out of memory.
+- **Don't build a data URL for the whole file.** Read the file as text, parse the JSON, then turn the `image` string into a `Blob` in chunks, and hand it to `processImageFile`. This avoids holding three copies of the big string at once.
+- **Image size.** `processImageFile(file, MAP_MAX_DIM)` caps each side at 6144 pixels and writes WebP, as the library and "my maps" do (the library design also caps the stored map image at 10 MB). If the image is scaled by a factor `s`, `cellPx = pixels_per_grid × s`. Walls don't change because they are in cells.
+- **Progress.** Show "Reading file", "Converting image", "Saving" so a slow import doesn't look frozen.
 
 ### Where the picture is stored
 
@@ -111,8 +136,8 @@ The same as every battle map today. No new storage:
 
 1. In **Battle map**, choose **Import Dungeondraft map**.
 2. Pick the `.dd2vtt` file.
-3. A summary appears: "Map 40 × 30 squares. 212 wall pieces, 9 doors, 14 lights." with two checkboxes, both on: **Import walls and doors**, **Import lights**.
-4. **Import** creates a new scene. Tokens and fog start empty. Re-importing into an existing scene is open question 8.
+3. A summary appears: "Map 16 × 10 squares. 4 wall lines, 4 doors, 3 lights." with two checkboxes, both on: **Import walls and doors**, **Import lights**. For a file with none, it says "No walls, doors or lights. You can draw walls with the Edit walls tool." Lights are off after import (see "Baked lighting").
+4. **Import** creates a new scene. Tokens and fog start empty. Re-importing into an existing scene comes with step 1B (**Replace walls from a new import**).
 
 ## 2. Data model
 
@@ -160,8 +185,11 @@ interface SceneLightSource {
   dimFt: number        // dim light, measured from the same center
   color?: string       // default warm white
   flicker?: boolean
-  /** Hidden lights don't light the map for players until the DM turns them on. */
+  /** A light is on or off. Lights imported from Dungeondraft start off, because that
+   *  program paints its light into the picture. */
   on?: boolean
+  /** 'light' (default) or 'darkness' (magical darkness, such as the Darkness spell). */
+  kind?: 'light' | 'darkness'
 }
 ```
 
@@ -174,8 +202,26 @@ interface SceneToken {
   // ...existing fields...
   /** A torch or lantern this token carries. */
   light?: { brightFt: number; dimFt: number; color?: string; flicker?: boolean }
-  /** How far this token sees in the dark. Unset on a character = from its sheet. */
-  darkvisionFt?: number | null
+  /** What this token can see with. Unset on a character = read from its sheet.
+   *  The DM can override any value. Unknown keys are kept, so new senses need no migration. */
+  vision?: TokenVision | null
+}
+
+interface TokenVision {
+  /** false = this token gives the party no sight (a hireling, a prop). Default true for player tokens. */
+  sees?: boolean
+  /** Normal sight. Unset = unlimited in light. */
+  sightFt?: number
+  /** Sees dim light as bright and darkness as dim, out to this range. */
+  darkvisionFt?: number
+  /** Senses nearby things without seeing. Ignores walls only for creatures it can reach; see section 4. */
+  blindsightFt?: number
+  /** Sees in all darkness (magical too), through illusions. */
+  truesightFt?: number
+  /** Sees in any darkness, magical darkness included. */
+  devilsSightFt?: number
+  /** Senses through the ground. Reserved; drawn as a map overlay later. */
+  tremorsenseFt?: number
 }
 ```
 
@@ -194,7 +240,7 @@ They are two different things. I keep them separate on purpose.
 
 Why not make portals into door tokens? Tokens are one cell and live in the token list that syncs with every move. Portals are thin lines on a wall, there are many of them, and sight depends on their state. Treating them as tokens would put a lot of geometry into the token sync.
 
-A **link** between the two is possible later. A wall door could carry an optional `doorTokenId`, so opening the front door of the tavern also offers to open the tavern map. I leave it out of the four steps (open question 10).
+A **link** between the two is possible later. A wall door could carry an optional `doorTokenId`, so opening the front door of the tavern also offers to open the tavern map. I leave it out of the four steps (working decision 10 in section 9).
 
 ### What is stored where
 
@@ -203,7 +249,7 @@ A **link** between the two is possible later. A wall door could carry an optiona
 | The map picture | Yes. | Existing `battlemaps` upload. | Yes, as today. |
 | `walls`, `wallDoors`, `lights` (full set) | Yes, inside the `Scene` record. This is a new optional field in an existing JSON record, so there is no new Dexie store and no Dexie version change. | Yes, through the existing scene records sync (the data is just more JSON in the same record). | **Step 1 and 2: no.** Step 3: a filtered copy (see below). |
 | Fog (`revealed`) | Yes. | Yes. | Yes, as today. |
-| Token `light`, `darkvisionFt` | Yes. | With the scene. | Step 3: only the fields the lighting needs, never the notes or links. |
+| Token `light`, `vision` | Yes. | With the scene. | Step 3: only the fields the lighting needs, never the notes or links. |
 | Door state (`open`) | Yes. | With the scene. | Step 3: with the filtered wall copy. |
 
 ### Do players get wall geometry?
@@ -214,12 +260,13 @@ A **link** between the two is possible later. A wall door could carry an optiona
 
 - The DM's device sends a wall piece only if one of its ends touches a cell in the explored (revealed) area.
 - A **secret** door is sent as an ordinary wall until the DM reveals it.
+- **Plainly:** a player's phone receives wall geometry only for areas the party has explored. Explored walls are drawn normally on the player's map. They are not fogged or hidden. A wall in an area the party hasn't reached is never sent.
 - The player's copy has no ids that link to DM notes, no names, and no tokens.
 - Light sources are sent only when they are on and either in or next to the explored area.
 
 This still shows a player a wall they have seen. It does not show a room they haven't. A player who tries hard could see where explored walls end, but that is what the character would see too.
 
-The other option is to send no walls and have the DM's device send a finished picture of what each player sees. It is safest, but it costs many messages while a token moves and breaks smooth light on a phone. I don't recommend it. See open question 3.
+The other option is to send no walls and have the DM's device send a finished picture of what each player sees. It is safest, but it costs many messages while a token moves and breaks smooth light on a phone. I don't recommend it. The owner approved sending explored walls.
 
 **Hidden tokens stay hidden.** The DM's device keeps filtering tokens before they are sent, as `playerVisibleTokens` does now. In step 2 that filter also checks the current line of sight, so a monster in an explored room that no player can see right now is not sent at all.
 
@@ -230,8 +277,9 @@ The `migration-handoff` skill requires additive changes only. Here is the full l
 | Step | SQL needed? | Why |
 | --- | --- | --- |
 | 1. Import | **No.** | The new `Scene` fields are optional JSON inside records that already sync (the account records channel). No Dexie store changes, so no Dexie version bump. The picture uses the existing bucket. Nothing is sent to players. |
+| 1B. Wall and door editor | **No.** | Edits the same optional scene fields as step 1. Nothing new is sent to players. |
 | 2. Automatic fog | **No.** | The result is the existing `shared_scenes.fog` JSON column. The `auto` flag lives inside that JSON. Old clients read `revealed` and ignore the rest. |
-| 3. Lighting and vision | **Yes: one migration.** | Players need the filtered walls, doors and lights, and tokens need to carry light. Proposed, all nullable and additive: `shared_scenes.walls jsonb`, `shared_scenes.wall_doors jsonb`, `shared_scenes.lights jsonb`, `shared_scene_tokens.light jsonb`, `shared_scene_tokens.darkvision_ft integer`. Each `add column if not exists`. No drops, no renames, no NOT NULL. A test file in `supabase/tests/` ends in `ROLLBACK`. The row-level policies on both tables already cover new columns. |
+| 3. Lighting and vision | **Yes: one migration.** | Players need the filtered walls, doors and lights, and tokens need to carry light. Proposed, all nullable and additive: `shared_scenes.walls jsonb`, `shared_scenes.wall_doors jsonb`, `shared_scenes.lights jsonb`, `shared_scene_tokens.light jsonb`, `shared_scene_tokens.vision jsonb`. Vision is one JSON column on purpose: a new sense later is a new key, not a new migration. Each `add column if not exists`. No drops, no renames, no NOT NULL. A test file in `supabase/tests/` ends in `ROLLBACK`. The row-level policies on both tables already cover new columns. |
 | 4. Animation | **No.** | Rendering only. |
 
 Rules that apply to the step 3 migration:
@@ -283,6 +331,17 @@ Both work on the same `revealed` list, so there is one source of truth.
 - The cell test touches only the cells inside the polygon's bounding box. A 40 by 30 map with 10 player tokens should take a few milliseconds.
 - **Risk:** the fog list grows. A 100 by 100 map fully explored is 10,000 keys of about 8 characters, about 80 KB. We push it as one JSON value. If real maps get much bigger, add a compact form (row runs) as a *new* optional field, and keep `revealed` for old clients. Don't change `revealed` itself.
 
+### Per-person fog, added later
+
+The owner wants shared fog now, and per-person fog later, next to it (for example, what one player sees behind a door that only they looked through). Step 2 is built so this is an addition, not a rewrite:
+
+- **Step 2 already works per token.** The sight function takes one token and returns the cells it sees. The shared fog is just the union of every player token's cells. Per-person fog keeps each token's (or each player's) set apart instead of merging them.
+- **Storage.** The shared fog stays as it is (`fog.revealed`, the party's combined memory, which everyone gets). Per-person fog adds a second layer: `fog.byPlayer`, a map from player id to a list of extra cells only that player has seen. The DM's device keeps all of it. A player receives only the shared list and their own list, never another player's.
+- **What a player sees** is the shared fog plus their own layer. Today's behavior is the case where every player's own layer is empty, so a scene without per-person fog looks exactly the same.
+- **Sync.** A player must not receive another player's list, so the DM's side can't put every list in the one shared row. It needs either one row per player, or one extra table with a row per player and a row-level rule that a player reads only their own row. That is a **later migration**, additive, and not part of these steps. It is the only SQL per-person fog needs. Until then the DM's device can keep the layers in memory and on the DM's scene record, which already syncs only to the DM.
+- **Senses fit in.** Each token's sight uses its own `vision` (darkvision, blindsight and the rest), so two players in the same room can already see different distances. Per-person fog only changes what is remembered and shown, not how sight is computed.
+- **What it doesn't change.** The sight code, the walls, the doors and the manual fog tools all stay as they are.
+
 ### Override summary
 
 The DM can always: pause it, paint over it, reveal all, reset, open or lock any door, mark a door secret, or turn it off. Nothing automatic is permanent.
@@ -297,6 +356,13 @@ This follows the D&D 5th edition rules, not Foundry's exact numbers.
 - The map has a **darkness level**. In a dark scene, only lit areas are visible without darkvision.
 - A token **sees** a cell if (1) there is a clear line from the token to the cell, and (2) the cell is lit (by a source, or by the ambient level), or the cell is within the token's **darkvision** range.
 - **Darkvision** treats dim light as bright and darkness as dim, out to its range.
+- **Blindsight** perceives everything inside its range, lit or not. Walls and closed doors still stop it in step 3, as they stop sight.
+- **Truesight** sees in darkness, magical darkness included, out to its range.
+- **Devil's sight** sees in darkness, magical darkness included, out to its range, like truesight but without seeing through illusions. For lighting the two behave the same.
+- **Magical darkness** (the Darkness spell, a darkness area) is a **light source with a darkness flag**: its radius is dark, and normal darkvision can't see into it. Only devil's sight and truesight can. It is part of the same list of sources, so it needs no separate system (`SceneLightSource.kind: 'darkness'`).
+- **Tremorsense** is reserved in the data. Step 3 doesn't draw it.
+
+**Why the data isn't just "darkvision".** Each sense is its own range on `TokenVision`, and the visibility code asks one question per cell: "Does this token have any sense that reaches this cell under this light?" Adding a sense later is a new case in that one function and a new key in the JSON. It doesn't change the sync, the columns or the other senses.
 - Everything stays in feet and converts through the grid's `cellPx`, so it matches the range rings.
 
 ### Where the numbers come from
@@ -307,7 +373,7 @@ This follows the D&D 5th edition rules, not Foundry's exact numbers.
 | Lights placed by hand | A **Light** tool in the board toolbar. Click the map, choose a preset (Torch, Lantern, Light cantrip, Campfire, or custom). |
 | A light a token carries | The token's `light`. The light moves with the token. |
 | Vision range | One default for everyone (normal sight in lit areas is unlimited). |
-| Darkvision | Parsed from the character's `senses` text (for example "Darkvision 60 ft." gives 60). The DM can override it per token with `darkvisionFt`. If nothing is found, 0. |
+| Senses | Parsed from the character's `senses` text into `vision`: "Darkvision 60 ft." gives `darkvisionFt: 60`, and the same for blindsight, truesight, tremorsense and devil's sight. The DM can override any value per token. If nothing is found, the token has normal sight only. |
 | Darkness | `grid.light`, mapped to a number, plus an optional slider. A map imported with `ambient_light` suggests a level. |
 
 ### What each person sees
@@ -329,7 +395,7 @@ A light with `flicker: true` varies its radius by a few percent and its brightne
 | **Light flicker** | See above. It runs at 12 to 15 frames a second, not 60. |
 | **Fog and light changes** | New cells fade in over 300 ms instead of appearing. |
 
-**Reduced motion.** Use the existing `useReducedMotion`. When on, tokens move instantly, doors change state with no swing, lights hold steady and fog changes don't fade. The map is just as usable, only still. There is also a DM setting to turn effects off for everyone at the table (open question 6).
+**Reduced motion.** Use the existing `useReducedMotion`. When on, tokens move instantly, doors change state with no swing, lights hold steady and fog changes don't fade. The map is just as usable, only still. There is also a DM setting to turn effects off for everyone at the table (working decision 7 in section 9).
 
 The existing back arrow on the detail map was tuned to 0.225 s (T-244). I use that as the feel for the other short motions.
 
@@ -342,7 +408,7 @@ The existing back arrow on the detail map was tuned to 0.225 s (T-244). I use th
 - **Step 3** adds one `<canvas>` layer above the map, below tokens, for light. SVG masks with radial gradients per light get slow on phones. The canvas does this:
   1. Fill with the darkness color.
   2. For each light, build its visibility polygon, clip to it, and paint a radial gradient with "erase" mode so the light cuts through the dark.
-  3. Combine with each player's own vision (darkvision) the same way.
+  3. Combine with each player's own vision (darkvision and the other senses) the same way.
 - **Canvas size follows the screen, not the map.** An iPhone limits one canvas to about 16 million pixels, and a 6144 by 6144 map is 37 million. The canvas covers only what's on screen, at device pixel ratio capped at 2 (1 on phones with a large map) and is redrawn when the player pans or zooms.
 - **Step 4** uses CSS transitions for tokens and doors where they work, and one animation frame loop that runs **only while something is flickering or moving**. When nothing moves, no loop runs and the battery is saved.
 
@@ -373,19 +439,32 @@ I can't measure it from here, and there is no iOS Simulator on this PC. The plan
 
 ## 7. Staging
 
-Each step ships alone and the next doesn't depend on a later one. Sizes: small, medium, large.
+Each step ships alone and the next doesn't depend on a later one. Step 1B ships after step 1 and before step 2. Sizes: small, medium, large.
 
 ### Step 1: Import with walls, doors and lights stored and drawn
 
 - **The owner sees:** an **Import Dungeondraft map** button. A new scene with the picture and grid in the right place. A toggle **Show walls, doors and lights** that draws them over the map for the DM. Clicking a door opens or closes it (drawn differently). Players see no change.
 - **Size:** medium.
 - **Tickets (suggested):**
-  1. Parse and check a `.dd2vtt` file (pure code, with tests and sample files).
+  1. Parse and check a `.dd2vtt` file (pure code, with tests; the three real files are the test samples, and one must be image-only).
   2. Import screen, progress, limits and the new scene.
   3. Store `walls`, `wallDoors` and `lights` on the scene (types and tests).
   4. Draw them for the DM, plus the door click.
-- **Risks:** huge files and memory on phones. My format notes are unchecked until a real file is tried. A wrong scale would put every wall in the wrong place, so the first ticket checks scale against a real export.
+- **Risks:** memory on phones (the real files are small, so this is low). Closed boxes that run past the map edge must not break anything. An image-only file must still import. Imported lights stay off, so the DM isn't confused by double light.
 - **SQL:** none.
+
+### Step 1B: Wall and door editor
+
+- **The owner sees:** an **Edit walls** tool on the battle map. The DM can draw a wall by clicking points (it snaps to grid corners and edges, with a hold-a-key option for free placement), drag an end point, split or delete a piece, and draw a **door** on a wall. Click a wall or door to set its type: **wall**, **door**, **secret door**, **window** (stored now, used later), plus **locked** on a door. Works on imported walls too, so a bad wall from Dungeondraft can be fixed. A map with no walls (like the desert camp) gets walls drawn by hand, or none at all. Undo and redo for the edit session. Players see no change.
+- **Size:** medium to large. The drawing, snapping and selecting is the bulk. It works on a phone with taps, but the tool is meant for a laptop.
+- **Tickets (suggested):**
+  1. Wall editing in code: add, move, split, delete and join pieces, with tests (pure functions).
+  2. Draw and select on the board (snapping, handles, selection).
+  3. Door tool and the type panel (wall, door, secret, window, locked).
+  4. Undo and redo, and **Replace walls from a new import** on an existing scene (so tokens and fog stay).
+- **Risks:** touch input on a small screen, and a wall piece drawn with a tiny gap that lets sight leak. The editor shows gaps (two ends that almost touch) and offers to join them.
+- **SQL:** none. Walls are part of the scene record that already syncs.
+- **Why before step 2:** automatic fog needs walls, and many maps have none.
 
 ### Step 2: Automatic fog
 
@@ -401,13 +480,13 @@ Each step ships alone and the next doesn't depend on a later one. Sizes: small, 
 
 ### Step 3: Lighting and vision
 
-- **The owner sees:** a darkness setting, a **Light** tool and presets (Torch, Lantern, Campfire), lights from the import, tokens that carry a torch, darkvision read from the character sheet, and a player view with real darkness, soft lit circles, and gray memory of explored rooms. A DM toggle shows what players see.
+- **The owner sees:** a darkness setting, a **Light** tool and presets (Torch, Lantern, Campfire), lights from the import (off until the DM turns on **Dynamic lighting**, because Dungeondraft paints its light into the picture), tokens that carry a torch, darkvision and other senses read from the character sheet, and a player view with real darkness, soft lit circles, and gray memory of explored rooms. A DM toggle shows what players see.
 - **Size:** large.
 - **Tickets:**
   1. The migration and test file (**the owner runs the SQL**), plus the filtered wall and light copy sent to players.
   2. The canvas lighting layer and the DM's view.
   3. The Light tool, presets and the token light field.
-  4. Darkvision from sheets, per-token override, and the quality switch.
+  4. Senses from sheets (darkvision, blindsight, truesight, devil's sight), per-token override, magical darkness, and the quality switch.
   5. Player rendering and iPhone checks.
 - **Risks:** phone speed (largest risk), leaking wall layout (the filter must be tested), and an old tab on `main` meeting a scene with the new columns (it must ignore them).
 - **SQL:** **yes**, one additive migration (section 2).
@@ -434,26 +513,38 @@ Token easing and the door swing can ship before step 3. Only flicker needs it. I
 | **C. The DM's device sends each player a finished vision picture** | No wall data on player devices. Heavy traffic on every move and lag on phones. | No. |
 | **D. Use a ready-made engine (a Foundry-like library)** | Less math to write. Adds a large dependency and bundle cost on phones, and fits our grid and sync badly. | No. The math is small and we already own the grid. |
 
-## 9. Open questions for the owner
+## 9. Decisions and open questions
 
-1. **Order.** Is the four-step order right, or do you want motion (token glide, door swing) before lighting? My pick: keep the order, and offer token glide as an early extra. It is small and works on its own.
-2. **Do player tokens each have their own view?** Today the party shares one fog. My pick: one shared fog for the party, with each player's own light drawn on their own phone in step 3. Per-player fog is a bigger job.
-3. **Is it acceptable to send walls to players in step 3?** My pick: yes, only walls the party has explored, with secret doors sent as plain walls. The safer option has the DM's device send finished pictures, but it is slow on phones.
-4. **Should closed doors ever be seen through?** My pick: never. Windows (a wall kind) let light through later.
-5. **Darkvision source.** My pick: read the number from the character's senses text, and let the DM override per token. The alternative is a number field on every character.
-6. **Motion switch for the table.** My pick: respect each person's device setting, and add one DM switch **Reduce effects for everyone** for slow phones. Is that enough?
-7. **A wall drawing tool.** Maps made without Dungeondraft have no walls. My pick: not in steps 1 to 4. Add a small "draw a wall" tool as a later ticket if you also run maps from other sources.
-8. **Re-import.** If you fix a wall in Dungeondraft, how should re-importing work? My pick: import into a new scene only in step 1, then add "Replace walls on this scene" later so tokens and fog stay.
-9. **Real files.** Please send one or two `.dd2vtt` exports (your largest included) so I can check the format and the size limit (my pick is 80 MB) against real maps.
-10. **Link a wall door to a door token.** My pick: not in these steps. Say if "open the tavern door, offer the tavern map" is something you want.
-11. **Does walls block walking?** My pick: not yet. The range ring could stop at walls later by reusing `rangePath`.
-12. **Baked lighting.** Many Dungeondraft maps are exported with light already painted in. My pick: let the DM choose on import whether to keep our lights on top, with "off" as the default for a baked map.
+### Decided by the owner
+
+1. **Order.** The four steps stay in order. The wall editor (step 1B) is added after step 1.
+2. **Fog.** One shared fog for now. Per-person fog is added later next to it (section 3). Vision covers darkvision, blindsight, truesight, devil's sight and magical darkness.
+3. **Walls to players.** Approved. Players' phones get wall geometry only for areas the party has explored, and explored walls are drawn normally.
+4. **Closed doors.** Never seen through. Windows come later.
+5. **Darkvision source.** Read from the sheet's senses text, with a per-token DM override.
+6. **Wall drawing tool.** Wanted. It is step 1B, with editing of imported walls and doors.
+
+### Working decisions (these stand unless the owner objects)
+
+7. **Motion switch.** Respect each device's reduced-motion setting, and add one DM switch **Reduce effects for everyone** for slow phones.
+8. **Re-import.** Step 1 imports into a new scene. Step 1B adds **Replace walls from a new import** so tokens and fog stay.
+9. **File limits.** Warn above 25 MB and refuse above 60 MB. The three real files are 0.6 to 5.4 MB.
+10. **Door link.** A wall door does not link to a door token in these steps. A later change can offer "open the tavern door, offer the tavern map".
+11. **Walls and walking.** Walls don't block token movement yet. The range ring could stop at walls later by reusing `rangePath`.
+12. **Baked lighting.** Imported lights start off and Dynamic lighting is off by default, because Dungeondraft paints the light into the picture. The DM turns ours on per scene and per light.
+13. **Per-person fog storage.** When it's built, it needs a later additive migration (one row per player). Not part of these steps.
+
+### Still open
+
+- **Window behavior.** A window lets light and sight through but stops a body. Should a later step let players see through a window into a lit room? My pick: yes, in a later step after step 3.
+- **Replace painted light.** Should a DM be able to hide the painted light in an image? No tool does this without editing the picture. My pick: no, and keep the darkness slider at 30 to 50 percent on baked maps.
+- **Blindsight through walls.** My pick: blocked by walls, as sight is, in step 3.
 
 ## What I could not verify
 
-- The exact `.dd2vtt` field names and units. I wrote them from my understanding of the Universal VTT format, with no sample file to hand. Step 1's first ticket must test against a real export.
-- Real map sizes, so the 80 MB limit and the 25 MB phone warning are guesses.
-- Phone speed. There is no iOS Simulator here.
-- The Realtime message size limit for the `shared_scenes` row when fog or walls are large.
-- Whether D&D Beyond imports always fill the "Darkvision N ft." text. Characters made by hand may not have it.
-- No code was run. Everything above comes from reading the files named in "What the code does today".
+- **Field names and units** are confirmed against three real files (`Tavern Interior`, `Dungeon 1`, `Desert_Camp_1`), all `format` 0.3. I didn't read the files whole. Other Dungeondraft versions, a file with `objects_line_of_sight` filled in, or a file with `map_origin` not at 0, 0 are untested. The parser must ignore unknown keys and tolerate a missing section.
+- **Real map sizes beyond these three.** The 25 MB warning and 60 MB limit are set well above the real files. Maps with larger grids could change this.
+- **Phone speed.** There is no iOS Simulator here. The owner tests step 3 on their iPhone.
+- **The Realtime message size limit** for the `shared_scenes` row when fog or walls are large.
+- **Whether D&D Beyond imports always fill the "Darkvision N ft." text.** Characters made by hand may not have it. Other senses are even less likely to be there.
+- **No code was run.** Everything else comes from reading the files named in "What the code does today".
