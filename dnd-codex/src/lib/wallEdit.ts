@@ -50,15 +50,28 @@ export function addRun(walls: SceneWall[], points: Pt[], gen: IdGen = defaultId)
   return out
 }
 
+/**
+ * A door picture from a Dungeondraft file is placed for the door's original end points (T-251).
+ * Moving an end drops the picture and its swing; the door stays as a plain door. Simpler and safer
+ * than stretching a picture to fit, which would distort it.
+ */
+function dropPictureIfMoved<T extends Seg>(before: T, after: T): T {
+  if (!('anim' in after) || (same(before.a, after.a) && same(before.b, after.b))) return after
+  const { anim: _anim, ...rest } = after as T & { anim?: unknown }
+  return rest as unknown as T
+}
+
 /** Moves every piece end that sits on `from` to `to`. A piece that shrinks to nothing goes away. */
 export function moveEndpoint<T extends Seg>(items: T[], from: Pt, to: Pt): T[] {
   const dest = pt(to)
   return items
-    .map((w) => ({
-      ...w,
-      a: same(w.a, from) ? dest : w.a,
-      b: same(w.b, from) ? dest : w.b,
-    }))
+    .map((w) =>
+      dropPictureIfMoved(w, {
+        ...w,
+        a: same(w.a, from) ? dest : w.a,
+        b: same(w.b, from) ? dest : w.b,
+      }),
+    )
     .filter((w) => dist(w.a, w.b) >= SAME)
 }
 
@@ -68,7 +81,7 @@ export function movePieceEnd<T extends Seg>(items: T[], id: string, end: 'a' | '
   if (!piece) return items
   if (withJoined) return moveEndpoint(items, piece[end], to)
   const dest = pt(to)
-  return items.map((w) => (w.id === id ? { ...w, [end]: dest } : w)).filter((w) => dist(w.a, w.b) >= SAME)
+  return items.map((w) => (w.id === id ? dropPictureIfMoved(w, { ...w, [end]: dest }) : w)).filter((w) => dist(w.a, w.b) >= SAME)
 }
 
 /** The closest point to `p` on the segment `a`-`b`, and how far along (0 to 1). */

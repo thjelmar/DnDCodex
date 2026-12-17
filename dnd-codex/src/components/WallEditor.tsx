@@ -432,6 +432,11 @@ export function WallEditBar({ ed }: { ed: WallEditor }) {
               <input type="checkbox" data-testid="we-locked" checked={!!(ed.selected as { locked?: boolean }).locked} onChange={(e) => ed.setLocked(e.target.checked)} /> Locked
             </label>
           )}
+          {isDoor && (ed.selected as { anim?: unknown }).anim !== undefined && (
+            <span className="faint" style={{ flexBasis: '100%', fontSize: 12 }} data-testid="we-anim-note">
+              This door has a picture. Moving either end removes the picture and keeps a plain door.
+            </span>
+          )}
           <button type="button" className="btn danger small" style={btn} data-testid="we-delete" onClick={ed.removeSelected} title="Delete (Delete key)">
             <Icon name="trash" size={13} color="inherit" /> Delete
           </button>
