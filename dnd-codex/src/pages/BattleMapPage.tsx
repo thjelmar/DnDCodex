@@ -17,7 +17,7 @@ import { CreditText } from '../components/CreditText'
 import { libraryAvailable } from '../lib/battleLibrary'
 import { useFromMyMaps } from '../components/MyMaps'
 import { useDd2vttImport } from '../components/Dd2vttImport'
-import { WallsOverlay } from '../components/WallsOverlay'
+import { DmBoardDoors } from '../components/DmBoardDoors'
 import { useWallEditor, WallEditBar } from '../components/WallEditor'
 import type { WallData } from '../lib/wallEdit'
 import { usePublisher } from '../lib/libraryPublish'
@@ -1856,13 +1856,14 @@ export function SceneEditor({
                 ring={rangeRing}
                 tokens={boardTokens}
               />
-              {(showWalls || wallsEditing) && !preview && (hasWallData || wallsEditing) && (
-                <WallsOverlay
+              {(wallDoors.some((d) => d.anim) || (!preview && (hasWallData || wallsEditing))) && (
+                <DmBoardDoors
+                  showMarkers={!preview && (showWalls || wallsEditing)}
                   grid={grid}
-                  walls={wallsEditing ? wallEditor.display.walls : walls}
-                  wallDoors={wallsEditing ? wallEditor.display.wallDoors : wallDoors}
+                  walls={wallsEditing && !preview ? wallEditor.display.walls : walls}
+                  wallDoors={wallsEditing && !preview ? wallEditor.display.wallDoors : preview ? wallDoors.filter((d) => !d.secret) : wallDoors}
                   lights={lights}
-                  onToggleDoor={wallsEditing ? undefined : toggleWallDoor}
+                  onToggleDoor={wallsEditing || preview ? undefined : toggleWallDoor}
                 />
               )}
               {wallsEditing && !preview && wallEditor.layer}

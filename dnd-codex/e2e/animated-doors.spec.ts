@@ -119,3 +119,34 @@ test('with reduced motion the door jumps to its new state', async ({ page }) => 
   await expect(door).toHaveAttribute('data-swinging', 'false')
   await expect(page.getByTestId('door-picture')).toHaveAttribute('data-progress', '1.00')
 })
+
+// T-253: door art is map art. It shows with the wall markers off, and a click still swings the door.
+test('with the markers off the door picture still shows and a click opens the door', async ({ page }) => {
+  const cid = await newCampaign(page)
+  await page.goto(`/#/campaign/${cid}/battlemap`)
+  await page.getByTestId('dd2vtt-open').click()
+  await pick(page, 'Animated.dd2vtt', dd2vtt())
+  await expect(page.getByTestId('dd2vtt-summary')).toContainText('1 door (1 animated)')
+  await page.getByTestId('dd2vtt-go').click()
+  await expect(page.getByTestId('door-picture')).toHaveCount(1)
+  await expect(page.getByTestId('walls-overlay')).toHaveCount(0)
+  await expect(page.getByTestId('overlay-wall')).toHaveCount(0)
+
+  const door = page.getByTestId('door-art')
+  await expect(door).toHaveAttribute('data-open', 'false')
+  await door.dispatchEvent('click')
+  await expect(door).toHaveAttribute('data-open', 'true')
+  await expect(page.getByTestId('door-picture')).toHaveAttribute('data-progress', '1.00')
+  await expect(page.getByTestId('walls-overlay')).toHaveCount(0)
+
+  // The click target is at least 44px wide on screen.
+  const hit = page.locator('[data-testid="door-art"] line').first()
+  expect(Number(await hit.getAttribute('stroke-width'))).toBeGreaterThanOrEqual(44)
+
+  // Turning the markers on adds the markers and keeps one picture.
+  await page.getByRole('button', { name: 'More actions' }).click()
+  await page.getByTestId('walls-toggle').click()
+  await expect(page.getByTestId('walls-overlay')).toBeVisible()
+  await expect(page.getByTestId('door-picture')).toHaveCount(1)
+  await expect(page.getByTestId('overlay-door')).toHaveAttribute('data-open', 'true')
+})
