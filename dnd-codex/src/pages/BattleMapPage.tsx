@@ -16,6 +16,8 @@ import { BattleLibrary } from '../components/BattleLibrary'
 import { CreditText } from '../components/CreditText'
 import { libraryAvailable } from '../lib/battleLibrary'
 import { useFromMyMaps } from '../components/MyMaps'
+import { useDd2vttImport } from '../components/Dd2vttImport'
+import { WallsOverlay } from '../components/WallsOverlay'
 import { usePublisher } from '../lib/libraryPublish'
 import { PublishToLibraryModal } from '../components/LibraryPublish'
 import { EntityImage } from '../components/EntityImage'
@@ -93,7 +95,7 @@ import type { DoorArrival } from '../lib/liveDoor'
 import { moveParty } from '../lib/doorParty'
 import { play, reducedMotion } from '../components/WorldMapStage'
 import { clipBoard, doorBoard } from '../lib/doorZoom'
-import type { Campaign, Id, Scene, SceneFog, SceneGrid, SceneGroup, SceneTemplate, SceneToken, TemplateShape, TokenCombat, TokenKind, TokenShape, TokenTerrain } from '../db/types'
+import type { Campaign, Id, Scene, SceneFog, SceneGrid, SceneGroup, SceneTemplate, SceneToken, SceneWallDoor, TemplateShape, TokenCombat, TokenKind, TokenShape, TokenTerrain } from '../db/types'
 
 /** Quick-add palette for non-NPC object tokens (T-21). Each drops a labeled,
  *  emoji-faced token; squares read better for built things (boats, doors). */
@@ -264,6 +266,7 @@ export function BattleMapPage() {
   const canBrowse = libraryAvailable()
   // "From My maps" (T-231): the user's own saved maps, copied into this campaign.
   const myMaps = useFromMyMaps(campaign.id, (scene) => pickScene(scene.id))
+  const dd2vtt = useDd2vttImport(campaign.id, (scene) => pickScene(scene.id))
   const publisher = usePublisher()
   const [publishOpen, setPublishOpen] = useState(false)
   const [publishedNote, setPublishedNote] = useState<string | null>(null)
@@ -288,6 +291,9 @@ export function BattleMapPage() {
               <Icon name="image" size={15} /> From My maps
             </button>
           )}
+          <button className="btn" style={{ width: '100%', marginBottom: 12 }} onClick={dd2vtt.open} data-testid="dd2vtt-open">
+            <Icon name="upload" size={15} /> Import Dungeondraft map
+          </button>
           {scenes?.length === 0 && <p className="faint">No battle maps yet.</p>}
           {scenes?.map((s) => (
             <div
@@ -333,6 +339,7 @@ export function BattleMapPage() {
             onNewScene={add}
             onBrowseLibrary={canBrowse ? () => setLibOpen(true) : undefined}
             onFromMyMaps={myMaps.open}
+            onImportDd2vtt={dd2vtt.open}
             fullScreen={fullScreen}
             panels={panels}
             doorBar={
@@ -382,6 +389,7 @@ export function BattleMapPage() {
         />
       )}
       {myMaps.panel}
+      {dd2vtt.panel}
       {libOpen && (
         <SidePanel title="Battle map library" onClose={() => setLibOpen(false)}>
           <BattleLibrary
@@ -424,6 +432,7 @@ export function SceneEditor({
   onNewScene,
   onBrowseLibrary,
   onFromMyMaps,
+  onImportDd2vtt,
   fullScreen,
   panels,
   doorBar,
@@ -451,6 +460,8 @@ export function SceneEditor({
   onBrowseLibrary?: () => void
   /** Opens the "From My maps" panel (omitted in the demo). */
   onFromMyMaps?: () => void
+  /** Opens the Dungeondraft import panel (Battle Map tab only). */
+  onImportDd2vtt?: () => void
   /** Keeps full screen when the parent swaps this editor for another map's. */
   fullScreen?: KeepFullScreen
   /** Keeps the side panel as it was when the parent swaps this editor for another map's. */
@@ -498,20 +509,24 @@ export function SceneEditor({
   const [fog, setFog] = useState<SceneFog>(scene.fog ?? { enabled: false, revealed: [] })
   const [templates, setTemplates] = useState<SceneTemplate[]>(scene.templates ?? [])
   const [groups, setGroups] = useState<SceneGroup[]>(scene.groups ?? [])
+  // Wall doors open and close from the board (T-246). Walls and lights are only read here.
+  const [wallDoors, setWallDoors] = useState<SceneWallDoor[]>(scene.wallDoors ?? [])
+  const [showWalls, setShowWalls] = useState(false)
+  const hasWallData = !!(scene.walls?.length || scene.wallDoors?.length || scene.lights?.length)
   const dirty = useRef(false)
   // The latest unsaved draft, flushed on unmount (e.g. switching Run mode's
   // pane or map inside the 400ms debounce) so the last edit isn't lost.
   const unsaved = useRef<Partial<Scene> | null>(null)
   useEffect(() => {
     if (!dirty.current) return
-    const patch = { name, grid, tokens, imageId, width: size.width, height: size.height, fog, templates, groups }
+    const patch = { name, grid, tokens, imageId, width: size.width, height: size.height, fog, templates, groups, ...(scene.wallDoors ? { wallDoors } : {}) }
     unsaved.current = patch
     const t = setTimeout(() => {
       unsaved.current = null
       updateScene(scene.id, patch)
     }, 400)
     return () => clearTimeout(t)
-  }, [name, grid, tokens, imageId, size, fog, templates, groups, scene.id])
+  }, [name, grid, tokens, imageId, size, fog, templates, groups, wallDoors, scene.id])
   useEffect(
     () => () => {
       if (unsaved.current) updateScene(scene.id, unsaved.current)
@@ -1782,18 +1797,34 @@ export function SceneEditor({
         }
       : null
 
+  function toggleWallDoor(id: string) {
+    touch()
+    setWallDoors((ds) => ds.map((d) => (d.id === id && !d.locked ? { ...d, open: !d.open } : d)))
+  }
+
   const board = (
         <Tabletop
           pings={pings}
           overlays={
-            <BoardOverlays
-              grid={grid}
-              width={size.width}
-              height={size.height}
-              viewer="dm"
-              ring={rangeRing}
-              tokens={boardTokens}
-            />
+            <>
+              <BoardOverlays
+                grid={grid}
+                width={size.width}
+                height={size.height}
+                viewer="dm"
+                ring={rangeRing}
+                tokens={boardTokens}
+              />
+              {showWalls && !preview && hasWallData && (
+                <WallsOverlay
+                  grid={grid}
+                  walls={scene.walls ?? []}
+                  wallDoors={wallDoors}
+                  lights={scene.lights ?? []}
+                  onToggleDoor={toggleWallDoor}
+                />
+              )}
+            </>
           }
           width={size.width}
           height={size.height}
@@ -2652,6 +2683,16 @@ export function SceneEditor({
                     <BmIcon name="map" size={16} /> From My maps
                   </button>
                 )}
+                {onImportDd2vtt && (
+                  <button type="button" role="menuitem" className="bm-item" data-testid="dd2vtt-open-menu" onClick={() => { close(); onImportDd2vtt() }}>
+                    <BmIcon name="upload" size={16} /> Import Dungeondraft map
+                  </button>
+                )}
+                {hasWallData && (
+                  <button type="button" role="menuitemcheckbox" aria-checked={showWalls} className={`bm-item${showWalls ? ' on' : ''}`} data-testid="walls-toggle" onClick={() => { close(); setShowWalls((v) => !v) }}>
+                    <BmIcon name="eye" size={16} /> Show walls, doors and lights
+                  </button>
+                )}
                 <button
                   type="button"
                   role="menuitem"
@@ -2976,6 +3017,16 @@ export function SceneEditor({
           {onBrowseLibrary && (
             <button className="btn small" onClick={onBrowseLibrary} title="Browse the battle map library">
               <Icon name="map" size={14} /> {tight ? null : 'Library'}
+            </button>
+          )}
+          {onImportDd2vtt && (
+            <button className="btn small" onClick={onImportDd2vtt} title="Import a Dungeondraft map (.dd2vtt)" style={{ minHeight: 44 }}>
+              <Icon name="upload" size={14} /> {tight ? null : 'Import Dungeondraft map'}
+            </button>
+          )}
+          {hasWallData && (
+            <button className={`btn small${showWalls ? ' primary' : ''}`} aria-pressed={showWalls} data-testid="walls-toggle-classic" onClick={() => setShowWalls((v) => !v)} title="Draw the walls, doors and lights over the map. Only you see them." style={{ minHeight: 44 }}>
+              <Icon name="eye" size={14} color={showWalls ? 'inherit' : undefined} /> {tight ? null : 'Show walls, doors and lights'}
             </button>
           )}
         </div>
