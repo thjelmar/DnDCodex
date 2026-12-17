@@ -135,6 +135,8 @@ interface Props {
   onBoardTap?: (p: { x: number; y: number }, mods: { alt: boolean }) => void
   /** The pointer's board position while `wallTool` is on, or null when it leaves. */
   onBoardHover?: (p: { x: number; y: number } | null) => void
+  /** A right-click on the board while wallTool is on (T-252): ends the wall run; the browser menu stays closed. */
+  onBoardContext?: () => void
 }
 
 /** A token's drawn radius: its footprint less a thin margin. */
@@ -216,6 +218,7 @@ export function Tabletop({
   wallTool,
   onBoardTap,
   onBoardHover,
+  onBoardContext,
 }: Props) {
   const iconPaths = useTokenIconPaths()
   const clampRef = useRef<(tx: number, ty: number, k: number) => { tx: number; ty: number }>((tx, ty) => ({ tx, ty }))
@@ -953,6 +956,7 @@ export function Tabletop({
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerCancel}
         onPointerLeave={() => { setFogHover(null); onBoardHover?.(null) }}
+        onContextMenu={wallTool ? (e) => { e.preventDefault(); onBoardContext?.() } : undefined}
         onKeyDown={onKeyDown}
         aria-label="Battle map board"
       >
