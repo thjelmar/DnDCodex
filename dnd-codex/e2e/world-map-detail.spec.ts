@@ -84,13 +84,13 @@ test.describe('world map detail maps: editor', () => {
     expect(supabaseRequests).toEqual([])
   })
 
-  test('a single click selects the pin; Open in the inspector zooms in; Escape and browser back close', async ({ page }) => {
+  test('a single click selects the pin; Open detailed map on its pop-up zooms in; Escape and browser back close', async ({ page }) => {
     await openDemoMap(page)
     await detailPin(page).click()
     await expect(page).toHaveURL(new RegExp(`worldmap$`))
     await expect(page.locator('.worldmap-inspector')).toContainText('Detail map')
 
-    await page.locator('.worldmap-inspector').getByRole('button', { name: 'Open', exact: true }).click()
+    await page.locator('.worldmap-pin-popup').getByRole('button', { name: 'Open detailed map' }).click()
     await expect(page).toHaveURL(new RegExp(`map=${DETAIL}`))
     await expect(topPins(page)).toHaveCount(3, { timeout: SETTLE * 2 })
 
@@ -185,6 +185,78 @@ test.describe('world map detail maps: phone', () => {
   })
 })
 
+// Pan and pin toggle (T-241): left-drag pans; pins are only added while "Add pins" is on.
+test.describe('world map: pan and the Add pins toggle', () => {
+  test.use({ viewport: { width: 1280, height: 900 } })
+
+  const topCanvas = (page: Page) => page.locator('.wm-layer:not(.is-covered) .worldmap-canvas')
+  const addToggle = (page: Page) => page.getByRole('button', { name: 'Add pins' })
+  const pinCount = (page: Page) => page.locator('.wm-layer .worldmap-pin').count()
+
+  test('left-drag pans the map and adds no pin; the toggle starts off', async ({ page }) => {
+    await openDemoMap(page)
+    await expect(addToggle(page)).toHaveAttribute('aria-pressed', 'false')
+    const before = await firstPinPos(page)
+    const n = await pinCount(page)
+    const box = await topCanvasBox(page)
+    await page.mouse.move(box.x + 40, box.y + 40)
+    await page.mouse.down()
+    await page.mouse.move(box.x + 140, box.y + 90, { steps: 5 })
+    await page.mouse.up()
+    const after = await firstPinPos(page)
+    expect(after[0] - before[0]).toBe(100)
+    expect(after[1] - before[1]).toBe(50)
+    expect(await pinCount(page)).toBe(n)
+  })
+
+  test('with the toggle off, clicking an empty spot adds nothing', async ({ page }) => {
+    await openDemoMap(page)
+    const n = await pinCount(page)
+    const box = await topCanvasBox(page)
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2 + 150)
+    expect(await pinCount(page)).toBe(n)
+  })
+
+  test('with the toggle on, clicking the map adds a pin; turning it off stops that', async ({ page }) => {
+    await openDemoMap(page)
+    const n = await pinCount(page)
+    await addToggle(page).click()
+    await expect(addToggle(page)).toHaveAttribute('aria-pressed', 'true')
+    const box = await topCanvasBox(page)
+    const spot = { x: box.x + box.width / 2, y: box.y + box.height / 2 + 150 }
+    await page.mouse.click(spot.x, spot.y)
+    expect(await pinCount(page)).toBe(n + 1)
+    await addToggle(page).click()
+    await page.mouse.click(spot.x + 80, spot.y)
+    expect(await pinCount(page)).toBe(n + 1)
+  })
+
+  test('a pin with a detail map shows Open detailed map on its pop-up; the inspector has no such button', async ({ page }) => {
+    await openDemoMap(page)
+    await expect(page.locator('.worldmap-pin-popup')).toHaveCount(0)
+    await detailPin(page).click()
+    await expect(page.locator('.worldmap-pin-popup').getByRole('button', { name: 'Open detailed map' })).toBeVisible()
+    await expect(page.locator('.worldmap-inspector').getByRole('button', { name: 'Open', exact: true })).toHaveCount(0)
+    await expect(page.locator('.worldmap-inspector').getByRole('button', { name: 'Open detailed map' })).toHaveCount(0)
+  })
+
+  test('a pin without a detail map has no pop-up', async ({ page }) => {
+    await openDemoMap(page)
+    await page.locator('.wm-layer .worldmap-pin:not(.has-detail)').first().click()
+    await expect(page.locator('.worldmap-pin-popup')).toHaveCount(0)
+  })
+})
+
+test.describe('world map: touch', () => {
+  test.use({ viewport: { width: 820, height: 1000 }, hasTouch: true })
+
+  test('tapping a pin opens its pop-up', async ({ page }) => {
+    await openDemoMap(page)
+    await detailPin(page).tap()
+    await expect(page.locator('.worldmap-pin-popup').getByRole('button', { name: 'Open detailed map' })).toBeVisible()
+  })
+})
+
 // --- Editor on a real (non-demo) campaign: the demo blocks image uploads ---------
 
 const DM_CID = 'dm-camp-1'
@@ -228,7 +300,7 @@ test.describe('world map detail maps: editor on a real campaign', () => {
     await expect(inspector.getByLabel('Detail map name')).toHaveValue('Harbor')
     await expect(page.locator('.worldmap-pin.has-detail')).toHaveCount(1)
 
-    await inspector.getByRole('button', { name: 'Open', exact: true }).click()
+    await page.locator('.worldmap-pin-popup').getByRole('button', { name: 'Open detailed map' }).click()
     await expect(page).toHaveURL(/map=/)
     await expect(crumbs(page)).toContainText('Realm of Test')
     await expect(crumbs(page)).toContainText('Harbor')

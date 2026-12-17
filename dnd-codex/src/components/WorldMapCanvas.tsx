@@ -25,6 +25,8 @@ interface WorldMapCanvasProps {
   selectedPinId?: string | null
   onSelectPin?: (id: string | null) => void
   onAddPin?: (x: number, y: number) => void
+  /** Editor only: while true, a click on empty map drops a pin. Off, a click adds nothing. */
+  addingPins?: boolean
   onMovePin?: (id: string, x: number, y: number) => void
   /** True for a pin that opens a detail map (T-94). Those pins show a map glyph. */
   openable?: (pin: WorldPin) => boolean
@@ -46,6 +48,7 @@ export const WorldMapCanvas = forwardRef<WorldMapCanvasHandle, WorldMapCanvasPro
   selectedPinId = null,
   onSelectPin,
   onAddPin,
+  addingPins = false,
   onMovePin,
   openable,
   onOpenPin,
@@ -67,6 +70,9 @@ export const WorldMapCanvas = forwardRef<WorldMapCanvasHandle, WorldMapCanvasPro
   tRef.current = t
   const pinsRef = useRef(pins)
   pinsRef.current = pins
+  // The editor's pop-up: shown on the selected pin when it opens a detail map.
+  const selPin = editable && selectedPinId ? pins.find((p) => p.id === selectedPinId) : undefined
+  const popupPin = selPin && openable?.(selPin) ? selPin : undefined
   const imgW = width || 1000
   const imgH = height || 700
   useImperativeHandle(handle, () => ({
@@ -206,7 +212,7 @@ export const WorldMapCanvas = forwardRef<WorldMapCanvasHandle, WorldMapCanvasPro
     if (!d) return
     if (d.kind === 'pan' && !d.moved) {
       // A click on empty map: place a pin (edit mode) or clear selection.
-      if (editable && imageUrl && onAddPin) {
+      if (editable && addingPins && imageUrl && onAddPin) {
         const n = toNorm(e.clientX, e.clientY)
         if (n.x >= 0 && n.x <= 1 && n.y >= 0 && n.y <= 1) onAddPin(n.x, n.y)
       } else {
@@ -223,7 +229,7 @@ export const WorldMapCanvas = forwardRef<WorldMapCanvasHandle, WorldMapCanvasPro
       onPointerMove={onMove}
       onPointerUp={onUp}
       onPointerCancel={onCancel}
-      style={{ cursor: editable ? 'crosshair' : 'grab' }}
+      style={{ cursor: editable && addingPins ? 'crosshair' : 'grab' }}
     >
       {imageUrl ? (
         <>
@@ -272,6 +278,19 @@ export const WorldMapCanvas = forwardRef<WorldMapCanvasHandle, WorldMapCanvasPro
               </button>
             )
           })}
+          {editable && popupPin && (
+            // Pointer events stop here so a tap on the pop-up never pans the board or clears the selection.
+            <div
+              className="worldmap-pin-popup"
+              style={{ left: t.tx + popupPin.x * imgW * t.k, top: t.ty + popupPin.y * imgH * t.k }}
+              onPointerDown={(e) => e.stopPropagation()}
+              onPointerUp={(e) => e.stopPropagation()}
+            >
+              <button className="btn small" onClick={() => onOpenPin?.(popupPin)}>
+                <Icon name="map" size={13} /> Open detailed map
+              </button>
+            </div>
+          )}
         </>
       ) : (
         <div className="worldmap-empty-hint">No map image yet.</div>

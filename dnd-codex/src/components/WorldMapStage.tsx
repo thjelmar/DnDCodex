@@ -69,6 +69,7 @@ export function WorldMapStage({
   selectedPinId = null,
   onSelectPin,
   onAddPin,
+  addingPins = false,
   onMovePin,
 }: {
   maps: StageMap[]
@@ -81,6 +82,7 @@ export function WorldMapStage({
   selectedPinId?: string | null
   onSelectPin?: (id: string | null) => void
   onAddPin?: (x: number, y: number) => void
+  addingPins?: boolean
   onMovePin?: (id: string, x: number, y: number) => void
 }) {
   const byId = useMemo(() => new Map(maps.map((m) => [m.id, m])), [maps])
@@ -177,6 +179,7 @@ export function WorldMapStage({
               selectedPinId={isTop ? selectedPinId : null}
               onSelectPin={isTop ? onSelectPin : undefined}
               onAddPin={isTop ? onAddPin : undefined}
+              addingPins={isTop && addingPins}
               onMovePin={isTop ? onMovePin : undefined}
               openable={(p) => !!p.detailMapId && byId.has(p.detailMapId)}
               onOpenPin={(p) => { if (p.detailMapId) onOpen(p.detailMapId) }}
