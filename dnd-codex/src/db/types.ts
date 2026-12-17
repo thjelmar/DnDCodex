@@ -1000,6 +1000,52 @@ export interface Scene extends BaseRecord {
   /** Set when the scene was copied from the battle map library. A plain local
    *  copy: the library can change or vanish without affecting this scene. */
   source?: SceneSource
+  /** Wall pieces that stop sight, from a Dungeondraft import (T-246). In grid cells,
+   *  so they survive a re-align or downscale. DM-only: never sent to players in step 1.
+   *  An old client ignores the field. */
+  walls?: SceneWall[]
+  /** Doors set into walls. They open and close. DM-only, like `walls`. */
+  wallDoors?: SceneWallDoor[]
+  /** Light sources placed on the map. DM-only, like `walls`. */
+  lights?: SceneLightSource[]
+}
+
+/** One wall piece. Two end points in fractional grid cells, from the map's top-left corner. */
+export interface SceneWall {
+  id: Id
+  a: [number, number]
+  b: [number, number]
+  /** 'wall' blocks sight. 'window' lets sight through but stops a body (later). */
+  kind?: 'wall' | 'window'
+}
+
+/** A door set into a wall. Not a door token: it stops or allows sight on this map. */
+export interface SceneWallDoor {
+  id: Id
+  a: [number, number]
+  b: [number, number]
+  open: boolean
+  /** A locked door can't be opened by the DM's quick click. */
+  locked?: boolean
+  /** Hidden from players until found. */
+  secret?: boolean
+}
+
+/** A light on the map. Lights from Dungeondraft start off: it paints its light into the picture. */
+export interface SceneLightSource {
+  id: Id
+  /** Position in fractional cells. */
+  col: number
+  row: number
+  /** Full light, in feet. */
+  brightFt: number
+  /** Dim light, in feet, from the same center. */
+  dimFt: number
+  color?: string
+  flicker?: boolean
+  on?: boolean
+  /** 'light' (default) or 'darkness' (magical darkness). */
+  kind?: 'light' | 'darkness'
 }
 
 /**

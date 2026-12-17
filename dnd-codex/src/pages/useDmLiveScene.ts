@@ -31,7 +31,7 @@ import type { Campaign, Id, Scene, SceneFog, SceneGrid, SceneTemplate, SceneToke
 // are removed from the cloud, never sent). Player moves on their own tokens come
 // back over Realtime and are applied to the DM's local draft.
 
-interface Draft {
+export interface Draft {
   sceneId: Id
   name: string
   grid: SceneGrid
@@ -112,7 +112,7 @@ async function uploadMap(campaignId: Id, imageId: Id | null) {
   if (img.dataUrl) await uploadMapImage(campaignId, img.id, img.dataUrl)
 }
 
-function liveSceneOf(campaignId: Id, d: Draft, transition: LiveTransition | null = null): LiveScene {
+export function liveSceneOf(campaignId: Id, d: Draft, transition: LiveTransition | null = null): LiveScene {
   return {
     campaignId,
     sceneId: d.sceneId,
