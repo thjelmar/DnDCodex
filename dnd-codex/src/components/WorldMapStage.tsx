@@ -154,13 +154,16 @@ export function WorldMapStage({
 
   const topId = chain[chain.length - 1]
   const inside = chain.length > 1
+  // The map one level up; the back button names it (the same lookup the breadcrumb uses).
+  const parentName = (inside && byId.get(chain[chain.length - 2])?.name?.trim()) || 'Map'
 
   return (
     <div className={`wm-wrap${inside ? ' has-bar' : ''}`}>
       {inside && (
         <div className="wm-crumbs" onPointerDown={(e) => e.stopPropagation()}>
-          <button className="btn small wm-close" onClick={onClose} aria-label="Close the detail map and return to the larger map">
-            <Icon name="chevron-left" size={16} color="inherit" /> Close
+          <button className="btn small wm-back" onClick={onClose} aria-label={`Back to ${parentName}`} title={`Back to ${parentName}`}>
+            <Icon name="chevron-left" size={16} color="inherit" />
+            <span className="wm-back-label">{parentName}</span>
           </button>
           <nav className="wm-breadcrumb" aria-label="Map breadcrumb">
             {chain.map((id, i) => {

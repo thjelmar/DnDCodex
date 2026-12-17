@@ -68,6 +68,7 @@ test.describe('in the browser (demo town)', () => {
     await page.locator('.tabletop-token', { has: page.locator('title', { hasText: /^Door/ }) }).dblclick()
     await expect(page.getByTestId('door-level')).toHaveText(/Gilded Stag/)
     await expect(page.getByTestId('door-leave')).toBeVisible()
+    await expect(page.getByTestId('door-leave')).toContainText('Leave')
 
     await expect(page.locator('.door-clip')).toHaveCount(0) // the zoom has finished
     await page.getByTestId('door-leave').click()

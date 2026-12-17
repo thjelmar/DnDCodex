@@ -340,7 +340,7 @@ export function BattleMapPage() {
                 {doorNote && <p className="bm-door-note" role="status" data-testid="door-note">{doorNote}</p>}
                 {trail.length > 0 && (
                   <div className="bm-trail" data-testid="door-trail">
-                    <button className="btn small wm-close" data-testid="door-leave" onClick={leave}
+                    <button className="btn small bm-leave" data-testid="door-leave" onClick={leave}
                       aria-label="Leave this map and go back to the map you came from">
                       <Icon name="chevron-left" size={16} color="inherit" /> Leave
                     </button>

@@ -74,10 +74,10 @@ test.describe('world map detail maps: editor', () => {
     await expect(page).toHaveURL(new RegExp(`worldmap\\?map=${DETAIL}$`))
     await expect(crumbs(page)).toContainText('The Realm of Caldemar')
     await expect(crumbs(page)).toContainText('Caldemar')
-    await expect(page.getByRole('button', { name: /Close the detail map/ })).toBeVisible()
+    await expect(page.getByRole('button', { name: /^Back to / })).toBeVisible()
     await expect(topPins(page)).toHaveCount(3, { timeout: SETTLE * 2 })
 
-    await page.getByRole('button', { name: /Close the detail map/ }).click()
+    await page.getByRole('button', { name: /^Back to / }).click()
     await expect(page).toHaveURL(new RegExp(`worldmap$`))
     await expect(page.locator('.wm-layer')).toHaveCount(1, { timeout: SETTLE * 2 })
     expect(await firstPinPos(page)).toEqual(before)
@@ -109,7 +109,7 @@ test.describe('world map detail maps: editor', () => {
     await openDemoMap(page, `${MAP_PATH}?map=${DETAIL}`)
     await expect(crumbs(page)).toContainText('Caldemar')
     await expect(topPins(page)).toHaveCount(3)
-    await crumbs(page).getByRole('button', { name: /Close/ }).click()
+    await crumbs(page).getByRole('button', { name: /^Back to / }).click()
     await expect(page).toHaveURL(new RegExp(`worldmap$`))
     await expect(page.locator('.wm-layer')).toHaveCount(1, { timeout: SETTLE * 2 })
   })
@@ -175,7 +175,7 @@ test.describe('world map detail maps: phone', () => {
 
   test('the Close button is at least 44px, the bar sits above the map, and it closes the detail map', async ({ page }) => {
     await openDemoMap(page, `${MAP_PATH}?map=${DETAIL}`)
-    const close = page.getByRole('button', { name: /Close the detail map/ })
+    const close = page.getByRole('button', { name: /^Back to / })
     await expect(close).toBeVisible()
     const box = await close.boundingBox()
     expect(box!.height).toBeGreaterThanOrEqual(44)
@@ -205,7 +205,7 @@ test.describe('world map: Close bar above the map', () => {
     expect(style.position).not.toBe('absolute')
     // A solid colour has no alpha channel (rgb(...), not rgba(...) or a transparent mix).
     expect(style.bg).toMatch(/^rgb\(/)
-    const close = (await page.getByRole('button', { name: /Close the detail map/ }).boundingBox())!
+    const close = (await page.getByRole('button', { name: /^Back to / }).boundingBox())!
     expect(close.height).toBeGreaterThanOrEqual(30)
     expect(close.height).toBeLessThanOrEqual(34)
   })
@@ -214,7 +214,7 @@ test.describe('world map: Close bar above the map', () => {
     await openDemoMap(page, `${MAP_PATH}?map=${DETAIL}`)
     const stage = (await page.locator('.wm-stage').boundingBox())!
     expect(stage.y + stage.height).toBeLessThanOrEqual(900)
-    await page.getByRole('button', { name: /Close the detail map/ }).click()
+    await page.getByRole('button', { name: /^Back to / }).click()
     await expect(page).toHaveURL(/worldmap$/)
     await expect(crumbs(page)).toHaveCount(0)
   })
@@ -446,7 +446,7 @@ test.describe('world map detail maps: player view', () => {
     await expect(topPins(page)).toHaveCount(1, { timeout: SETTLE * 2 })
     await expect(topPins(page)).toContainText('Inn')
 
-    await page.getByRole('button', { name: /Close the detail map/ }).click()
+    await page.getByRole('button', { name: /^Back to / }).click()
     await expect(page).toHaveURL(/worldmap$/)
     await expect(page.locator('.wm-layer')).toHaveCount(1, { timeout: SETTLE * 2 })
   })
@@ -498,5 +498,64 @@ test.describe('world map pin labels are readable', () => {
     const { alpha, ratio } = await chipContrast(page)
     expect(alpha).toBeGreaterThanOrEqual(0.85)
     expect(ratio).toBeGreaterThanOrEqual(4.5)
+  })
+})
+
+// Back button (T-243): arrow only, expands on hover or focus to name the map it goes back to.
+test.describe('world map: back button', () => {
+  test.use({ viewport: { width: 1280, height: 900 } })
+
+  const back = (page: Page) => page.getByRole('button', { name: /^Back to / })
+  const label = (page: Page) => crumbs(page).locator('.wm-back-label')
+
+  test('rests as an arrow with no Close text and a Back to name', async ({ page }) => {
+    await openDemoMap(page, `${MAP_PATH}?map=${DETAIL}`)
+    await expect(back(page)).toHaveAccessibleName('Back to The Realm of Caldemar')
+    await expect(back(page)).toHaveAttribute('title', 'Back to The Realm of Caldemar')
+    expect(await back(page).innerText()).not.toContain('Close')
+    const box = (await back(page).boundingBox())!
+    expect(box.width).toBeLessThanOrEqual(40)
+    expect(box.height).toBeGreaterThanOrEqual(30)
+    expect(box.height).toBeLessThanOrEqual(34)
+  })
+
+  test('hover shows the parent map name', async ({ page }) => {
+    await openDemoMap(page, `${MAP_PATH}?map=${DETAIL}`)
+    const rest = (await back(page).boundingBox())!.width
+    await back(page).hover()
+    await expect.poll(async () => (await back(page).boundingBox())!.width).toBeGreaterThan(rest + 40)
+    await expect(label(page)).toBeVisible()
+    await expect(label(page)).toHaveText('The Realm of Caldemar')
+  })
+
+  test('keyboard focus shows the parent map name, and Enter goes back', async ({ page }) => {
+    await openDemoMap(page, `${MAP_PATH}?map=${DETAIL}`)
+    const rest = (await back(page).boundingBox())!.width
+    await back(page).focus()
+    await page.keyboard.press('Tab')
+    await page.keyboard.press('Shift+Tab')
+    await expect.poll(async () => (await back(page).boundingBox())!.width).toBeGreaterThan(rest + 40)
+    await page.keyboard.press('Enter')
+    await expect(page).toHaveURL(/worldmap$/)
+  })
+
+  test('the width change is instant with reduced motion', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await openDemoMap(page, `${MAP_PATH}?map=${DETAIL}`)
+    expect(await back(page).evaluate((el) => getComputedStyle(el.querySelector('.wm-back-label')!).transitionDuration)).toMatch(/^0s/)
+  })
+})
+
+test.describe('world map: back button on a touch screen', () => {
+  test.use({ viewport: { width: 390, height: 800 }, hasTouch: true, isMobile: true })
+
+  test('the parent name is always visible, the button is 44px tall, and a tap goes back', async ({ page }) => {
+    await openDemoMap(page, `${MAP_PATH}?map=${DETAIL}`)
+    const b = page.getByRole('button', { name: /^Back to / })
+    await expect(b.locator('.wm-back-label')).toBeVisible()
+    await expect(b.locator('.wm-back-label')).toHaveText('The Realm of Caldemar')
+    expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+    await b.tap()
+    await expect(page).toHaveURL(/worldmap$/)
   })
 })
