@@ -564,7 +564,7 @@ export function SceneEditor({
   const playerTemplates = usePlayerTemplates(scene.campaignId)
   const live = useDmLiveScene(
     campaign,
-    { sceneId: scene.id, name, grid, width: size.width, height: size.height, imageId, tokens, fog, templates, combat: combat.state },
+    { sceneId: scene.id, name, grid, width: size.width, height: size.height, imageId, tokens, fog, templates, wallDoors, combat: combat.state },
     (moves) => {
       touch()
       setTokens((ts) => ts.map((t) => {

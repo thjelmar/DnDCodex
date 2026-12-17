@@ -12,6 +12,7 @@ import { rowForToken } from '../lib/playerConditions'
 import { OwnTokenConditions } from './PlayerConditions'
 import type { LiveCombat } from '../auth/liveCombat'
 import { BoardOverlays } from './BoardOverlays'
+import { PlayerDoorArt } from './PlayerDoorArt'
 import { ringSquares } from '../lib/rangeRing'
 import { playerSide, ringObstacles, type ObstacleToken } from '../lib/rangeObstacles'
 import { Tabletop } from './Tabletop'
@@ -590,6 +591,8 @@ export function PlayerLiveBoardView({
           // board only lets them drag tokens they control, which everyone sees).
           shareDrag={() => true}
           overlays={
+            <>
+            <PlayerDoorArt grid={live.scene.grid} doors={live.scene.doors} sceneId={live.scene.sceneId} />
             <BoardOverlays
               grid={live.scene.grid}
               width={live.scene.width}
@@ -618,6 +621,7 @@ export function PlayerLiveBoardView({
                 }
               })()}
             />
+            </>
           }
           width={live.scene.width}
           height={live.scene.height}
