@@ -1845,6 +1845,7 @@ export function SceneEditor({
           wallTool={wallsEditing && !preview}
           onBoardTap={wallEditor.onBoardTap}
           onBoardHover={wallEditor.onBoardHover}
+          onBoardContext={wallEditor.onBoardContext}
           overlays={
             <>
               <BoardOverlays

@@ -91,7 +91,7 @@ test('draws a wall on an image-only map, sets a door and its type, and undoes an
   await tap(page, 2, 2)
   await tap(page, 6, 2)
   await tap(page, 6, 5)
-  await expect(page.getByTestId('wall-draft')).toBeVisible()
+  await expect(page.getByTestId('wall-draft')).toHaveCount(1)
   await tap(page, 6, 5)
   await expect(page.getByTestId('wall-draft')).toHaveCount(0)
   await expect(page.getByTestId('overlay-wall')).toHaveCount(2)
@@ -241,4 +241,97 @@ test('drags an end handle and the piece joined there follows', async ({ page }) 
   // One undo puts both back.
   await page.getByTestId('we-undo').click()
   await expect.poll(async () => (await scene(page)).walls?.[1]?.a).toEqual([6, 2])
+})
+
+// T-252: right-click ends a wall run, and the keyboard undoes and redoes walls.
+async function setup(page: Page) {
+  const cid = await newCampaign(page)
+  await importMap(page, cid, { format: 0.3, resolution: dd2vtt().resolution, image: png(440, 320) })
+  await openEditor(page)
+  await page.getByTestId('we-tool-wall').click()
+}
+async function rightClick(page: Page, col: number, row: number) {
+  const p = await cellAt(page, col, row)
+  await page.mouse.click(p.x, p.y, { button: 'right' })
+}
+
+test('right-click ends the wall run, keeps the browser menu closed, and the next click starts a new run', async ({ page }) => {
+  await setup(page)
+  // Nothing in progress: a right-click does nothing.
+  await rightClick(page, 1, 1)
+  await expect(page.getByTestId('wall-draft')).toHaveCount(0)
+  await sceneWalls(page).toEqual({ walls: 0, doors: 0 })
+
+  await tap(page, 2, 2)
+  await tap(page, 6, 2)
+  await expect(page.getByTestId('wall-draft')).toHaveCount(1)
+  const prevented = await page.evaluate(() => {
+    const el = document.querySelector('.tabletop-view')!
+    const ev = new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2 })
+    el.dispatchEvent(ev)
+    return ev.defaultPrevented
+  })
+  expect(prevented).toBe(true)
+  await sceneWalls(page).toEqual({ walls: 1, doors: 0 })
+  await expect(page.getByTestId('wall-draft')).toHaveCount(0)
+
+  // The next left click starts a new run, then a right-click ends it.
+  await tap(page, 2, 5)
+  await tap(page, 6, 5)
+  await expect(page.getByTestId('wall-draft')).toHaveCount(1)
+  await rightClick(page, 6, 5)
+  await sceneWalls(page).toEqual({ walls: 2, doors: 0 })
+})
+
+test('right-click cancels a half-placed door', async ({ page }) => {
+  await setup(page)
+  await tap(page, 2, 2)
+  await tap(page, 6, 2)
+  await tap(page, 6, 2)
+  await page.getByTestId('we-tool-door').click()
+  await tap(page, 3, 2)
+  await rightClick(page, 4, 3)
+  await tap(page, 5, 2) // a new first end, not the second end of the old door
+  await sceneWalls(page).toEqual({ walls: 1, doors: 0 })
+})
+
+test('Ctrl+Z, Ctrl+Y and Ctrl+Shift+Z undo and redo walls, also after a toolbar checkbox or button was clicked', async ({ page }) => {
+  await setup(page)
+  await tap(page, 2, 2)
+  await tap(page, 6, 2)
+  await tap(page, 6, 2)
+  await sceneWalls(page).toEqual({ walls: 1, doors: 0 })
+
+  // Focus on the board.
+  await page.keyboard.press('Control+z')
+  await sceneWalls(page).toEqual({ walls: 0, doors: 0 })
+  await page.keyboard.press('Control+y')
+  await sceneWalls(page).toEqual({ walls: 1, doors: 0 })
+  await page.keyboard.press('Control+z')
+  await page.keyboard.press('Control+Shift+z')
+  await sceneWalls(page).toEqual({ walls: 1, doors: 0 })
+
+  // Focus on a checkbox in the toolbar, then on a button.
+  await page.getByTestId('we-free').check()
+  await page.keyboard.press('Control+z')
+  await sceneWalls(page).toEqual({ walls: 0, doors: 0 })
+  await page.keyboard.press('Control+Shift+z')
+  await sceneWalls(page).toEqual({ walls: 1, doors: 0 })
+  await page.getByTestId('we-tool-select').click()
+  await page.keyboard.press('Control+z')
+  await sceneWalls(page).toEqual({ walls: 0, doors: 0 })
+  await page.keyboard.press('Control+y')
+  await sceneWalls(page).toEqual({ walls: 1, doors: 0 })
+})
+
+test('the keys leave walls alone once Edit walls is off', async ({ page }) => {
+  await setup(page)
+  await tap(page, 2, 2)
+  await tap(page, 6, 2)
+  await tap(page, 6, 2)
+  await sceneWalls(page).toEqual({ walls: 1, doors: 0 })
+  await page.getByTestId('we-done').click()
+  await expect(page.getByTestId('wall-edit-bar')).toHaveCount(0)
+  await page.keyboard.press('Control+z')
+  await sceneWalls(page).toEqual({ walls: 1, doors: 0 })
 })

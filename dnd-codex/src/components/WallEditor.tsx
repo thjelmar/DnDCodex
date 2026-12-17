@@ -17,6 +17,10 @@ export type WallTool = 'select' | 'wall' | 'door' | 'split'
 /** A 44px screen target around a line or a point, whatever the zoom. */
 const HIT_PX = 44
 const SELECT = '#38bdf8'
+const TEXT_INPUTS = new Set(['text', 'search', 'number', 'email', 'url', 'tel', 'password', 'date', 'time', 'datetime-local', 'month', 'week'])
+function isTextField(t: HTMLElement) {
+  return t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && TEXT_INPUTS.has((t as HTMLInputElement).type))
+}
 const GAP = '#facc15'
 const DRAFT = '#ffffff'
 
@@ -122,7 +126,8 @@ export function useWallEditor({ grid, data, commit, active, mapCells, onDone }: 
     if (!active) return
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null
-      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return
+      // Only fields that take typed text keep their own undo; a checkbox or button doesn't.
+      if (t && (isTextField(t) || t.tagName === 'SELECT' || t.isContentEditable)) return
       const mod = e.ctrlKey || e.metaKey
       const k = e.key.toLowerCase()
       if (mod && k === 'z') {
@@ -192,6 +197,13 @@ export function useWallEditor({ grid, data, commit, active, mapCells, onDone }: 
         if (next !== data.walls) edit({ ...data, walls: next })
       }
     }
+  }
+
+  /** A right-click: end the wall run, or drop a half-placed door. Nothing else changes. */
+  const onBoardContext = () => {
+    if (!active) return
+    if (draft.length) finishRun()
+    if (doorStart) { setDoorStart(null); setHover(null) }
   }
 
   const onBoardHover = (board: { x: number; y: number } | null) => {
@@ -328,7 +340,7 @@ export function useWallEditor({ grid, data, commit, active, mapCells, onDone }: 
 
   return {
     active, tool, setTool, selectedId, selected, type, free, setFree, draft, doorStart, gaps, display, layer,
-    onBoardTap, onBoardHover, finishRun: () => finishRun(), undo, redo,
+    onBoardTap, onBoardHover, onBoardContext, finishRun: () => finishRun(), undo, redo,
     canUndo: hist.current.past.length > 0 || draft.length > 0 || !!doorStart, canRedo: hist.current.future.length > 0,
     removeSelected, setType,
     setLocked: (v: boolean) => selectedId && edit(setDoorLocked(data, selectedId, v)),
