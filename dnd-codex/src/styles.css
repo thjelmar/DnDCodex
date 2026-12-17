@@ -5312,13 +5312,15 @@ body.ov-dragging * { cursor: inherit !important; }
 .wm-stage .wm-layer .worldmap-canvas { position: absolute; inset: 0; height: 100%; min-height: 0; }
 .wm-stage.is-animating { pointer-events: none; }
 .wm-stage:not(.is-animating) .wm-layer.is-covered { visibility: hidden; }
+/* The Close bar is its own row above the map (T-242), so it covers none of the map. */
+.wm-wrap { width: 100%; }
 .wm-crumbs {
-  position: absolute; top: 10px; left: 10px; z-index: 3;
-  display: flex; align-items: center; gap: 8px; max-width: calc(100% - 20px);
-  background: color-mix(in srgb, var(--panel) 88%, transparent);
+  display: flex; align-items: center; gap: 8px; margin: 0 0 6px;
+  background: var(--bg-elev);
   border: 1px solid var(--border); border-radius: 10px; padding: 4px 10px 4px 4px;
 }
-.wm-close { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; gap: 4px; }
+.wm-close { min-height: 32px; min-width: 32px; padding: 2px 10px; display: inline-flex; align-items: center; gap: 4px; }
+.wm-wrap.has-bar .wm-stage { height: calc(100vh - 278px); height: calc(100dvh - 278px); min-height: 380px; }
 .bm-zoom { position: relative; min-width: 0; width: 100%; flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .battlemap-editor.expanded .battlemap-body > .pl-zoom { height: 100%; }
 .bm-trail {
@@ -5345,6 +5347,8 @@ body.ov-dragging * { cursor: inherit !important; }
 .wm-detail-field .row { gap: 6px; flex-wrap: wrap; margin-top: 6px; }
 @media (max-width: 900px) {
   .wm-stage { height: calc(100vh - 260px); height: calc(100dvh - 260px); }
+  .wm-wrap.has-bar .wm-stage { height: calc(100vh - 308px); height: calc(100dvh - 308px); }
+  .wm-close { min-height: 44px; min-width: 44px; }
   .worldmap-pin { min-height: 38px; padding: 4px 10px 4px 6px; }
 }
 
