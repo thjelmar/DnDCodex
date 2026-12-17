@@ -1029,6 +1029,32 @@ export interface SceneWallDoor {
   locked?: boolean
   /** Hidden from players until found. */
   secret?: boolean
+  /** The door's picture and swing, from an animated door in a Dungeondraft file (T-251). DM-only. */
+  anim?: SceneDoorAnim
+}
+
+/**
+ * The picture and swing of one animated door. The picture is a unit square mapped onto the map:
+ * a point (u, v) in the picture, both 0 to 1, sits at origin + u * axisX + v * axisY, in grid cells
+ * from the map's top-left corner. That way it survives a grid re-align. The picture is drawn in the
+ * closed position; opening turns it about the hinge.
+ */
+export interface SceneDoorAnim {
+  /** The picture as a small `data:` URL. */
+  img: string
+  origin: [number, number]
+  axisX: [number, number]
+  axisY: [number, number]
+  /** Which end of the door holds the hinge: 'a' or 'b'. */
+  hinge: 'a' | 'b'
+  /** How far the door turns when open, in degrees. */
+  swing: number
+  /** 1 turns clockwise on screen, -1 anticlockwise. */
+  dir: 1 | -1
+  /** Two leaves, each hinged at its own end. */
+  double?: boolean
+  /** How long the swing takes, in milliseconds. Default 750. */
+  ms?: number
 }
 
 /** A light on the map. Lights from Dungeondraft start off: it paints its light into the picture. */

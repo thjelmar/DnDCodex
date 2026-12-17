@@ -1,4 +1,6 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { SceneGrid, SceneLightSource, SceneWall, SceneWallDoor } from '../db/types'
+import { DEFAULT_SWING_MS, doorLeaves, leafAngle, pictureMatrix, swingAt, type Swing } from '../lib/doorArt'
 
 // The DM's view of a map's walls, doors and lights (T-246). Drawn inside the board's SVG.
 // Players never get this layer: it is not part of the live scene payload.
@@ -22,9 +24,93 @@ const SECRET = '#c084fc'
 /** A 44px-wide screen target around a door, whatever the zoom. */
 const HIT_PX = 44
 
+type Running = Swing & { done: () => void }
+
+/**
+ * Door swings in progress (T-251). `start` runs one and calls `done` when it ends; the caller saves
+ * the new state then. A door already swinging ignores a second start, so a quick double click can't
+ * leave the door half way. With reduced motion the swing is skipped and `done` runs at once.
+ */
+function useDoorSwings() {
+  const [swings, setSwings] = useState<Record<string, Running>>({})
+  const [now, setNow] = useState(0)
+  const live = useRef(swings)
+  live.current = swings
+  const active = Object.keys(swings).length > 0
+
+  useEffect(() => {
+    if (!active) return
+    let raf = 0
+    const tick = () => {
+      const t = performance.now()
+      setNow(t)
+      const ended = Object.entries(live.current).filter(([, s]) => swingAt(s, t).done)
+      if (ended.length) {
+        const rest = { ...live.current }
+        for (const [id] of ended) delete rest[id]
+        live.current = rest
+        setSwings(rest)
+        for (const [, s] of ended) s.done()
+      }
+      raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [active])
+
+  const start = useCallback((id: string, from: number, to: number, ms: number, done: () => void) => {
+    if (live.current[id]) return
+    const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    if (reduce || ms <= 0) {
+      done()
+      return
+    }
+    const t0 = performance.now()
+    const next = { ...live.current, [id]: { from, to, t0, ms, done } }
+    live.current = next
+    setNow(t0)
+    setSwings(next)
+  }, [])
+
+  /** How open a door is right now, 0 to 1. */
+  const progressOf = (d: SceneWallDoor) => {
+    const s = swings[d.id]
+    return s ? swingAt(s, now).progress : d.open ? 1 : 0
+  }
+  return { start, progressOf, swinging: (id: string) => !!swings[id] }
+}
+
+/** The picture of an animated door at `progress` (0 closed, 1 open): each leaf turns about its hinge. */
+function DoorPicture({ door, grid, progress }: { door: SceneWallDoor & { anim: NonNullable<SceneWallDoor['anim']> }; grid: SceneGrid; progress: number }) {
+  const anim = door.anim
+  const m = pictureMatrix(anim, grid.cellPx, grid.offsetX, grid.offsetY)
+  return (
+    <g pointerEvents="none" data-testid="door-picture" data-progress={progress.toFixed(2)}>
+      {doorLeaves({ a: door.a, b: door.b, anim }).map((leaf, i) => {
+        const pivot = { x: grid.offsetX + leaf.pivot[0] * grid.cellPx, y: grid.offsetY + leaf.pivot[1] * grid.cellPx }
+        const clipId = `doorclip-${door.id}-${i}`
+        const whole = leaf.clip[0] === 0 && leaf.clip[1] === 1
+        return (
+          <g key={i} transform={`rotate(${leafAngle(leaf, anim, progress)} ${pivot.x} ${pivot.y})`}>
+            {!whole && (
+              <clipPath id={clipId}>
+                <rect x={leaf.clip[0]} y={0} width={leaf.clip[1] - leaf.clip[0]} height={1} />
+              </clipPath>
+            )}
+            <g transform={`matrix(${m.join(' ')})`} clipPath={whole ? undefined : `url(#${clipId})`}>
+              <image href={anim.img} x={0} y={0} width={1} height={1} preserveAspectRatio="none" />
+            </g>
+          </g>
+        )
+      })}
+    </g>
+  )
+}
+
 export function WallsOverlay({ grid, walls, wallDoors, lights, onToggleDoor }: Props) {
   const c = grid.cellPx
   const px = (p: [number, number]) => ({ x: grid.offsetX + p[0] * c, y: grid.offsetY + p[1] * c })
+  const swings = useDoorSwings()
   return (
     <g className="walls-overlay" data-testid="walls-overlay">
       {walls.map((w) => {
@@ -69,7 +155,13 @@ export function WallsOverlay({ grid, walls, wallDoors, lights, onToggleDoor }: P
         const state = d.open ? 'open' : 'closed'
         const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
         const mark = Math.max(8, c * 0.3)
-        const toggle = () => { if (!d.locked) onToggleDoor?.(d.id) }
+        const anim = d.anim
+        const progress = swings.progressOf(d)
+        const toggle = () => {
+          if (d.locked || !onToggleDoor) return
+          if (!anim) { onToggleDoor(d.id); return }
+          swings.start(d.id, d.open ? 1 : 0, d.open ? 0 : 1, anim.ms ?? DEFAULT_SWING_MS, () => onToggleDoor(d.id))
+        }
         return (
           <g
             key={d.id}
@@ -77,6 +169,8 @@ export function WallsOverlay({ grid, walls, wallDoors, lights, onToggleDoor }: P
             data-open={d.open ? 'true' : 'false'}
             data-type={d.secret ? 'secret' : 'door'}
             data-locked={d.locked ? 'true' : 'false'}
+            data-animated={anim ? 'true' : 'false'}
+            data-swinging={swings.swinging(d.id) ? 'true' : 'false'}
             role={onToggleDoor ? 'button' : undefined}
             tabIndex={onToggleDoor ? 0 : undefined}
             aria-label={`${d.secret ? 'Secret door' : 'Door'}, ${state}${d.locked ? ', locked' : onToggleDoor ? `. Press to ${d.open ? 'close' : 'open'}` : ''}`}
@@ -85,8 +179,9 @@ export function WallsOverlay({ grid, walls, wallDoors, lights, onToggleDoor }: P
             onClick={(e) => { e.stopPropagation(); toggle() }}
             onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle() } }}
           >
+            {anim && <DoorPicture door={{ ...d, anim }} grid={grid} progress={progress} />}
             {/* Closed: a solid bar. Open: a dashed outline, so the gap reads as open. */}
-            <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={color} strokeWidth={d.open ? 2.5 : 6} strokeLinecap="butt"
+            <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={color} strokeWidth={d.open ? 2.5 : anim ? 3 : 6} strokeLinecap="butt" strokeOpacity={anim ? 0.9 : 1}
               strokeDasharray={d.open ? '5 5' : d.secret ? '2 4' : undefined} vectorEffect="non-scaling-stroke" />
             {d.secret && (
               <text x={mid.x} y={mid.y - mark * 0.6} fontSize={mark} textAnchor="middle" fill={SECRET} stroke="#0b1220" strokeWidth={mark * 0.12}

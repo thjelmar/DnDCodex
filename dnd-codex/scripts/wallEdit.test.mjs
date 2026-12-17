@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {
   addWall, addRun, moveEndpoint, splitWall, deleteWall, joinNearby, findGaps, joinGap,
   snapPoint, nearestOnPieces, addDoor, setPieceType, pieceType, deletePiece, movePieceEnd,
-  emptyHistory, pushHistory, undoHistory, redoHistory,
+  emptyHistory, pushHistory, undoHistory, redoHistory, setDoorLocked,
 } from '../src/lib/wallEdit.ts'
 
 const W = (id, a, b, extra = {}) => ({ id, a, b, ...extra })
@@ -193,4 +193,45 @@ test('history keeps at most 100 steps', () => {
   for (let i = 0; i < 150; i++) h = pushHistory(h, i)
   assert.equal(h.past.length, 100)
   assert.equal(h.past[0], 50)
+})
+
+// ---- Animated doors (T-251): editing an end point drops the picture; nothing else does ----
+
+const ANIM = { img: 'data:image/png;base64,AAAA', origin: [2, 1], axisX: [1, 0], axisY: [0, -0.4], hinge: 'a', swing: 90, dir: 1 }
+const AD = () => ({ id: 'd1', a: [2, 1], b: [3, 1], open: false, anim: { ...ANIM } })
+
+test('moving an end of an animated door drops its picture, other doors keep theirs', () => {
+  const doors = [AD(), { ...AD(), id: 'd2', a: [6, 1], b: [7, 1] }]
+  const moved = movePieceEnd(doors, 'd1', 'b', [3.5, 1], true)
+  assert.equal(moved.find((d) => d.id === 'd1').anim, undefined)
+  assert.deepEqual(moved.find((d) => d.id === 'd1').b, [3.5, 1])
+  assert.ok(moved.find((d) => d.id === 'd2').anim)
+})
+
+test('moving a wall end that an animated door shares drops that door\'s picture', () => {
+  const doors = [AD()]
+  const out = moveEndpoint(doors, [3, 1], [3, 2])
+  assert.equal(out[0].anim, undefined)
+})
+
+test('moving a point that touches no animated door leaves its picture alone', () => {
+  const out = moveEndpoint([AD()], [9, 9], [9, 8])
+  assert.deepEqual(out[0].anim, ANIM)
+})
+
+test('switching an animated door between door and secret door keeps the picture; turning it into a wall drops it', () => {
+  const data = { walls: [], wallDoors: [AD()], lights: [] }
+  const secret = setPieceType(data, 'd1', 'secret', gen)
+  assert.deepEqual(secret.wallDoors[0].anim, ANIM)
+  const back = setPieceType(secret, 'd1', 'door', gen)
+  assert.deepEqual(back.wallDoors[0].anim, ANIM)
+  const wall = setPieceType(data, 'd1', 'wall', gen)
+  assert.equal(wall.wallDoors.length, 0)
+  assert.equal(wall.walls[0].anim, undefined)
+  assert.equal('anim' in wall.walls[0], false)
+})
+
+test('locking an animated door keeps its picture', () => {
+  const data = setDoorLocked({ walls: [], wallDoors: [AD()], lights: [] }, 'd1', true)
+  assert.deepEqual(data.wallDoors[0].anim, ANIM)
 })

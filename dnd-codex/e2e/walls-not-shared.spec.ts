@@ -17,14 +17,14 @@ test('the live scene row carries no walls, doors or lights', async ({ page }) =>
       width: 1600, height: 1000, imageId: 'img', tokens: [], fog: null, templates: null,
       combat: { combatants: [] },
       walls: [{ id: 'WALLID', a: [1, 1], b: [5, 1], kind: 'window' }],
-      wallDoors: [{ id: 'DOORID', a: [2, 1], b: [3, 1], open: false }],
+      wallDoors: [{ id: 'DOORID', a: [2, 1], b: [3, 1], open: false, anim: { img: 'data:image/png;base64,DOORPICTURE', origin: [2, 1], axisX: [1, 0], axisY: [0, 0.4], hinge: 'a', swing: 90, dir: 1, ms: 777 } }],
       lights: [{ id: 'LIGHTID', col: 2, row: 2, brightFt: 20, dimFt: 40, on: false }],
     }
     const row = live.sceneToRow(dm.liveSceneOf('c1', draft))
     return { keys: Object.keys(row), text: JSON.stringify(row) }
   })
-  for (const k of ['walls', 'wallDoors', 'wall_doors', 'lights', 'kind', 'secret', 'locked']) expect(out.keys).not.toContain(k)
-  for (const id of ['WALLID', 'DOORID', 'LIGHTID']) expect(out.text).not.toContain(id)
-  expect(out.text).not.toMatch(/"(kind|secret|locked)"/)
+  for (const k of ['walls', 'wallDoors', 'wall_doors', 'lights', 'kind', 'secret', 'locked', 'anim']) expect(out.keys).not.toContain(k)
+  for (const id of ['WALLID', 'DOORID', 'LIGHTID', 'DOORPICTURE', 'data:image']) expect(out.text).not.toContain(id)
+  expect(out.text).not.toMatch(/"(kind|secret|locked|anim|swing)"/)
   expect(out.keys).toContain('grid')
 })

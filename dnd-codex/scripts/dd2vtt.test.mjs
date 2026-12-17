@@ -151,3 +151,154 @@ test('base64ToBlob keeps every byte, across slices', async () => {
   assert.equal(blob.type, 'image/png')
   assert.deepEqual(new Uint8Array(await blob.arrayBuffer()), bytes)
 })
+
+// ---- Animated doors (T-251) ------------------------------------------------------------
+
+const HASH = 'sha256:abc'
+/** The sample's one door, made animated: portal `animated_door_id` "1" plus an `animated_doors` block. */
+function animated(over = {}, instOver = {}) {
+  const s = sample()
+  s.portals[0] = { ...s.portals[0], animated: true, animated_door_id: '1' }
+  s.animated_doors = {
+    schema_version: 10,
+    exporter: { id: 'AnimatedDoors', version: '1.0.6' },
+    assets: { [HASH]: { mime_type: 'image/png', width: 256, height: 96, image: PNG } },
+    instances: {
+      1: {
+        source: 'portal', animated: true, bounds: [{ x: 2.5, y: 1 }, { x: 3.5, y: 1 }], asset: HASH, hinge_bound_index: 0,
+        animation: { type: 'swing', double: false, direction: 1 }, swing_degrees: 90,
+        transform: { origin: { x: 2.5, y: 1.1875 }, axis_x: { x: 1, y: 0 }, axis_y: { x: 0, y: -0.375 } },
+        targets: { foundry: { animation: { duration: 500 } } },
+        ...instOver,
+      },
+    },
+    ...over,
+  }
+  return s
+}
+
+test('an animated door keeps its picture, placement and swing', () => {
+  const r = parse(animated())
+  assert.equal(r.ok, true)
+  const a = r.map.wallDoors[0].anim
+  assert.ok(a)
+  assert.equal(a.img, `data:image/png;base64,${PNG}`)
+  assert.deepEqual(a.origin, [2.5, 1.1875])
+  assert.deepEqual(a.axisX, [1, 0])
+  assert.deepEqual(a.axisY, [0, -0.375])
+  assert.equal(a.hinge, 'a')
+  assert.equal(a.swing, 90)
+  assert.equal(a.dir, 1)
+  assert.equal(a.double, undefined)
+  assert.equal(a.ms, 500)
+  assert.equal(r.map.animatedDoors, 1)
+})
+
+test('the hinge is the door end the file names, and a double door and a reverse swing are kept', () => {
+  const r = parse(animated({}, { hinge_bound_index: 1, animation: { type: 'swing', double: true, direction: -1 } }))
+  const a = r.map.wallDoors[0].anim
+  assert.equal(a.hinge, 'b')
+  assert.equal(a.double, true)
+  assert.equal(a.dir, -1)
+})
+
+test('the duration defaults to 750 ms when the file has none', () => {
+  const r = parse(animated({}, { targets: undefined }))
+  assert.equal(r.map.wallDoors[0].anim.ms, 750)
+})
+
+test('picture placement moves with the map origin like the walls do', () => {
+  const s = animated()
+  s.resolution.map_origin = { x: 1, y: 1 }
+  const r = parse(s)
+  assert.deepEqual(r.map.wallDoors[0].anim.origin, [1.5, 0.1875])
+  assert.deepEqual(r.map.wallDoors[0].anim.axisX, [1, 0])
+})
+
+test('a file without animated_doors imports exactly as before', () => {
+  const r = parse(sample())
+  assert.equal(r.map.wallDoors[0].anim, undefined)
+  assert.equal(r.map.animatedDoors, 0)
+  assert.equal(describeDd2vtt(r.map), 'Map 11 × 8 squares. 2 wall lines, 1 door, 1 light.')
+})
+
+test('level_name, bottom and top are ignored', () => {
+  const r = parse({ ...sample(), level_name: 'Ground', bottom: 0, top: 0 })
+  assert.equal(r.ok, true)
+})
+
+test('missing or unknown parts leave a plain door and never crash', () => {
+  const cases = [
+    animated({ instances: {} }),
+    animated({ instances: null }),
+    animated({ assets: {} }),
+    animated({ assets: null }),
+    animated({}, { asset: 'sha256:nope' }),
+    animated({}, { transform: undefined }),
+    animated({}, { transform: { origin: { x: 'a', y: 1 }, axis_x: { x: 1, y: 0 }, axis_y: { x: 0, y: 1 } } }),
+    animated({}, { animation: undefined, swing_degrees: undefined }),
+    { ...animated(), animated_doors: 'nope' },
+    { ...animated(), animated_doors: [] },
+  ]
+  for (const c of cases) {
+    const r = parse(c)
+    assert.equal(r.ok, true)
+    assert.equal(r.map.wallDoors.length, 1)
+    // A door with only the swing missing may keep the picture; the rest lose it. Neither crashes.
+    assert.ok(r.map.wallDoors[0].anim === undefined || typeof r.map.wallDoors[0].anim.img === 'string')
+  }
+  assert.equal(parse(animated({ instances: {} })).map.wallDoors[0].anim, undefined)
+  assert.equal(parse(animated({}, { asset: 'sha256:nope' })).map.wallDoors[0].anim, undefined)
+})
+
+test('a missing swing falls back to 90 degrees clockwise', () => {
+  const a = parse(animated({}, { animation: undefined, swing_degrees: undefined })).map.wallDoors[0].anim
+  assert.equal(a.swing, 90)
+  assert.equal(a.dir, 1)
+})
+
+test('a swing outside 0 to 180 degrees is clamped', () => {
+  assert.equal(parse(animated({}, { swing_degrees: 500 })).map.wallDoors[0].anim.swing, 180)
+  assert.equal(parse(animated({}, { swing_degrees: -3 })).map.wallDoors[0].anim.swing, 0)
+})
+
+test('a bad or oversized picture is skipped with a warning', () => {
+  const big = 'iVBORw0KGgo' + 'A'.repeat(300_000)
+  for (const image of [big, 'not an image', '', 42]) {
+    const s = animated({ assets: { [HASH]: { mime_type: 'image/png', width: 8, height: 8, image } } })
+    const r = parse(s)
+    assert.equal(r.ok, true)
+    assert.equal(r.map.wallDoors[0].anim, undefined)
+    assert.equal(r.map.animatedDoors, 0)
+    assert.match(r.map.warnings.join(' '), /animated door/)
+  }
+})
+
+test('an SVG picture is refused', () => {
+  const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>').toString('base64')
+  const r = parse(animated({ assets: { [HASH]: { image: svg } } }))
+  assert.equal(r.map.wallDoors[0].anim, undefined)
+})
+
+test('the total size of door pictures is capped', () => {
+  const s = sample()
+  const png = 'iVBORw0KGgo' + 'A'.repeat(100_000)
+  s.portals = []
+  s.animated_doors = { assets: { [HASH]: { image: png } }, instances: {} }
+  for (let i = 1; i <= 30; i++) {
+    s.portals.push({ position: { x: 3, y: 1 }, bounds: [{ x: 2.5, y: 1 }, { x: 3.5, y: 1 }], closed: true, animated: true, animated_door_id: String(i) })
+    s.animated_doors.instances[i] = {
+      asset: HASH, hinge_bound_index: 0, swing_degrees: 90, animation: { direction: 1 },
+      transform: { origin: { x: 2.5, y: 1.2 }, axis_x: { x: 1, y: 0 }, axis_y: { x: 0, y: -0.4 } },
+    }
+  }
+  const r = parse(s)
+  assert.ok(r.map.animatedDoors > 0 && r.map.animatedDoors < 30)
+  assert.equal(r.map.wallDoors.length, 30)
+  assert.match(r.map.warnings.join(' '), /too many|too large|skipped/i)
+})
+
+test('the summary counts animated doors', () => {
+  const r = parse(animated())
+  assert.equal(describeDd2vtt(r.map), 'Map 11 × 8 squares. 2 wall lines, 1 door (1 animated), 1 light.')
+})

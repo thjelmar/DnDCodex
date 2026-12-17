@@ -1,4 +1,4 @@
-import type { SceneLightSource, SceneWall, SceneWallDoor } from '../db/types'
+import type { SceneDoorAnim, SceneLightSource, SceneWall, SceneWallDoor } from '../db/types'
 
 // Reads a Dungeondraft "Universal VTT" export (.dd2vtt) for the battle map (T-246).
 // Pure code: no browser, no storage. The file is JSON; its picture is base64 text.
@@ -37,6 +37,8 @@ export interface Dd2vttMap {
   wallDoors: SceneWallDoor[]
   /** Imported lights are always off: Dungeondraft paints its light into the picture. */
   lights: SceneLightSource[]
+  /** How many doors kept an animated picture (T-251). */
+  animatedDoors: number
   /** How many wall lines the file had that still reach the map (a line is many pieces). */
   wallLines: number
   bakedLighting: boolean
@@ -51,6 +53,12 @@ type Point = { x: number; y: number }
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
 const toPoint = (v: unknown): Point | null => (isObj(v) && isNum(v.x) && isNum(v.y) ? { x: v.x, y: v.y } : null)
+/** One door picture may be this long as base64 text (about 110 KB of PNG). The sample's are about 10 KB. */
+export const DOOR_IMG_MAX_B64 = 150_000
+/** All the door pictures on one map, counting a picture once for every door that uses it. */
+export const DOOR_IMG_TOTAL_B64 = 600_000
+const DEFAULT_SWING_MS = 750
+const round5 = (n: number) => Math.round(n * 100000) / 100000
 const round3 = (n: number) => Math.round(n * 1000) / 1000
 
 /** True when the segment touches the rectangle 0..cols by 0..rows (Liang-Barsky). */
@@ -97,6 +105,84 @@ function imageMimeOf(b64: string): string | null {
   if (b64.startsWith('/9j/')) return 'image/jpeg'
   if (b64.startsWith('UklGR')) return 'image/webp'
   return null
+}
+
+type Xform = { origin: Point; axisX: Point; axisY: Point }
+
+/** The picture placement from an `animated_doors` instance, or null when it can't be read. */
+function readTransform(v: unknown): Xform | null {
+  if (!isObj(v)) return null
+  const origin = toPoint(v.origin)
+  const axisX = toPoint(v.axis_x)
+  const axisY = toPoint(v.axis_y)
+  if (!origin || !axisX || !axisY) return null
+  if (Math.hypot(axisX.x, axisX.y) < 0.01 || Math.hypot(axisY.x, axisY.y) < 0.001) return null
+  return { origin, axisX, axisY }
+}
+
+/** A door picture as a `data:` URL, or null when it is missing or the wrong kind; 'big' when too large. */
+function readDoorImage(asset: unknown): { url: string; len: number } | 'big' | null {
+  if (!isObj(asset) || typeof asset.image !== 'string') return null
+  let b64 = asset.image.trim()
+  const comma = b64.indexOf(',')
+  if (b64.startsWith('data:') && comma > 0) b64 = b64.slice(comma + 1)
+  const mime = imageMimeOf(b64)
+  if (!mime) return null
+  if (b64.length > DOOR_IMG_MAX_B64) return 'big'
+  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(b64)) return null
+  return { url: `data:${mime};base64,${b64}`, len: b64.length }
+}
+
+/**
+ * Builds a door's animation from the portal's `animated_door_id` and the file's `animated_doors`
+ * block (AnimatedDoors mod). Returns null when the door can't keep its animation; `why` collects the causes.
+ */
+function readDoorAnim(
+  block: Record<string, unknown> | null,
+  id: unknown,
+  a: Point,
+  b: Point,
+  origin: Point,
+  budget: { used: number },
+  why: Set<string>,
+): SceneDoorAnim | null {
+  if (!block || (typeof id !== 'string' && typeof id !== 'number')) return null
+  const instances = isObj(block.instances) ? block.instances : null
+  const inst = instances ? instances[String(id)] : undefined
+  if (!isObj(inst)) { why.add('its settings are missing'); return null }
+  const assets = isObj(block.assets) ? block.assets : null
+  const asset = assets && typeof inst.asset === 'string' ? assets[inst.asset] : undefined
+  const img = readDoorImage(asset)
+  if (img === 'big') { why.add('its picture is too large'); return null }
+  if (!img) { why.add('its picture is missing or not a PNG, JPEG or WebP image'); return null }
+  const tf = readTransform(inst.transform)
+  if (!tf) { why.add('its position is missing'); return null }
+  if (budget.used + img.len > DOOR_IMG_TOTAL_B64) { why.add('the pictures on this map are too large together'); return null }
+  budget.used += img.len
+
+  const idx = inst.hinge_bound_index
+  let hinge: 'a' | 'b' = idx === 1 ? 'b' : 'a'
+  const hp = Array.isArray(inst.bounds) && (idx === 0 || idx === 1) ? toPoint(inst.bounds[idx]) : null
+  if (hp) hinge = Math.hypot(hp.x - a.x, hp.y - a.y) <= Math.hypot(hp.x - b.x, hp.y - b.y) ? 'a' : 'b'
+
+  const anim = isObj(inst.animation) ? inst.animation : {}
+  const dir: 1 | -1 = anim.direction === -1 ? -1 : 1
+  const swing = Math.min(180, Math.max(0, isNum(inst.swing_degrees) ? inst.swing_degrees : 90))
+  const foundry = isObj(inst.targets) && isObj(inst.targets.foundry) ? inst.targets.foundry : null
+  const fa = foundry && isObj(foundry.animation) ? foundry.animation : null
+  const ms = fa && isNum(fa.duration) && fa.duration >= 50 && fa.duration <= 10000 ? Math.round(fa.duration) : DEFAULT_SWING_MS
+  return {
+    img: img.url,
+    // Only the origin is a point on the map. The axes are lengths, so they don't move with the origin.
+    origin: [round5(tf.origin.x - origin.x), round5(tf.origin.y - origin.y)],
+    axisX: [round5(tf.axisX.x), round5(tf.axisX.y)],
+    axisY: [round5(tf.axisY.x), round5(tf.axisY.y)],
+    hinge,
+    swing,
+    dir,
+    ...(anim.double === true ? { double: true as const } : {}),
+    ms,
+  }
 }
 
 /**
@@ -162,6 +248,10 @@ export function parseDd2vtt(text: string): Dd2vttResult {
   if (dropped > 0) warnings.push(`${dropped} wall piece${dropped === 1 ? '' : 's'} outside the map ${dropped === 1 ? 'was' : 'were'} skipped.`)
 
   const wallDoors: SceneWallDoor[] = []
+  const doorBlock = isObj(raw.animated_doors) ? raw.animated_doors : null
+  const doorBudget = { used: 0 }
+  const doorWhy = new Set<string>()
+  let animatedLost = 0
   if (Array.isArray(raw.portals)) {
     let skipped = 0
     for (const p of raw.portals) {
@@ -185,9 +275,15 @@ export function parseDd2vtt(text: string): Dd2vttResult {
       a = { x: a.x - origin.x, y: a.y - origin.y }
       b = { x: b.x - origin.x, y: b.y - origin.y }
       if (!segmentTouchesMap(a, b, cols, rows)) { skipped++; continue }
-      wallDoors.push({ id: `d${wallDoors.length + 1}`, a: [round3(a.x), round3(a.y)], b: [round3(b.x), round3(b.y)], open: p.closed === false })
+      const wantsAnim = p.animated !== false && p.animated_door_id !== undefined && p.animated_door_id !== ''
+      const anim = wantsAnim ? readDoorAnim(doorBlock, p.animated_door_id, a, b, origin, doorBudget, doorWhy) : null
+      if (wantsAnim && doorBlock && !anim) animatedLost++
+      wallDoors.push({ id: `d${wallDoors.length + 1}`, a: [round3(a.x), round3(a.y)], b: [round3(b.x), round3(b.y)], open: p.closed === false, ...(anim ? { anim } : {}) })
     }
     if (skipped > 0) warnings.push(`${skipped} door${skipped === 1 ? '' : 's'} could not be read and ${skipped === 1 ? 'was' : 'were'} skipped.`)
+  }
+  if (animatedLost > 0) {
+    warnings.push(`The picture of ${animatedLost} animated door${animatedLost === 1 ? '' : 's'} was skipped (${[...doorWhy].join('; ')}). ${animatedLost === 1 ? 'It imports' : 'They import'} as a plain door.`)
   }
 
   const lights: SceneLightSource[] = []
@@ -217,6 +313,7 @@ export function parseDd2vtt(text: string): Dd2vttResult {
     map: {
       cols, rows, pixelsPerGrid: ppg, imageBase64, imageMime,
       walls, wallDoors, lights, wallLines,
+      animatedDoors: wallDoors.filter((d) => d.anim).length,
       bakedLighting: env.baked_lighting === true,
       warnings,
     },
@@ -231,7 +328,7 @@ export function describeDd2vtt(m: Dd2vttMap): string {
   if (m.walls.length === 0 && m.wallDoors.length === 0 && m.lights.length === 0) {
     return `${size} Image only: no walls, doors or lights.`
   }
-  return `${size} ${plural(m.wallLines, 'wall line')}, ${plural(m.wallDoors.length, 'door')}, ${plural(m.lights.length, 'light')}.`
+  return `${size} ${plural(m.wallLines, 'wall line')}, ${plural(m.wallDoors.length, 'door')}${m.animatedDoors > 0 ? ` (${m.animatedDoors} animated)` : ''}, ${plural(m.lights.length, 'light')}.`
 }
 
 /** Turns base64 text into a Blob a slice at a time, so a big picture is never held twice at full size. */
