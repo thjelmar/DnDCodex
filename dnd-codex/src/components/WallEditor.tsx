@@ -371,7 +371,8 @@ const TYPES: { id: PieceType; label: string }[] = [
 ]
 
 /** The tool bar for editing walls. */
-export function WallEditBar({ ed }: { ed: WallEditor }) {
+/** `onToggleDoor` swings the picked door open or shut (T-254); the page runs the swing and saves the new state. */
+export function WallEditBar({ ed, onToggleDoor }: { ed: WallEditor; onToggleDoor?: (id: string) => void }) {
   const fileRef = useRef<HTMLInputElement>(null)
   const [pending, setPending] = useState<{ map: Dd2vttMap; note: string } | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -444,6 +445,15 @@ export function WallEditBar({ ed }: { ed: WallEditor }) {
               <input type="checkbox" data-testid="we-locked" checked={!!(ed.selected as { locked?: boolean }).locked} onChange={(e) => ed.setLocked(e.target.checked)} /> Locked
             </label>
           )}
+          {isDoor && onToggleDoor && (() => {
+            const d = ed.selected as { id: string; open?: boolean; locked?: boolean }
+            return (
+              <button type="button" className="btn small" style={btn} data-testid="we-door-toggle" disabled={!!d.locked}
+                title={d.locked ? 'Unlock the door first.' : undefined} onClick={() => onToggleDoor(d.id)}>
+                {d.open ? 'Close door' : 'Open door'}
+              </button>
+            )
+          })()}
           {isDoor && (ed.selected as { anim?: unknown }).anim !== undefined && (
             <span className="faint" style={{ flexBasis: '100%', fontSize: 12 }} data-testid="we-anim-note">
               This door has a picture. Moving either end removes the picture and keeps a plain door.

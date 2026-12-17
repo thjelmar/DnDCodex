@@ -18,6 +18,7 @@ import { libraryAvailable } from '../lib/battleLibrary'
 import { useFromMyMaps } from '../components/MyMaps'
 import { useDd2vttImport } from '../components/Dd2vttImport'
 import { DmBoardDoors } from '../components/DmBoardDoors'
+import { toggleWithSwing, useDoorSwings } from '../components/DoorArt'
 import { useWallEditor, WallEditBar } from '../components/WallEditor'
 import type { WallData } from '../lib/wallEdit'
 import { usePublisher } from '../lib/libraryPublish'
@@ -1804,6 +1805,7 @@ export function SceneEditor({
         }
       : null
 
+  const doorSwings = useDoorSwings()
   const wallData: WallData = { walls, wallDoors, lights }
   const wallEditor = useWallEditor({
     grid,
@@ -1839,6 +1841,12 @@ export function SceneEditor({
     setWallDoors((ds) => ds.map((d) => (d.id === id && !d.locked ? { ...d, open: !d.open } : d)))
   }
 
+  // Open or close a door with its swing. In the wall editor the Open door button uses it too (T-254).
+  const swingDoor = (id: string) => {
+    const d = wallDoors.find((x) => x.id === id)
+    if (d) toggleWithSwing(d, doorSwings, toggleWallDoor)
+  }
+
   const board = (
         <Tabletop
           pings={pings}
@@ -1858,6 +1866,7 @@ export function SceneEditor({
               />
               {(wallDoors.some((d) => d.anim) || (!preview && (hasWallData || wallsEditing))) && (
                 <DmBoardDoors
+                  swings={doorSwings}
                   showMarkers={!preview && (showWalls || wallsEditing)}
                   grid={grid}
                   walls={wallsEditing && !preview ? wallEditor.display.walls : walls}
@@ -2356,7 +2365,7 @@ export function SceneEditor({
       inspVisible && inspectorEl
     )
 
-    const flyoutBar = preview ? null : wallsEditing ? <WallEditBar ed={wallEditor} /> : fogTool ? fogBar : measuring ? measureBar : templatesOpen ? templateBar : null
+    const flyoutBar = preview ? null : wallsEditing ? <WallEditBar ed={wallEditor} onToggleDoor={swingDoor} /> : fogTool ? fogBar : measuring ? measureBar : templatesOpen ? templateBar : null
     const campBase = `/campaign/${campaign.id}`
     const liveEl = live.available &&
     (live.isShowing ? (
@@ -3194,7 +3203,7 @@ export function SceneEditor({
           {!live.isShowing && live.available && ' This map isn’t shown to players yet.'}
         </div>
       )}
-      {wallsEditing && !preview && <WallEditBar ed={wallEditor} />}
+      {wallsEditing && !preview && <WallEditBar ed={wallEditor} onToggleDoor={swingDoor} />}
       {fogTool && fogBar}
       {measuring && measureBar}
       {templatesOpen && templateBar}
