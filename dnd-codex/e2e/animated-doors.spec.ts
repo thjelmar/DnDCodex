@@ -150,3 +150,41 @@ test('with the markers off the door picture still shows and a click opens the do
   await expect(page.getByTestId('door-picture')).toHaveCount(1)
   await expect(page.getByTestId('overlay-door')).toHaveAttribute('data-open', 'true')
 })
+
+// T-254: in the wall editor a picked animated door has an Open door / Close door button that swings it.
+test('in the wall editor the Open door button swings the picked door open and shut', async ({ page }) => {
+  const cid = await newCampaign(page)
+  await page.goto(`/#/campaign/${cid}/battlemap`)
+  await page.getByTestId('dd2vtt-open').click()
+  await pick(page, 'Animated.dd2vtt', dd2vtt())
+  await page.getByTestId('dd2vtt-go').click()
+  await expect(page.getByTestId('door-picture')).toHaveCount(1)
+  await page.getByRole('button', { name: 'More actions' }).click()
+  await page.getByTestId('walls-edit-menu').click()
+  await expect(page.getByTestId('wall-edit-layer')).toBeVisible()
+
+  // The picture is on the board while editing, and no button shows until a door is picked.
+  const pic = page.getByTestId('door-picture')
+  await expect(pic).toHaveCount(1)
+  await expect(page.getByTestId('we-door-toggle')).toHaveCount(0)
+
+  const doorId = await page.evaluate(async () => {
+    const { db } = await import(/* @vite-ignore */ '/src/db/db.ts')
+    return (await db.scenes.toArray())[0].wallDoors![0].id
+  })
+  await page.locator(`[data-testid="wall-hit"][data-piece-id="${doorId}"]`).dispatchEvent('pointerdown', { bubbles: true })
+  const toggle = page.getByTestId('we-door-toggle')
+  await expect(toggle).toHaveText('Open door')
+
+  await toggle.click()
+  await expect(pic).toHaveAttribute('data-progress', '1.00')
+  await expect(toggle).toHaveText('Close door')
+  await expect.poll(() => page.evaluate(async () => {
+    const { db } = await import(/* @vite-ignore */ '/src/db/db.ts')
+    return (await db.scenes.toArray())[0].wallDoors?.[0]?.open
+  })).toBe(true)
+
+  await toggle.click()
+  await expect(pic).toHaveAttribute('data-progress', '0.00')
+  await expect(toggle).toHaveText('Open door')
+})
