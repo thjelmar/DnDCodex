@@ -72,8 +72,7 @@ test.describe('world map detail maps: editor', () => {
 
     await detailPin(page).dblclick()
     await expect(page).toHaveURL(new RegExp(`worldmap\\?map=${DETAIL}$`))
-    await expect(crumbs(page)).toContainText('The Realm of Caldemar')
-    await expect(crumbs(page)).toContainText('Caldemar')
+    await expect(crumbs(page).locator('.wm-crumb-current')).toHaveText('Caldemar')
     await expect(page.getByRole('button', { name: /^Back to / })).toBeVisible()
     await expect(topPins(page)).toHaveCount(3, { timeout: SETTLE * 2 })
 
@@ -107,7 +106,7 @@ test.describe('world map detail maps: editor', () => {
 
   test('a direct load of ?map= opens the detail map, and Close returns to the larger map', async ({ page }) => {
     await openDemoMap(page, `${MAP_PATH}?map=${DETAIL}`)
-    await expect(crumbs(page)).toContainText('Caldemar')
+    await expect(crumbs(page).locator('.wm-crumb-current')).toHaveText('Caldemar')
     await expect(topPins(page)).toHaveCount(3)
     await crumbs(page).getByRole('button', { name: /^Back to / }).click()
     await expect(page).toHaveURL(new RegExp(`worldmap$`))
@@ -337,8 +336,7 @@ test.describe('world map detail maps: editor on a real campaign', () => {
 
     await page.locator('.worldmap-pin-popup').getByRole('button', { name: 'Open detailed map' }).click()
     await expect(page).toHaveURL(/map=/)
-    await expect(crumbs(page)).toContainText('Realm of Test')
-    await expect(crumbs(page)).toContainText('Harbor')
+    await expect(crumbs(page).locator('.wm-crumb-current')).toHaveText('Harbor')
     // Inside a detail map, a pin gets no "Add detail map" (one level in the UI).
     const box = await topCanvasBox(page)
     await page.mouse.click(box.x + 60, box.y + 120)
@@ -441,8 +439,7 @@ test.describe('world map detail maps: player view', () => {
 
     await pins.filter({ hasText: 'Townsend' }).click()
     await expect(page).toHaveURL(/worldmap\?map=detail-1$/)
-    await expect(crumbs(page)).toContainText('Realm of Test')
-    await expect(crumbs(page)).toContainText('Townsend')
+    await expect(crumbs(page).locator('.wm-crumb-current')).toHaveText('Townsend')
     await expect(topPins(page)).toHaveCount(1, { timeout: SETTLE * 2 })
     await expect(topPins(page)).toContainText('Inn')
 
@@ -539,10 +536,53 @@ test.describe('world map: back button', () => {
     await expect(page).toHaveURL(/worldmap$/)
   })
 
+  test('the expand animation lasts 0.185s', async ({ page }) => {
+    await openDemoMap(page, `${MAP_PATH}?map=${DETAIL}`)
+    expect(await back(page).evaluate((el) => getComputedStyle(el.querySelector('.wm-back-label')!).transitionDuration)).toContain('0.185s')
+  })
+
   test('the width change is instant with reduced motion', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await openDemoMap(page, `${MAP_PATH}?map=${DETAIL}`)
     expect(await back(page).evaluate((el) => getComputedStyle(el.querySelector('.wm-back-label')!).transitionDuration)).toMatch(/^0s/)
+  })
+})
+
+// T-244: the bar shows only the open map's name, not the path.
+test.describe('world map: bar shows only the current map name', () => {
+  test.use({ viewport: { width: 1280, height: 900 } })
+
+  test('two levels deep, the bar has the current name only, and the arrow goes back one level', async ({ page }) => {
+    await openDemoMap(page)
+    // Add a map under Caldemar, then reload on it.
+    await page.evaluate(
+      () =>
+        new Promise<void>((res, rej) => {
+          const r = indexedDB.open('dnd-codex-demo')
+          r.onerror = () => rej(r.error)
+          r.onsuccess = () => {
+            const tx = r.result.transaction('worldMaps', 'readwrite')
+            const st = tx.objectStore('worldMaps')
+            const g = st.get('demo-worldmap-caldemar')
+            g.onsuccess = () => st.put({ ...g.result, id: 'demo-worldmap-deep', name: 'The Docks', parentMapId: 'demo-worldmap-caldemar', pins: [] })
+            tx.oncomplete = () => res()
+            tx.onerror = () => rej(tx.error)
+          }
+        }),
+    )
+    await page.goto(`${MAP_PATH}?map=demo-worldmap-deep`)
+    await page.reload()
+    await expect(page.locator('.wm-stage')).toBeVisible()
+    const current = crumbs(page).locator('.wm-crumb-current')
+    await expect(current).toHaveText('The Docks')
+    await expect(current).toHaveAttribute('aria-current', 'page')
+    await expect(crumbs(page).locator('.wm-breadcrumb')).toHaveCount(0)
+    await expect(crumbs(page).getByText('/')).toHaveCount(0)
+    await expect(crumbs(page).getByRole('button')).toHaveCount(1)
+    await expect(page.getByRole('button', { name: 'Back to Caldemar' })).toBeVisible()
+    await page.getByRole('button', { name: 'Back to Caldemar' }).click()
+    await expect(current).toHaveText('Caldemar')
+    await expect(page.getByRole('button', { name: 'Back to The Realm of Caldemar' })).toBeVisible()
   })
 })
 

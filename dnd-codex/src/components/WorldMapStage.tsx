@@ -154,33 +154,19 @@ export function WorldMapStage({
 
   const topId = chain[chain.length - 1]
   const inside = chain.length > 1
-  // The map one level up; the back button names it (the same lookup the breadcrumb uses).
+  // The map one level up; the back button names it (same name lookup as the current map's name).
+  const currentName = byId.get(topId)?.name?.trim() || 'Map'
   const parentName = (inside && byId.get(chain[chain.length - 2])?.name?.trim()) || 'Map'
 
   return (
     <div className={`wm-wrap${inside ? ' has-bar' : ''}`}>
       {inside && (
         <div className="wm-crumbs" onPointerDown={(e) => e.stopPropagation()}>
-          <button className="btn small wm-back" onClick={onClose} aria-label={`Back to ${parentName}`} title={`Back to ${parentName}`}>
+          <button className="btn small wm-back" onClick={() => (chain.length > 2 ? onOpen(chain[chain.length - 2]) : onClose())} aria-label={`Back to ${parentName}`} title={`Back to ${parentName}`}>
             <Icon name="chevron-left" size={16} color="inherit" />
             <span className="wm-back-label">{parentName}</span>
           </button>
-          <nav className="wm-breadcrumb" aria-label="Map breadcrumb">
-            {chain.map((id, i) => {
-              const last = i === chain.length - 1
-              const name = byId.get(id)?.name?.trim() || 'Map'
-              return (
-                <span key={id} className="wm-crumb-part">
-                  {i > 0 && <span className="wm-crumb-sep" aria-hidden>/</span>}
-                  {last ? (
-                    <span className="wm-crumb-current" aria-current="page">{name}</span>
-                  ) : (
-                    <button className="wm-crumb-link" onClick={i === 0 ? onClose : () => onOpen(id)}>{name}</button>
-                  )}
-                </span>
-              )
-            })}
-          </nav>
+          <span className="wm-crumb-current" aria-current="page">{currentName}</span>
         </div>
       )}
       <div ref={stageRef} className={`wm-stage${animating ? ' is-animating' : ''}`}>
