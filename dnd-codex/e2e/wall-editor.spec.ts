@@ -214,3 +214,31 @@ test('replaces the walls from a new import and keeps tokens, fog and the picture
   await sceneWalls(page).toEqual({ walls: 2, doors: 1 })
   await expect.poll(async () => (await scene(page)).lights.length).toBe(1)
 })
+
+test('drags an end handle and the piece joined there follows', async ({ page }) => {
+  const cid = await newCampaign(page)
+  await importMap(page, cid, { format: 0.3, resolution: dd2vtt().resolution, image: png(440, 320) })
+  await openEditor(page)
+  await page.getByTestId('we-tool-wall').click()
+  await tap(page, 2, 2)
+  await tap(page, 6, 2)
+  await tap(page, 6, 5)
+  await tap(page, 6, 5)
+  await page.getByTestId('we-tool-select').click()
+  await page.locator('[data-testid="wall-hit"]').nth(0).dispatchEvent('pointerdown', { bubbles: true })
+  await expect(page.getByTestId('wall-handle-b')).toHaveCount(1)
+  const from = await cellAt(page, 6, 2)
+  const to = await cellAt(page, 8, 2)
+  await page.mouse.move(from.x, from.y)
+  await page.mouse.down()
+  await page.mouse.move((from.x + to.x) / 2, to.y)
+  await page.mouse.move(to.x, to.y)
+  await page.mouse.up()
+  await expect.poll(async () => {
+    const s = await scene(page)
+    return [s.walls?.[0]?.b, s.walls?.[1]?.a]
+  }).toEqual([[8, 2], [8, 2]])
+  // One undo puts both back.
+  await page.getByTestId('we-undo').click()
+  await expect.poll(async () => (await scene(page)).walls?.[1]?.a).toEqual([6, 2])
+})

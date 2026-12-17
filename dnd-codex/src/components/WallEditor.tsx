@@ -416,7 +416,7 @@ export function WallEditBar({ ed }: { ed: WallEditor }) {
       <label className="row" style={{ gap: 6, minHeight: 44, alignItems: 'center' }} title="Place points anywhere, not only on grid corners and edge middles. Holding Alt does the same for one tap.">
         <input type="checkbox" checked={ed.free} onChange={(e) => ed.setFree(e.target.checked)} data-testid="we-free" /> Free placement
       </label>
-      <span className="faint" style={{ flexBasis: '100%' }}>{TOOL_HELP[ed.tool]}</span>
+      {!ed.selected && <span className="faint" style={{ flexBasis: '100%', fontSize: 12 }}>{TOOL_HELP[ed.tool]}</span>}
 
       {ed.selected && ed.type && (
         <div className="row" style={{ gap: 8, flexWrap: 'wrap', flexBasis: '100%', alignItems: 'center' }} data-testid="we-type-panel">
@@ -445,8 +445,8 @@ export function WallEditBar({ ed }: { ed: WallEditor }) {
         </div>
       )}
 
-      <div className="row" style={{ gap: 8, flexWrap: 'wrap', flexBasis: '100%', alignItems: 'center' }}>
-        <button type="button" className="btn ghost small" style={btn} data-testid="we-replace" onClick={() => fileRef.current?.click()}>
+      <div className="row" style={{ gap: 8, flexWrap: 'nowrap', flexBasis: '100%', alignItems: 'center' }}>
+        <button type="button" className="btn ghost small" style={{ ...btn, textAlign: 'left' }} data-testid="we-replace" onClick={() => fileRef.current?.click()}>
           <Icon name="upload" size={14} /> Replace walls from a new import
         </button>
         <input ref={fileRef} type="file" accept=".dd2vtt,.json,application/json" hidden data-testid="we-replace-file" onChange={(e) => pick(e.target.files?.[0])} />

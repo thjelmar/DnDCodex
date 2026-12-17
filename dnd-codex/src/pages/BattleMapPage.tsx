@@ -1052,7 +1052,7 @@ export function SceneEditor({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scene.id])
   const historyActions = useRef({ undo, redo, enabled: !preview })
-  historyActions.current = { undo, redo, enabled: !preview }
+  historyActions.current = { undo, redo, enabled: !preview && !wallsEditing }
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!(e.metaKey || e.ctrlKey) || e.altKey) return
@@ -2458,8 +2458,8 @@ export function SceneEditor({
           aria-label="Undo"
           title="Undo (Ctrl or Cmd+Z)"
           data-testid="bm-undo"
-          disabled={historyDepth.undo === 0 || preview}
-          onClick={undo}
+          disabled={(wallsEditing ? !wallEditor.canUndo : historyDepth.undo === 0) || preview}
+          onClick={() => (wallsEditing ? wallEditor.undo() : undo())}
         >
           <BmIcon name="undo" />
           <span className="bm-sq-lbl" aria-hidden>Undo</span>
@@ -2470,8 +2470,8 @@ export function SceneEditor({
           aria-label="Redo"
           title="Redo (Ctrl or Cmd+Shift+Z)"
           data-testid="bm-redo"
-          disabled={historyDepth.redo === 0 || preview}
-          onClick={redo}
+          disabled={(wallsEditing ? !wallEditor.canRedo : historyDepth.redo === 0) || preview}
+          onClick={() => (wallsEditing ? wallEditor.redo() : redo())}
         >
           <BmIcon name="redo" />
           <span className="bm-sq-lbl" aria-hidden>Redo</span>
@@ -2613,8 +2613,8 @@ export function SceneEditor({
                 aria-label="Undo"
                 title="Undo (Ctrl or Cmd+Z)"
                 data-testid="bm-undo"
-                disabled={historyDepth.undo === 0 || preview}
-                onClick={undo}
+                disabled={(wallsEditing ? !wallEditor.canUndo : historyDepth.undo === 0) || preview}
+                onClick={() => (wallsEditing ? wallEditor.undo() : undo())}
               >
                 <BmIcon name="undo" />
                 <span className="bm-sq-lbl" aria-hidden>Undo</span>
@@ -2625,8 +2625,8 @@ export function SceneEditor({
                 aria-label="Redo"
                 title="Redo (Ctrl or Cmd+Shift+Z)"
                 data-testid="bm-redo"
-                disabled={historyDepth.redo === 0 || preview}
-                onClick={redo}
+                disabled={(wallsEditing ? !wallEditor.canRedo : historyDepth.redo === 0) || preview}
+                onClick={() => (wallsEditing ? wallEditor.redo() : redo())}
               >
                 <BmIcon name="redo" />
                 <span className="bm-sq-lbl" aria-hidden>Redo</span>
@@ -2657,10 +2657,10 @@ export function SceneEditor({
               <>
                 {isPhone && (
                   <>
-                    <button type="button" role="menuitem" className="bm-item" data-testid="bm-undo" disabled={historyDepth.undo === 0 || preview} onClick={() => { close(); undo() }}>
+                    <button type="button" role="menuitem" className="bm-item" data-testid="bm-undo" disabled={(wallsEditing ? !wallEditor.canUndo : historyDepth.undo === 0) || preview} onClick={() => { close(); if (wallsEditing) wallEditor.undo(); else undo() }}>
                       <BmIcon name="undo" size={16} /> Undo
                     </button>
-                    <button type="button" role="menuitem" className="bm-item" data-testid="bm-redo" disabled={historyDepth.redo === 0 || preview} onClick={() => { close(); redo() }}>
+                    <button type="button" role="menuitem" className="bm-item" data-testid="bm-redo" disabled={(wallsEditing ? !wallEditor.canRedo : historyDepth.redo === 0) || preview} onClick={() => { close(); if (wallsEditing) wallEditor.redo(); else redo() }}>
                       <BmIcon name="redo" size={16} /> Redo
                     </button>
                     <div className="bm-menu-sep" />
