@@ -173,15 +173,50 @@ test.describe('world map detail maps: motion', () => {
 test.describe('world map detail maps: phone', () => {
   test.use({ viewport: { width: 390, height: 800 }, hasTouch: true })
 
-  test('the Close button is at least 38px and closes the detail map', async ({ page }) => {
+  test('the Close button is at least 44px, the bar sits above the map, and it closes the detail map', async ({ page }) => {
     await openDemoMap(page, `${MAP_PATH}?map=${DETAIL}`)
     const close = page.getByRole('button', { name: /Close the detail map/ })
     await expect(close).toBeVisible()
     const box = await close.boundingBox()
-    expect(box!.height).toBeGreaterThanOrEqual(38)
-    expect(box!.width).toBeGreaterThanOrEqual(38)
+    expect(box!.height).toBeGreaterThanOrEqual(44)
+    expect(box!.width).toBeGreaterThanOrEqual(44)
+    const bar = (await crumbs(page).boundingBox())!
+    const stage = (await page.locator('.wm-stage').boundingBox())!
+    expect(bar.y + bar.height).toBeLessThanOrEqual(stage.y + 0.5)
     await close.tap()
     await expect(page).toHaveURL(new RegExp(`worldmap$`))
+  })
+})
+
+// Close bar (T-242): the bar sits in its own row above the map, solid and compact.
+test.describe('world map: Close bar above the map', () => {
+  test.use({ viewport: { width: 1280, height: 900 } })
+
+  test('the bar sits above the stage without overlapping it, is solid, and the Close button is 32px', async ({ page }) => {
+    await openDemoMap(page, `${MAP_PATH}?map=${DETAIL}`)
+    await expect(crumbs(page)).toBeVisible()
+    const bar = (await crumbs(page).boundingBox())!
+    const stage = (await page.locator('.wm-stage').boundingBox())!
+    expect(bar.y + bar.height).toBeLessThanOrEqual(stage.y + 0.5)
+    const style = await crumbs(page).evaluate((el) => {
+      const c = getComputedStyle(el)
+      return { position: c.position, bg: c.backgroundColor }
+    })
+    expect(style.position).not.toBe('absolute')
+    // A solid colour has no alpha channel (rgb(...), not rgba(...) or a transparent mix).
+    expect(style.bg).toMatch(/^rgb\(/)
+    const close = (await page.getByRole('button', { name: /Close the detail map/ }).boundingBox())!
+    expect(close.height).toBeGreaterThanOrEqual(30)
+    expect(close.height).toBeLessThanOrEqual(34)
+  })
+
+  test('the page does not scroll with the bar open, and Close still closes', async ({ page }) => {
+    await openDemoMap(page, `${MAP_PATH}?map=${DETAIL}`)
+    const stage = (await page.locator('.wm-stage').boundingBox())!
+    expect(stage.y + stage.height).toBeLessThanOrEqual(900)
+    await page.getByRole('button', { name: /Close the detail map/ }).click()
+    await expect(page).toHaveURL(/worldmap$/)
+    await expect(crumbs(page)).toHaveCount(0)
   })
 })
 

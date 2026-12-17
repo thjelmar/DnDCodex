@@ -156,37 +156,7 @@ export function WorldMapStage({
   const inside = chain.length > 1
 
   return (
-    <div ref={stageRef} className={`wm-stage${animating ? ' is-animating' : ''}`}>
-      {mounted.map((id, i) => {
-        const m = byId.get(id)
-        if (!m) return null
-        const isTop = id === topId && i === mounted.length - 1
-        return (
-          <div
-            key={id}
-            ref={(el) => { if (el) layers.current.set(id, el); else layers.current.delete(id) }}
-            className={`wm-layer${isTop ? '' : ' is-covered'}`}
-            // `inert` keeps the covered map out of the tab order and away from clicks.
-            {...(isTop ? {} : ({ inert: '' } as object))}
-          >
-            <WorldMapCanvas
-              ref={(h) => { if (h) canvases.current.set(id, h); else canvases.current.delete(id) }}
-              imageUrl={m.imageUrl}
-              width={m.width}
-              height={m.height}
-              pins={m.pins}
-              editable={editable && isTop}
-              selectedPinId={isTop ? selectedPinId : null}
-              onSelectPin={isTop ? onSelectPin : undefined}
-              onAddPin={isTop ? onAddPin : undefined}
-              addingPins={isTop && addingPins}
-              onMovePin={isTop ? onMovePin : undefined}
-              openable={(p) => !!p.detailMapId && byId.has(p.detailMapId)}
-              onOpenPin={(p) => { if (p.detailMapId) onOpen(p.detailMapId) }}
-            />
-          </div>
-        )
-      })}
+    <div className={`wm-wrap${inside ? ' has-bar' : ''}`}>
       {inside && (
         <div className="wm-crumbs" onPointerDown={(e) => e.stopPropagation()}>
           <button className="btn small wm-close" onClick={onClose} aria-label="Close the detail map and return to the larger map">
@@ -210,6 +180,38 @@ export function WorldMapStage({
           </nav>
         </div>
       )}
+      <div ref={stageRef} className={`wm-stage${animating ? ' is-animating' : ''}`}>
+        {mounted.map((id, i) => {
+          const m = byId.get(id)
+          if (!m) return null
+          const isTop = id === topId && i === mounted.length - 1
+          return (
+            <div
+              key={id}
+              ref={(el) => { if (el) layers.current.set(id, el); else layers.current.delete(id) }}
+              className={`wm-layer${isTop ? '' : ' is-covered'}`}
+              // `inert` keeps the covered map out of the tab order and away from clicks.
+              {...(isTop ? {} : ({ inert: '' } as object))}
+            >
+              <WorldMapCanvas
+                ref={(h) => { if (h) canvases.current.set(id, h); else canvases.current.delete(id) }}
+                imageUrl={m.imageUrl}
+                width={m.width}
+                height={m.height}
+                pins={m.pins}
+                editable={editable && isTop}
+                selectedPinId={isTop ? selectedPinId : null}
+                onSelectPin={isTop ? onSelectPin : undefined}
+                onAddPin={isTop ? onAddPin : undefined}
+                addingPins={isTop && addingPins}
+                onMovePin={isTop ? onMovePin : undefined}
+                openable={(p) => !!p.detailMapId && byId.has(p.detailMapId)}
+                onOpenPin={(p) => { if (p.detailMapId) onOpen(p.detailMapId) }}
+              />
+            </div>
+          )
+        })}
+      </div>
     </div>
   )
 }
