@@ -24,6 +24,8 @@ export function WorldMapPage() {
   const fileRef = useRef<HTMLInputElement>(null)
   const [sharing, setSharing] = useState(false)
   const [shareError, setShareError] = useState<string | null>(null)
+  // Pins are only dropped while this is on, so a left-drag on the map pans it.
+  const [addingPins, setAddingPins] = useState(false)
 
   const allMaps = useLiveQuery(() => db.worldMaps.where('campaignId').equals(campaign.id).toArray(), [campaign.id])
   useEffect(() => { getOrCreateWorldMap(campaign.id) }, [campaign.id])
@@ -272,8 +274,8 @@ export function WorldMapPage() {
             <Icon name="map" size={18} /> World Map
           </h2>
           <p className="muted" style={{ margin: '2px 0 0' }}>
-            A prep and reference map. Click the map to drop a pin, then link it to a location, NPC, or race group.
-            To zoom into a town or other area, select a pin and add a detail map; double-click the pin to open it.
+            A prep and reference map. Drag to pan. Turn on Add pins, then click the map to drop a pin and link it to a location, NPC, or race group.
+            To zoom into a town or other area, select a pin and add a detail map; click the pin, then Open detailed map.
             For the best fit, use a landscape image around 16:10 (for example 2400×1500 px); other shapes
             leave margins in the default view.
           </p>
@@ -293,6 +295,15 @@ export function WorldMapPage() {
             )
           )}
           <input ref={fileRef} type="file" accept="image/*" hidden onChange={onPickFile} />
+          {map.imageId && (
+            <button
+              className={`btn small${addingPins ? ' primary' : ''}`}
+              aria-pressed={addingPins}
+              onClick={() => setAddingPins((v) => !v)}
+            >
+              <Icon name="pin" size={14} color="inherit" /> Add pins
+            </button>
+          )}
           {!inDetail && (
             <button className="btn" onClick={() => fileRef.current?.click()}>
               <Icon name="upload" size={14} /> {map.imageId ? 'Replace image' : 'Upload map image'}
@@ -316,6 +327,7 @@ export function WorldMapPage() {
           selectedPinId={selectedId}
           onSelectPin={setSelectedId}
           onAddPin={addPin}
+          addingPins={addingPins}
           onMovePin={(id, x, y) => patchPin(id, { x, y })}
         />
 
@@ -392,9 +404,6 @@ export function WorldMapPage() {
                         onChange={(e) => void updateWorldMap(selected.detailMapId!, { name: e.target.value })}
                       />
                       <div className="row">
-                        <button className="btn small" onClick={() => openDetail(selected.detailMapId!)}>
-                          <Icon name="map" size={13} /> Open
-                        </button>
                         <button className="btn ghost small" onClick={() => replaceFileRef.current?.click()}>Replace image</button>
                         <button className="btn ghost small" onClick={() => void removeDetailLink()}>Remove detail map</button>
                       </div>
@@ -426,7 +435,7 @@ export function WorldMapPage() {
             </>
           ) : (
             <>
-              <p className="faint" style={{ marginTop: 0 }}>Click the map to drop a pin. Select a pin to edit it.</p>
+              <p className="faint" style={{ marginTop: 0 }}>Turn on Add pins, then click the map to drop a pin. Select a pin to edit it.</p>
               {pins.length > 0 && (
                 <div className="worldmap-pinlist">
                   <div className="sidebar-heading" style={{ margin: '4px 0' }}>Pins ({pins.length})</div>
