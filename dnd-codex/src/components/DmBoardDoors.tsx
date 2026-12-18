@@ -13,15 +13,17 @@ interface Props {
   lights: SceneLightSource[]
   showMarkers: boolean
   onToggleDoor?: (id: string) => void
+  /** Lock or unlock a door: hold it, right-click it, Shift-click it, or press L (T-256). */
+  onLockDoor?: (id: string) => void
   /** The swings in progress. The page owns them so the wall editor can swing a door too (T-254). */
   swings: DoorSwings
 }
 
-export function DmBoardDoors({ grid, walls, wallDoors, lights, showMarkers, onToggleDoor, swings }: Props) {
+export function DmBoardDoors({ grid, walls, wallDoors, lights, showMarkers, onToggleDoor, onLockDoor, swings }: Props) {
   return (
     <>
-      <DoorArtLayer grid={grid} doors={wallDoors} swings={swings} onToggleDoor={showMarkers ? undefined : onToggleDoor} />
-      {showMarkers && <WallsOverlay grid={grid} walls={walls} wallDoors={wallDoors} lights={lights} onToggleDoor={onToggleDoor} swings={swings} />}
+      <DoorArtLayer grid={grid} doors={wallDoors} swings={swings} onToggleDoor={showMarkers ? undefined : onToggleDoor} onLockDoor={showMarkers ? undefined : onLockDoor} />
+      {showMarkers && <WallsOverlay grid={grid} walls={walls} wallDoors={wallDoors} lights={lights} onToggleDoor={onToggleDoor} onLockDoor={onLockDoor} swings={swings} />}
     </>
   )
 }

@@ -212,3 +212,51 @@ test('the wall editor panel moves to the bottom so it does not cover the doors',
   await page.getByTestId('we-dock').click()
   await expect(panel).not.toHaveClass(/bm-flyout-down/)
 })
+
+// T-256: the DM locks and unlocks a door from the board, with the markers off. Click still opens it.
+test('the DM locks and unlocks a door on the board without the wall editor', async ({ page }) => {
+  const cid = await newCampaign(page)
+  await page.goto(`/#/campaign/${cid}/battlemap`)
+  await page.getByTestId('dd2vtt-open').click()
+  await pick(page, 'Animated.dd2vtt', dd2vtt())
+  await page.getByTestId('dd2vtt-go').click()
+  const door = page.getByTestId('door-art')
+  await expect(door).toHaveAttribute('data-locked', 'false')
+  await expect(page.getByTestId('walls-overlay')).toHaveCount(0)
+  const saved = () => page.evaluate(async () => {
+    const { db } = await import(/* @vite-ignore */ '/src/db/db.ts')
+    return (await db.scenes.toArray())[0].wallDoors?.[0]?.locked ?? false
+  })
+
+  // Shift-click locks. A locked door shows a badge and a plain click does not open it.
+  await door.dispatchEvent('click', { shiftKey: true })
+  await expect(door).toHaveAttribute('data-locked', 'true')
+  await expect(page.getByTestId('door-lock-badge')).toHaveCount(1)
+  await expect.poll(saved).toBe(true)
+  await door.dispatchEvent('click')
+  await expect(door).toHaveAttribute('data-open', 'false')
+
+  // The badge unlocks, and a plain click opens the door again.
+  await page.getByTestId('door-lock-badge').click()
+  await expect(door).toHaveAttribute('data-locked', 'false')
+  await expect(page.getByTestId('door-lock-badge')).toHaveCount(0)
+  await expect.poll(saved).toBe(false)
+  await door.dispatchEvent('click')
+  await expect(door).toHaveAttribute('data-open', 'true')
+  await door.dispatchEvent('click')
+  await expect(door).toHaveAttribute('data-open', 'false')
+
+  // Right-click locks; a long press (touch or mouse) unlocks and does not also open the door.
+  await door.dispatchEvent('contextmenu')
+  await expect(door).toHaveAttribute('data-locked', 'true')
+  await page.waitForTimeout(900)
+  const hit = page.locator('[data-testid="door-art"] line').first()
+  const box = (await hit.boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.down()
+  await page.waitForTimeout(800)
+  await page.mouse.up()
+  await expect(door).toHaveAttribute('data-locked', 'false')
+  await expect(door).toHaveAttribute('data-open', 'false')
+  await expect.poll(saved).toBe(false)
+})
