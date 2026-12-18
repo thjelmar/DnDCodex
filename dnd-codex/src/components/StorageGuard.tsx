@@ -4,6 +4,7 @@ import { useLocation } from 'react-router-dom'
 import { db } from '../db/db'
 import { Icon } from './Icon'
 import { isDemo } from '../lib/demo'
+import { useAuth } from '../auth/AuthProvider'
 import { downloadBackup } from '../lib/backupExport'
 import {
   markReminderDismissed,
@@ -37,6 +38,8 @@ async function countLocalOnlyCampaigns(): Promise<number> {
 let startupAsk: Promise<PersistState> | null = null
 
 export function StorageGuard() {
+  const { user } = useAuth()
+  const userId = user?.id ?? null
   const demo = isDemo()
   const { pathname } = useLocation()
   const [persist, setPersist] = useState<PersistState | null>(null)
@@ -81,7 +84,7 @@ export function StorageGuard() {
   async function backUpNow() {
     setBusy(true)
     try {
-      await downloadBackup()
+      await downloadBackup(userId)
       setHidden(true)
     } finally {
       setBusy(false)

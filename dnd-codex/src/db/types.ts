@@ -1272,4 +1272,8 @@ export interface DatabaseSnapshot {
   genTables?: GenTable[]
   /** Global reusable entity templates (not campaign-scoped). */
   templates?: Template[]
+  /** Saved maps and their images, and pinned campaigns (T-240); older backups lack them. */
+  myMaps?: MyMap[]
+  myMapImages?: Pick<MyMapImage, 'id' | 'dataUrl' | 'thumbUrl'>[]
+  campaignPins?: CampaignPinsRecord[]
 }
