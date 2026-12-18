@@ -607,7 +607,7 @@ const playerCharacter: PlayerNote = {
  * database that was seeded under a different version is wiped and reseeded on the
  * next demo entry. See docs/DEMO.md.
  */
-export const DEMO_SEED_VERSION = 3
+export const DEMO_SEED_VERSION = 4
 
 export const DEMO_SNAPSHOT: DatabaseSnapshot = {
   version: 8,

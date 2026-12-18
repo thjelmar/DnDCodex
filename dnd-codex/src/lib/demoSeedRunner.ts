@@ -35,8 +35,20 @@ export async function seedDemoIfNeeded(): Promise<void> {
     const present = await db.campaigns.bulkGet(seededIds)
     const complete = present.every(Boolean)
     if (complete && storedVersion() === DEMO_SEED_VERSION) return
-    await importSnapshot(DEMO_SNAPSHOT, 'replace')
-    recordVersion()
+    // The lodge map (T-257) loads on its own. If its picture can't be fetched, seed the rest
+    // and leave the version unrecorded, so the next entry tries again.
+    let snapshot = DEMO_SNAPSHOT
+    let full = false
+    try {
+      const { withLodge } = await import('../data/demoLodge')
+      // Dated just before the other maps, so the campaign overview still features the first one.
+      snapshot = await withLodge(DEMO_SNAPSHOT, DEMO_SNAPSHOT.campaigns[0].id, '2026-02-14T17:00:00.000Z')
+      full = true
+    } catch {
+      /* seed without the lodge */
+    }
+    await importSnapshot(snapshot, 'replace')
+    if (full) recordVersion()
   } catch {
     // A failed seed shouldn't block the app from rendering (empty demo is still
     // navigable); the banner's Exit always works.

@@ -159,6 +159,19 @@ export function subscribeDemoLive(fn: () => void): () => void {
   return () => listeners.delete(fn)
 }
 
+// ── The lodge map (T-257) ──────────────────────────────────────────────────
+// A second map with animated doors. It loads only when the demo asks for it.
+
+/** Where the tokens stand on the lodge, so none of them lands in a wall. */
+const LODGE_SPOTS: Record<string, [number, number]> = {
+  [T_HERO]: [9, 11], [T_ALLY]: [11, 11], [T_GOB]: [17, 2], [T_BOSS]: [2, 2], [T_CRATE]: [7, 6],
+}
+/** The cellar's token positions and templates, kept while the lodge is showing. */
+let cellar: Pick<DemoLiveState, 'scene' | 'mapUrl' | 'templates'> & { spots: Record<string, [number, number]> } | null = null
+
+const place = (tokens: LiveToken[], spots: Record<string, [number, number]>): LiveToken[] =>
+  tokens.map((t) => (spots[t.id] ? { ...t, col: spots[t.id][0], row: spots[t.id][1] } : t))
+
 /** The fake session's state, live. */
 export function useDemoLive(): DemoLiveState {
   return useSyncExternalStore(subscribeDemoLive, getDemoLive, getDemoLive)
@@ -305,9 +318,57 @@ export const demoDm = {
   },
 
   moveToken(id: string, dCol: number, dRow: number) {
-    const cols = Math.floor(W / CELL)
-    const rows = Math.floor(H / CELL)
+    const cols = Math.floor((state.scene?.width ?? W) / CELL)
+    const rows = Math.floor((state.scene?.height ?? H) / CELL)
     set((s) => ({ tokens: s.tokens.map((t) => (t.id === id ? { ...t, col: Math.max(0, Math.min(cols - 1, t.col + dCol)), row: Math.max(0, Math.min(rows - 1, t.row + dRow)) } : t)) }), 'Moved a token.')
+  },
+
+  /** Share the lodge map, which has doors, in place of the cellar. */
+  async showLodge() {
+    const lodge = await import('../data/demoLodge')
+    const scene = state.scene
+    if (!scene || scene.sceneId === lodge.LODGE_SCENE_ID) return
+    cellar = {
+      scene,
+      mapUrl: state.mapUrl,
+      templates: state.templates,
+      spots: Object.fromEntries(state.tokens.map((t) => [t.id, [t.col, t.row]])),
+    }
+    set(
+      {
+        scene: {
+          ...scene,
+          sceneId: lodge.LODGE_SCENE_ID,
+          name: lodge.LODGE_NAME,
+          width: lodge.LODGE_WIDTH,
+          height: lodge.LODGE_HEIGHT,
+          grid: lodge.LODGE_GRID,
+          doors: lodge.LODGE_LIVE_DOORS,
+        },
+        mapUrl: lodge.lodgeUrl,
+        templates: [],
+        tokens: place(state.tokens, LODGE_SPOTS),
+      },
+      'Shared the lodge map. Open a door and watch it swing.',
+    )
+  },
+
+  showCellar() {
+    if (!cellar) return
+    const { spots, ...back } = cellar
+    cellar = null
+    set({ ...back, tokens: place(state.tokens, spots) }, 'Shared the cellar map.')
+  },
+
+  /** Open or close one of the shared map's doors. */
+  toggleDoor(id: string) {
+    const scene = state.scene
+    const door = scene?.doors?.find((d) => d.id === id)
+    if (!scene?.doors || !door) return
+    set(
+      { scene: { ...scene, doors: scene.doors.map((d) => (d.id === id ? { ...d, open: !d.open } : d)) } },
+      door.open ? 'Closed a door.' : 'Opened a door.',
+    )
   },
 
   ping() {
@@ -379,6 +440,7 @@ export const demoDm = {
   },
 
   reset() {
+    cellar = null
     state = initial()
     emit()
   },

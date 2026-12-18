@@ -138,6 +138,8 @@ test.describe('in the browser (demo)', () => {
   })
 
   test('a door that leads to a deleted map shows as unlinked and the board still works', async ({ page }) => {
+    // Wait for the app to render, so the demo has finished seeding.
+    await expect(page.locator('.battlemap-maps')).toBeVisible()
     // Delete the building's map straight from the demo's local store, then reload.
     await page.evaluate(
       () =>

@@ -4,6 +4,9 @@ import { isDemo } from '../lib/demo'
 import { Icon } from './Icon'
 import { HideFromPlayersButton } from './PlayerSharing'
 
+/** The lodge map's animated doors (data/demoLodgeMap.ts), in words. */
+const DOOR_NAMES: Record<string, string> = { d1: 'storeroom door', d2: 'bedroom door', d3: 'front door' }
+
 /**
  * "Demo controls": plays the DM for the faux live session (lib/demoLive.ts), so one person
  * can try the whole player side alone. Rendered only in the demo, on the player session page.
@@ -35,6 +38,20 @@ export function DemoLiveControls() {
             <button type="button" className="btn small" data-testid="demo-end" onClick={demoDm.endCombat} disabled={!c}>End combat</button>
             <button type="button" className="btn small" data-testid="demo-ping" onClick={demoDm.ping}>Ping the map</button>
             <button type="button" className="btn small ghost" data-testid="demo-reset" onClick={demoDm.reset}>Reset demo</button>
+          </div>
+          <div className="demo-ctl-row" data-testid="demo-maps">
+            {demo.scene?.doors ? (
+              <>
+                <button type="button" className="btn small" data-testid="demo-map-cellar" onClick={demoDm.showCellar}>Back to the cellar map</button>
+                {demo.scene.doors.map((d, i) => (
+                  <button key={d.id} type="button" className="btn small" data-testid={`demo-door-${d.id}`} onClick={() => demoDm.toggleDoor(d.id)}>
+                    {d.open ? 'Close' : 'Open'} {DOOR_NAMES[d.id] ?? `door ${i + 1}`}
+                  </button>
+                ))}
+              </>
+            ) : (
+              <button type="button" className="btn small" data-testid="demo-map-doors" onClick={() => void demoDm.showLodge()}>Show a map with doors</button>
+            )}
           </div>
           <div className="demo-ctl-row" data-testid="demo-staged">
             <button
