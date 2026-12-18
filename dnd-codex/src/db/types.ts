@@ -56,6 +56,8 @@ export interface Campaign extends BaseRecord {
   role: CampaignRole
   /** Health markers players may see on enemies (T-100). Each is an opt-in; all off when absent. */
   combatMarkers?: { injured?: boolean; bloodied?: boolean; deathsDoor?: boolean }
+  /** DM's battle map switch (T-250): no glides, swings, flicker or fades for anyone at the table. */
+  reduceEffects?: boolean
   /** Quick links to external tools (D&D Beyond, character sheets, VTT…). */
   externalLinks: ExternalLink[]
   /**
@@ -868,6 +870,9 @@ export interface SceneGrid {
   lighting?: boolean
   /** How dark the map is, 0 to 1. Unset = from `light` (bright 0, dim 0.5, dark 1). */
   darkness?: number
+  /** "Reduce effects for everyone" (T-250). Never stored: the DM's device stamps it on the
+   *  grid it sends to players, from `Campaign.reduceEffects`. */
+  calm?: boolean
 }
 
 /** A torch or lantern a token carries. */
@@ -875,6 +880,8 @@ export interface TokenLight {
   brightFt: number
   dimFt: number
   color?: string
+  /** A flame: drawn with a flicker (T-250). Drawing only. */
+  flicker?: boolean
 }
 
 /** What a token can see with, in feet. A key left unset comes from its sheet; 0 means none.

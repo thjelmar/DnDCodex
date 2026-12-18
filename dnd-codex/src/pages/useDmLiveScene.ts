@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useMemo } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db/db'
 import { supabase } from '../lib/supabase'
@@ -13,6 +13,7 @@ import {
   type LiveScene,
   type LiveToken,
 } from '../auth/liveScene'
+import { gridForTable } from '../lib/motion'
 import { shouldFollowDoor, transitionFor, type DoorArrival, type LiveTransition } from '../lib/liveDoor'
 import { deleteMapImage, mapObjectPath, uploadMapImage } from '../lib/mapStorage'
 import { makeThumbnail } from '../lib/image'
@@ -183,6 +184,7 @@ export async function showSceneToPlayers(campaign: Campaign, scene: Scene, userI
   const sight = draftSight(draft)
   if (draft.fog) draft.fog = addSeen(draft.fog, sight)
   await uploadMap(campaign.id, draft.imageId)
+  draft.grid = gridForTable(draft.grid, campaign)
   await upsertLiveScene(liveSceneOf(campaign.id, draft))
   await upsertLiveTokens(campaign.id, await toLiveTokens(draft.tokens, members, new Map(), draft.fog, draft.combat, sight, draft.grid))
 }
@@ -327,7 +329,9 @@ export function useDmLiveScene(
 
   // Debounced mirror while this map is the one on show. A push still waiting
   // on the debounce is flushed if the editor unmounts (switching panes/maps).
-  const { sceneId, name, grid, width, height, imageId, tokens, fog, templates, wallDoors, walls, lights, drag, combat } = draft
+  const { sceneId, name, width, height, imageId, tokens, fog, templates, wallDoors, walls, lights, drag, combat } = draft
+  // Players get the DM's "Reduce effects for everyone" inside the grid (T-250).
+  const grid = useMemo(() => gridForTable(draft.grid, campaign), [draft.grid, campaign.reduceEffects]) // eslint-disable-line react-hooks/exhaustive-deps
   const pending = useRef<Draft | null>(null)
   // Changes to a linked NPC's image or sharing re-push the tokens that wear it.
   const npcArtKey = useLiveQuery(async () => {

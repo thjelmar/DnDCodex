@@ -596,6 +596,8 @@ export function PlayerLiveBoardView({
         <div ref={zoomRef} className="bm-zoom pl-zoom" data-testid="pl-zoom">
         <Tabletop
           fitWhole={phoneFs}
+          calm={live.scene.grid.calm}
+          motionKey={live.scene.sceneId}
           pings={pings}
           // T-181: a player's drags of their own tokens show live to everyone (the
           // board only lets them drag tokens they control, which everyone sees).
@@ -603,7 +605,7 @@ export function PlayerLiveBoardView({
           overlays={
             <>
             <PlayerDoorArt grid={live.scene.grid} doors={live.scene.doors} sceneId={live.scene.sceneId} />
-            {lit && <LightingLayer grid={live.scene.grid} width={live.scene.width} height={live.scene.height} {...lit.layer} />}
+            {lit && <LightingLayer key={live.scene.sceneId} calm={live.scene.grid.calm} grid={live.scene.grid} width={live.scene.width} height={live.scene.height} {...lit.layer} />}
             <BoardOverlays
               lit={!!lit}
               grid={live.scene.grid}

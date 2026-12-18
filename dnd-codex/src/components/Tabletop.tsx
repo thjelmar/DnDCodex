@@ -33,6 +33,7 @@ import { conditionIcon } from '../lib/conditionIcons'
 import { conditionArt, coverCondition, coverBox } from '../lib/conditionArt'
 import { pinchStart, pinchMove, type PinchState } from '../lib/pinch'
 import type { PingsApi } from '../lib/usePings'
+import { FADE_MS, GLIDE_MS, useStill } from '../lib/motion'
 import { PingLayer } from './PingLayer'
 import { PingControls } from './PingControls'
 import { useBoardPings } from './useBoardPings'
@@ -139,6 +140,10 @@ interface Props {
   onBoardHover?: (p: { x: number; y: number } | null) => void
   /** A right-click on the board while wallTool is on (T-252): ends the wall run; the browser menu stays closed. */
   onBoardContext?: () => void
+  /** "Reduce effects for everyone" (T-250): tokens and fog change at once. */
+  calm?: boolean
+  /** Which map this is, so a board that stays mounted never glides or fades across two maps. */
+  motionKey?: string
 }
 
 /** A token's drawn radius: its footprint less a thin margin. */
@@ -222,7 +227,10 @@ export function Tabletop({
   onDragToken,
   onBoardHover,
   onBoardContext,
+  calm,
+  motionKey = '',
 }: Props) {
+  const still = useStill(calm)
   const iconPaths = useTokenIconPaths()
   const clampRef = useRef<(tx: number, ty: number, k: number) => { tx: number; ty: number }>((tx, ty) => ({ tx, ty }))
   const movable = (t: SceneToken) => (canMoveToken ? canMoveToken(t) : editable)
@@ -872,6 +880,23 @@ export function Tabletop({
     if (fogStroke) for (const k of fogStroke.cells) fogStroke.reveal ? s.add(k) : s.delete(k)
     return s
   }, [fog, fogStroke])
+  // Newly revealed cells fade in (T-250): a passing veil over them that thins to nothing.
+  const [fresh, setFresh] = useState<{ id: number; cells: string[] }[]>([])
+  const fogWas = useRef<{ key: string; set: Set<string> | null }>({ key: motionKey, set: fogRevealed })
+  const freshId = useRef(0)
+  useLayoutEffect(() => {
+    const was = fogWas.current
+    fogWas.current = { key: motionKey, set: fogRevealed }
+    if (still || was.key !== motionKey || !was.set || !fogRevealed) {
+      setFresh((f) => (f.length ? [] : f))
+      return
+    }
+    const cells = [...fogRevealed].filter((k) => !was.set!.has(k))
+    if (!cells.length) return
+    const id = ++freshId.current
+    setFresh((f) => [...f, { id, cells }])
+    window.setTimeout(() => setFresh((f) => f.filter((b) => b.id !== id)), FADE_MS)
+  }, [fogRevealed, motionKey, still])
   // DM (editable) sees a dim veil over covered cells; players see it opaque.
   const fogOpaque = !editable
 
@@ -1072,6 +1097,15 @@ export function Tabletop({
                   mask={`url(#fog-${maskId})`}
                   pointerEvents="none"
                 />
+                {fresh.map((b) => (
+                  <g key={b.id} className="bm-fog-fresh" data-testid="fog-fresh" pointerEvents="none">
+                    {b.cells.filter((k) => fogRevealed.has(k)).map((k) => {
+                      const [c, r] = k.split(',').map(Number)
+                      const p = cellToPx(grid, c, r)
+                      return <rect key={k} x={p.x} y={p.y} width={grid.cellPx} height={grid.cellPx} className={fogOpaque ? 'tabletop-fog-opaque' : 'tabletop-fog-dim'} />
+                    })}
+                  </g>
+                ))}
               </>
             )}
 
@@ -1124,7 +1158,7 @@ export function Tabletop({
               const dmgY = Math.max(-r * 0.52, -r + dmgFont * 0.8)
               const nameShown = nameText.get(t.id) ?? t.label
               return (
-                <g key={t.id}>
+                <g key={`${motionKey}:${t.id}`}>
                   {resizing?.id === t.id && (
                     <rect
                       {...cellToPx(grid, t.col, t.row)}
@@ -1145,7 +1179,12 @@ export function Tabletop({
                     />
                   )}
                   <g
-                    transform={`translate(${c.x} ${c.y})`}
+                    // A CSS transform so a move can glide (T-250). This device's own drag, a
+                    // resize and grid alignment stay instant.
+                    style={{
+                      transform: `translate(${c.x}px, ${c.y}px)`,
+                      transition: still || aligning || dragPos?.id === t.id || resizing?.id === t.id ? undefined : `transform ${GLIDE_MS}ms ease-out`,
+                    }}
                     className={`tabletop-token${sel ? ' selected' : ''}${t.hidden ? ' hidden-token' : ''}${movable(t) ? '' : ' fixed'}${own ? ' own' : ''}`}
                     onPointerDown={(e) => onTokenPointerDown(e, t)}
                     onDoubleClick={(e) => {

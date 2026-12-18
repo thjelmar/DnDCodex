@@ -18,7 +18,7 @@ export type DoorSwings = ReturnType<typeof useDoorSwings>
  * the new state then. A door already swinging ignores a second start, so a quick double click can't
  * leave the door half way. With reduced motion the swing is skipped and `done` runs at once.
  */
-export function useDoorSwings() {
+export function useDoorSwings(still = false) {
   const [swings, setSwings] = useState<Record<string, Running>>({})
   const [now, setNow] = useState(0)
   const live = useRef(swings)
@@ -48,7 +48,7 @@ export function useDoorSwings() {
   const start = useCallback((id: string, from: number, to: number, ms: number, done: () => void) => {
     if (live.current[id]) return
     const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    if (reduce || ms <= 0) {
+    if (reduce || still || ms <= 0) {
       done()
       return
     }
@@ -57,7 +57,7 @@ export function useDoorSwings() {
     live.current = next
     setNow(t0)
     setSwings(next)
-  }, [])
+  }, [still])
 
   /** How open a door is right now, 0 to 1. */
   const progressOf = (d: Pick<SceneWallDoor, 'id' | 'open'>) => {

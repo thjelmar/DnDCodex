@@ -41,7 +41,8 @@ function circle(ctx: CanvasRenderingContext2D, [x, y]: Pt, r: number) {
   ctx.arc(x, y, r, 0, Math.PI * 2)
 }
 
-export function drawLighting(i: LightingInput): HTMLCanvasElement {
+/** `onSeen` gets the layer of what is lit (and, for a viewer, seen): flames are masked by it. */
+export function drawLighting(i: LightingInput, onSeen?: (lit: HTMLCanvasElement) => void): HTMLCanvasElement {
   const darkness = darknessOf(i.grid)
   const scale = Math.min(1, i.maxSide / Math.max(i.width, i.height))
   const layer = () => {
@@ -185,5 +186,6 @@ export function drawLighting(i: LightingInput): HTMLCanvasElement {
   if (i.viewers) paste(tint, clear, 'destination-in')
   paste(out, tint, 'source-atop')
   paste(out, magic, 'source-over')
+  onSeen?.(clear.canvas)
   return out.canvas
 }

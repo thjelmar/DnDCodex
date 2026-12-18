@@ -161,7 +161,7 @@ function see(s: DemoLiveState): DemoLiveState {
   const full = {
     walls: lodgeWalls.walls,
     wallDoors: lodgeWalls.wallDoors.map((d) => ({ ...d, open: open.get(d.id) ?? d.open })),
-    lights: lodgeWalls.lights.map((l) => ({ ...l, on: true })),
+    lights: lodgeWalls.lights.map((l) => ({ ...l, on: true, flicker: true })),
     grid: scene.grid,
   }
   const sight = sightFor({ ...full, tokens: s.tokens as unknown as SceneToken[], width: scene.width, height: scene.height }, scene.fog)
@@ -408,7 +408,7 @@ export const demoDm = {
         tokens: state.tokens.map(({ light: _l, vision: _v, ...t }) => ({
           ...t,
           ...(on && t.controlledBy ? { vision: t.id === T_HERO ? { darkvisionFt: 30 } : {} } : {}),
-          ...(on && t.id === T_ALLY ? { light: { brightFt: 20, dimFt: 40, color: '#ffb35c' } } : {}),
+          ...(on && t.id === T_ALLY ? { light: { brightFt: 20, dimFt: 40, color: '#ffb35c', flicker: true } } : {}),
         })),
       },
       on ? 'Turned on dynamic lighting.' : 'Turned off dynamic lighting.',

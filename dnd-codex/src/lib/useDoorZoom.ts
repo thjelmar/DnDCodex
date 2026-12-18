@@ -26,7 +26,7 @@ export function useDoorZoom(live: Live, boxRef: RefObject<HTMLElement | null>): 
   // Derived during render, so the first frame with the new map never reaches the screen.
   if (!held && !live.loading) {
     const scene = live.scene
-    const plan = planZoom(track, scene, { reducedMotion: reducedMotion() })
+    const plan = planZoom(track, scene, { reducedMotion: reducedMotion() || !!scene?.grid.calm })
     if (plan.track.sceneId !== track.sceneId || plan.track.seenAt !== track.seenAt) {
       setTrack(plan.track)
       if (plan.play && last.current) setHeld({ ...last.current, transition: plan.play })
