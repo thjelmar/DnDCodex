@@ -142,3 +142,33 @@ test('the demo player sees the lodge in darkness, with torches and darkvision', 
   await expect(page.getByTestId('lighting-layer')).toHaveCount(0)
   expect(supabaseRequests).toEqual([])
 })
+
+// T-258: a light nobody has a line to must leave no trace, its color included.
+test('players get no hint of a light behind a wall, with or without fog', async ({ page }) => {
+  await page.goto('/#/')
+  const result = await page.evaluate(async () => {
+    const { drawLighting } = await import(/* @vite-ignore */ '/src/lib/lightCanvas.ts')
+    // 12 x 4 cells with a full-height wall at x = 6: the viewer is left of it, a torch right of it.
+    const draw = (fogOn: boolean, lights: number[]) => {
+      const canvas = drawLighting({
+        width: 480, height: 160, maxSide: 480, fogOn,
+        grid: { cellPx: 40, offsetX: 0, offsetY: 0, lighting: true, light: 'dark' },
+        segments: [[6, 0, 6, 4]], bounds: { minX: 0, minY: 0, maxX: 12, maxY: 4 },
+        viewers: [{ center: [1.5, 2], reach: 0 }],
+        glows: lights.map((col) => ({ col, row: 2, brightFt: 10, dimFt: 40, color: '#ffb35c' })),
+      })
+      return canvas.getContext('2d')!
+    }
+    return [false, true].map((fogOn) => {
+      const dark = draw(fogOn, [])
+      // A torch behind the wall, and one in front whose radius reaches past it.
+      const lit = draw(fogOn, [4.5, 9])
+      const behind = (c: CanvasRenderingContext2D) => Array.from(c.getImageData(244, 0, 236, 160).data).join()
+      return { same: behind(lit) === behind(dark), seenAlpha: lit.getImageData(180, 80, 1, 1).data[3] }
+    })
+  })
+  for (const r of result) {
+    expect(r.same).toBe(true)
+    expect(r.seenAlpha).toBeLessThan(40)
+  }
+})
