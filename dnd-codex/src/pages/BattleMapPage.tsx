@@ -1843,6 +1843,16 @@ export function SceneEditor({
     setWallDoors((ds) => ds.map((d) => (d.id === id && !d.locked ? { ...d, open: !d.open } : d)))
   }
 
+  // Lock or unlock a door from the board (T-256). The same flag the wall editor's Locked box sets.
+  function toggleWallDoorLock(id: string) {
+    touch()
+    setWallDoors((ds) => ds.map((d) => {
+      if (d.id !== id) return d
+      const { locked: _l, ...rest } = d
+      return d.locked ? rest : { ...rest, locked: true }
+    }))
+  }
+
   // Open or close a door with its swing. In the wall editor the Open door button uses it too (T-254).
   const swingDoor = (id: string) => {
     const d = wallDoors.find((x) => x.id === id)
@@ -1875,6 +1885,7 @@ export function SceneEditor({
                   wallDoors={wallsEditing && !preview ? wallEditor.display.wallDoors : preview ? wallDoors.filter((d) => !d.secret) : wallDoors}
                   lights={lights}
                   onToggleDoor={wallsEditing || preview ? undefined : toggleWallDoor}
+                  onLockDoor={wallsEditing || preview ? undefined : toggleWallDoorLock}
                 />
               )}
               {wallsEditing && !preview && wallEditor.layer}

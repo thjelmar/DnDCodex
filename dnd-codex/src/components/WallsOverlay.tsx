@@ -1,5 +1,5 @@
 import type { SceneGrid, SceneLightSource, SceneWall, SceneWallDoor } from '../db/types'
-import { HIT_PX, toggleWithSwing, type DoorSwings } from './DoorArt'
+import { HIT_PX, doorGestureProps, type DoorSwings } from './DoorArt'
 
 // The DM's view of a map's walls, doors and lights (T-246). Drawn inside the board's SVG.
 // Players never get this layer: it is not part of the live scene payload. The door pictures are not
@@ -12,6 +12,8 @@ interface Props {
   lights: SceneLightSource[]
   /** Click a door to open or close it. Omit to draw doors without a click. */
   onToggleDoor?: (id: string) => void
+  /** Lock or unlock a door (T-256). */
+  onLockDoor?: (id: string) => void
   /** Swing state shared with the door art layer. */
   swings: DoorSwings
 }
@@ -23,7 +25,7 @@ const LIGHT = '#ffd84a'
 const WINDOW = '#7dd3fc'
 const SECRET = '#c084fc'
 
-export function WallsOverlay({ grid, walls, wallDoors, lights, onToggleDoor, swings }: Props) {
+export function WallsOverlay({ grid, walls, wallDoors, lights, onToggleDoor, onLockDoor, swings }: Props) {
   const c = grid.cellPx
   const px = (p: [number, number]) => ({ x: grid.offsetX + p[0] * c, y: grid.offsetY + p[1] * c })
   return (
@@ -71,7 +73,7 @@ export function WallsOverlay({ grid, walls, wallDoors, lights, onToggleDoor, swi
         const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
         const mark = Math.max(8, c * 0.3)
         const anim = d.anim
-        const toggle = () => toggleWithSwing(d, swings, onToggleDoor)
+        const g = onToggleDoor ? doorGestureProps(d, swings, onToggleDoor, onLockDoor) : undefined
         return (
           <g
             key={d.id}
@@ -86,8 +88,7 @@ export function WallsOverlay({ grid, walls, wallDoors, lights, onToggleDoor, swi
             aria-label={`${d.secret ? 'Secret door' : 'Door'}, ${state}${d.locked ? ', locked' : onToggleDoor ? `. Press to ${d.open ? 'close' : 'open'}` : ''}`}
             style={onToggleDoor ? { cursor: 'pointer' } : undefined}
             onPointerDown={(e) => e.stopPropagation()}
-            onClick={(e) => { e.stopPropagation(); toggle() }}
-            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle() } }}
+            {...g}
           >
             {/* Closed: a solid bar. Open: a dashed outline, so the gap reads as open. */}
             <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={color} strokeWidth={d.open ? 2.5 : anim ? 3 : 6} strokeLinecap="butt" strokeOpacity={anim ? 0.9 : 1}
