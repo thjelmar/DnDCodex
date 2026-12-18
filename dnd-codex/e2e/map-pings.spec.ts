@@ -254,3 +254,49 @@ test('every ping centre marker is a circle', async ({ page }) => {
   await expect(pings(page).locator('.ping-dot-mark')).toHaveCount(1)
   await expect(pings(page).locator('rect, polygon')).toHaveCount(0)
 })
+
+// T-261: while the DM is editing, a right click does its own job and drops no ping.
+test.describe('right click while editing', () => {
+  async function openLodge(page: Page) {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/#/')
+    await page.getByRole('button', { name: 'Try the live demo' }).click()
+    await expect(page.locator('.demo-banner')).toBeVisible()
+    await page.goto('/#/campaign/demo-campaign-0001/battlemap')
+    await page.locator('.battlemap-maps .list-row', { hasText: 'The Thornwood Lodge' }).click()
+    await expect(page.getByTestId('bm-studio')).toBeVisible()
+  }
+  const spot = async (page: Page) => {
+    const b = (await page.locator('.tabletop-view').first().boundingBox())!
+    return { x: b.x + b.width / 2 + 90, y: b.y + b.height / 2 }
+  }
+
+  test('on a door it locks without a ping, and empty board still pings', async ({ page }) => {
+    await openLodge(page)
+    const door = page.locator('.tabletop-view [data-right-action]').first()
+    await door.click({ button: 'right' })
+    await expect(page.getByTestId('door-lock-badge')).toHaveCount(1)
+    await page.waitForTimeout(500)
+    await expect(pings(page)).toHaveCount(0)
+    const { x, y } = await spot(page)
+    await page.mouse.click(x, y, { button: 'right' })
+    await expect(pings(page)).toHaveCount(1)
+  })
+
+  test('the wall editor and the fog tool drop no ping', async ({ page }) => {
+    await openLodge(page)
+    await page.getByRole('button', { name: 'More actions' }).click()
+    await page.getByTestId('walls-edit-menu').click()
+    let at = await spot(page)
+    await page.mouse.click(at.x, at.y, { button: 'right' })
+    await page.waitForTimeout(500) // a ping would be up by now, and lasts longer than this
+    await expect(pings(page)).toHaveCount(0)
+    await page.reload()
+    await page.locator('.battlemap-maps .list-row', { hasText: 'The Thornwood Lodge' }).click()
+    await page.getByTestId('tool-fog').click()
+    at = await spot(page)
+    await page.mouse.click(at.x, at.y, { button: 'right' })
+    await page.waitForTimeout(500) // a ping would be up by now, and lasts longer than this
+    await expect(pings(page)).toHaveCount(0)
+  })
+})

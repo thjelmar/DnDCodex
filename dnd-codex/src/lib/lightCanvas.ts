@@ -65,8 +65,10 @@ export function drawLighting(i: LightingInput, onSeen?: (lit: HTMLCanvasElement)
   }
 
   // How dark a square is that no light and no sense reaches: for the DM half the darkness,
-  // for a viewer the gray memory (with fog) or the darkness itself.
-  const outside = i.viewers ? (i.fogOn ? MEMORY : darkness) : darkness * 0.5
+  // for a viewer the gray memory (with fog) or black. Black, because a see-through shade shows
+  // what the map picture has painted on it, such as the glow in a closed room (T-262). Squares in
+  // sight still get only the darkness (the room light below). Full daylight hides nothing.
+  const outside = i.viewers ? (i.fogOn ? MEMORY : darkness > 0 ? 1 : 0) : darkness * 0.5
   // How much of that is taken away where something shows the square: 1 = fully clear.
   const clear = layer()
   const roomLight = darkness >= DARK_FROM ? 0 : i.viewers ? Math.max(0, 1 - darkness / Math.max(outside, 0.01)) : 0

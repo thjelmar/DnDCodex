@@ -6,7 +6,8 @@ import type { PingsApi } from '../lib/usePings'
 // board, so Tabletop's own React handlers stay untouched. Right click (or Mac
 // Ctrl+click, or a two-finger trackpad tap) pings; right-drag shows a cursor.
 // On touch, a long press pings and long press then drag shows a cursor. The
-// Ping tool turns any left press into a ping. A second finger, a pan, or a
+// Ping tool turns any left press into a ping. While the DM is editing, or on something
+// with its own right-click action (`data-right-action`), there is no ping (T-261). A second finger, a pan, or a
 // pointercancel cancels a long press, so pinch and pan keep working.
 
 interface Opts {
@@ -15,13 +16,15 @@ interface Opts {
   toBoard: (clientX: number, clientY: number) => { x: number; y: number }
   /** A board tool (fog, measure, template, align) owns left presses. */
   blocked: boolean
+  /** The DM is editing: a right click (or, in the wall tools, a long press) is the tool's, not a ping. */
+  editing: boolean
   /** Abandon the press Tabletop already started (pan, token drag). */
   claim: () => void
   /** Board point at the middle of the viewport (keyboard ping). */
   center: () => { x: number; y: number }
 }
 
-type RightPress = { kind: 'right'; id: number; x: number; y: number; t: number; drag: boolean; ctrl: boolean }
+type RightPress = { kind: 'right'; id: number; x: number; y: number; t: number; drag: boolean; ctrl: boolean; quiet: boolean }
 type TouchPress = { kind: 'touch'; id: number; x: number; y: number; t: number; fired: boolean; drag: boolean; timer: number }
 type Press = RightPress | TouchPress
 
@@ -43,6 +46,7 @@ export function useBoardPings(ref: RefObject<HTMLElement | null>, o: Opts) {
 
     const api = () => opts.current.pings!
     const board = (cx: number, cy: number) => opts.current.toBoard(cx, cy)
+    const ownAction = (t: EventTarget | null) => !!(t as Element | null)?.closest?.('[data-right-action]')
     const onToken = (t: EventTarget | null) => !!(t as Element | null)?.closest?.('.tabletop-token')
 
     const sendCursor = (cx: number, cy: number, end: boolean) => {
@@ -84,7 +88,7 @@ export function useBoardPings(ref: RefObject<HTMLElement | null>, o: Opts) {
       if (p.kind === 'touch' && !p.fired) return // a plain tap or a pan: not ours
       e.stopPropagation()
       if (p.drag) sendCursor(e.clientX, e.clientY, true)
-      else if (!cancelled && (p.kind === 'touch' || performance.now() - p.t <= CLICK_MAX_MS)) {
+      else if (!cancelled && !(p.kind === 'right' && p.quiet) && (p.kind === 'touch' || performance.now() - p.t <= CLICK_MAX_MS)) {
         const b = board(e.clientX, e.clientY)
         api().sendPing(b.x, b.y)
       }
@@ -101,8 +105,11 @@ export function useBoardPings(ref: RefObject<HTMLElement | null>, o: Opts) {
       const right = e.pointerType !== 'touch' && e.button === 2
       const ctrl = isMac && e.pointerType === 'mouse' && e.button === 0 && e.ctrlKey && !opts.current.blocked
       if (right || ctrl) {
+        // A door's own right click: leave the press alone. Capturing the pointer here sends
+        // Safari's context menu event to the board, and the door never hears it.
+        if (ownAction(e.target)) return
         if (ctrl) e.stopPropagation() // keep Ctrl+click from panning or dragging a token
-        press = { kind: 'right', id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), drag: false, ctrl }
+        press = { kind: 'right', id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), drag: false, ctrl, quiet: opts.current.editing }
         try {
           el.setPointerCapture(e.pointerId)
         } catch {
@@ -118,7 +125,7 @@ export function useBoardPings(ref: RefObject<HTMLElement | null>, o: Opts) {
         a.sendPing(b.x, b.y)
         return
       }
-      if (e.pointerType === 'touch' && e.isPrimary && !opts.current.blocked && !onToken(e.target)) {
+      if (e.pointerType === 'touch' && e.isPrimary && !opts.current.blocked && !opts.current.editing && !onToken(e.target) && !ownAction(e.target)) {
         const t: TouchPress = {
           kind: 'touch',
           id: e.pointerId,

@@ -172,3 +172,29 @@ test('players get no hint of a light behind a wall, with or without fog', async 
     expect(r.seenAlpha).toBeLessThan(40)
   }
 })
+
+// T-262: with fog off, what nobody sees is black. The map picture can have glows painted into it,
+// and a see-through shade would give them away.
+test('without fog, a player sees nothing of a closed room, and the same as before of their own', async ({ page }) => {
+  await page.goto('/#/')
+  const result = await page.evaluate(async () => {
+    const { drawLighting } = await import(/* @vite-ignore */ '/src/lib/lightCanvas.ts')
+    const alpha = (darkness: number, fogOn: boolean) => {
+      const ctx = drawLighting({
+        width: 480, height: 160, maxSide: 480, fogOn,
+        grid: { cellPx: 40, offsetX: 0, offsetY: 0, lighting: true, darkness },
+        segments: [[6, 0, 6, 4]], bounds: { minX: 0, minY: 0, maxX: 12, maxY: 4 },
+        viewers: [{ center: [1.5, 2], reach: 0 }],
+        glows: [{ col: 9, row: 2, brightFt: 10, dimFt: 20, color: '#ffb35c' }],
+      }).getContext('2d')!
+      return { hidden: ctx.getImageData(360, 80, 1, 1).data[3], seen: ctx.getImageData(220, 20, 1, 1).data[3] }
+    }
+    return { dim: alpha(0.65, false), low: alpha(0.25, false), day: alpha(0, false), memory: alpha(0.65, true) }
+  })
+  expect(result.dim.hidden).toBe(255)
+  expect(result.low.hidden).toBe(255)
+  expect(Math.abs(result.dim.seen - 0.65 * 255)).toBeLessThan(4)
+  expect(Math.abs(result.low.seen - 0.25 * 255)).toBeLessThan(4)
+  expect(result.day.hidden).toBe(0) // full daylight hides nothing
+  expect(Math.abs(result.memory.hidden - 0.72 * 255)).toBeLessThan(4) // explored ground stays a gray memory
+})
