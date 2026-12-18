@@ -3840,6 +3840,12 @@ kbd {
 .tabletop-view.fogging { cursor: crosshair; }
 .tabletop-fog-opaque { fill: #05070d; }
 .tabletop-fog-dim { fill: rgba(6, 10, 20, 0.5); }
+/* T-250: newly revealed cells thin from veiled to clear, and a changed light picture mixes in. */
+.bm-fog-fresh { animation: bm-fade-out 0.3s linear forwards; }
+.bm-light-out { animation: bm-fade-out 0.3s linear forwards; mix-blend-mode: plus-lighter; }
+.bm-light-in { animation: bm-fade-in 0.3s linear both; mix-blend-mode: plus-lighter; }
+@keyframes bm-fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes bm-fade-in { from { opacity: 0; } to { opacity: 1; } }
 .tabletop-fog-brush { fill: rgba(167, 139, 250, 0.14); stroke: var(--accent); stroke-width: 2; vector-effect: non-scaling-stroke; }
 .tabletop-view.crosshair { cursor: crosshair; }
 /* Area templates: shape uses the template's color (via currentColor), covered

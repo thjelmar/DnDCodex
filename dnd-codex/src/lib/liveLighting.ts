@@ -70,7 +70,7 @@ export function liveLightingOf(s: LightingSource): LiveLighting | null {
     walls: seen ? blockers.flatMap((w) => clipToExplored(w, seen)) : blockers,
     lights: (s.lights ?? [])
       .filter((l) => l.on === true && (!seen || [-1, 0, 1].some((dc) => [-1, 0, 1].some((dr) => seen.has(`${Math.floor(l.col) + dc},${Math.floor(l.row) + dr}`)))))
-      .map(({ col, row, brightFt, dimFt, color, kind }) => ({ col, row, brightFt, dimFt, ...(color ? { color } : {}), ...(kind ? { kind } : {}) })),
+      .map(({ col, row, brightFt, dimFt, color, kind, flicker }) => ({ col, row, brightFt, dimFt, ...(color ? { color } : {}), ...(kind ? { kind } : {}), ...(flicker ? { flicker } : {}) })),
   }
 }
 
@@ -79,7 +79,7 @@ const SENSE_KEYS = ['sees', 'sightFt', 'darkvisionFt', 'blindsightFt', 'truesigh
 /** The light and senses that travel with a token. Senses go for party tokens only. */
 export function liveTokenLighting(t: SceneToken, grid: SceneGrid): { light?: TokenLight; vision?: TokenVision } {
   if (!grid.lighting) return {}
-  const light = t.light ? { brightFt: t.light.brightFt, dimFt: t.light.dimFt, ...(t.light.color ? { color: t.light.color } : {}) } : undefined
+  const light = t.light ? { brightFt: t.light.brightFt, dimFt: t.light.dimFt, ...(t.light.color ? { color: t.light.color } : {}), ...(t.light.flicker ? { flicker: true } : {}) } : undefined
   const vision = isPartyToken(t)
     ? (Object.fromEntries(SENSE_KEYS.filter((k) => t.vision?.[k] !== undefined).map((k) => [k, t.vision![k]])) as TokenVision)
     : undefined

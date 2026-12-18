@@ -8,7 +8,7 @@ import { DoorArtLayer, useDoorSwings } from './DoorArt'
 // DM opens or closes a door, it swings here too. Players can't click doors.
 
 export function PlayerDoorArt({ grid, doors, sceneId }: { grid: SceneGrid; doors: LiveDoor[] | null; sceneId: string }) {
-  const swings = useDoorSwings()
+  const swings = useDoorSwings(!!grid.calm)
   const seen = useRef(new Map<string, boolean>())
   const seenScene = useRef(sceneId)
   useEffect(() => {

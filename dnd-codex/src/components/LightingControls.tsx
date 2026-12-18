@@ -88,6 +88,7 @@ export function useLightTool(grid: SceneGrid, lights: SceneLightSource[], commit
       dimFt: from.dimFt,
       on: true,
       ...('color' in from ? { color: from.color } : { kind: 'darkness' as const }),
+      ...('flicker' in from ? { flicker: true } : {}),
     }
     setPicked(light.id)
     commit([...lights, light])
@@ -124,6 +125,11 @@ export function LightBar({ tool }: { tool: ReturnType<typeof useLightTool> }) {
           <label className="row" style={{ gap: 4, minHeight: 44 }}>
             <input type="checkbox" checked={l.on === true} onChange={(e) => tool.patch({ on: e.target.checked })} /> On
           </label>
+          {l.kind !== 'darkness' && (
+            <label className="row" style={{ gap: 4, minHeight: 44 }}>
+              <input type="checkbox" data-testid="light-flicker" checked={l.flicker === true} onChange={(e) => tool.patch({ flicker: e.target.checked })} /> Flicker
+            </label>
+          )}
           <button type="button" className="btn danger small" onClick={tool.remove}>Delete light</button>
         </div>
       )}
@@ -162,7 +168,7 @@ export function TokenLighting({ token, npcs, characters, patch }: {
         <select className="select" data-testid="token-light" value={preset}
           onChange={(e) => {
             const p = LIGHT_PRESETS.find((x) => x.id === e.target.value)
-            patch({ light: p ? { brightFt: p.brightFt, dimFt: p.dimFt, color: p.color } : null })
+            patch({ light: p ? { brightFt: p.brightFt, dimFt: p.dimFt, color: p.color, ...('flicker' in p ? { flicker: true } : {}) } : null })
           }}>
           <option value="">None</option>
           {LIGHT_PRESETS.map((p) => <option key={p.id} value={p.id}>{p.label} ({p.brightFt}/{p.dimFt} ft)</option>)}

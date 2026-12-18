@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, newId } from '../db/db'
-import { createImage, createScene, deleteImage, deleteScene, updateScene } from '../db/repo'
+import { createImage, createScene, deleteImage, deleteScene, updateCampaign, updateScene } from '../db/repo'
 import { deleteMapImage, downloadMapDataUrl } from '../lib/mapStorage'
 import { importMapImage } from '../lib/mapImport'
 import { useCampaign } from './CampaignLayout'
@@ -55,6 +55,7 @@ import { addSeen, autoFogOn, isPartyToken, mapBounds, sightBlockers, viewersOf }
 import { glowsOf } from '../lib/light'
 import { useSensedTokens } from '../lib/useSensed'
 import { LightingLayer } from '../components/LightingLayer'
+import { useStill } from '../lib/motion'
 import { LightBar, LightingSettings, TokenLighting, useLightTool } from '../components/LightingControls'
 import { dmMovePlayerTemplate, dmRemovePlayerTemplate, dmRestorePlayerTemplate, usePlayerTemplates } from '../auth/liveScene'
 import { usePings } from '../lib/usePings'
@@ -172,6 +173,8 @@ export function BattleMapPage() {
   const [trail, setTrail] = useState<DoorTrail>([])
   const zoomRef = useRef<HTMLDivElement>(null)
   const zooming = useRef(false)
+  const calmRef = useRef(false)
+  calmRef.current = !!campaign.reduceEffects
   // The door move that opened the map on screen (T-219). The editor pushes it to players
   // when the map the DM came from was the one on show.
   const [arrival, setArrival] = useState<DoorArrival | null>(null)
@@ -191,7 +194,7 @@ export function BattleMapPage() {
     if (zooming.current) return
     // Only the map board zooms (T-225); the rest of the editor stays still.
     const board = doorBoard(zoomRef.current)
-    if (!board || reducedMotion()) { swap(); return }
+    if (!board || reducedMotion() || calmRef.current) { swap(); return }
     zooming.current = true
     let unclip = clipBoard(board)
     try {
@@ -510,6 +513,10 @@ export function SceneEditor({
 
   // Local draft, saved on a short debounce (same model as the other editors).
   const [name, setName] = useState(scene.name)
+  // "Reduce effects for everyone" (T-250). Kept here too so it still works in the demo, which saves nothing.
+  const [reduceEffects, setReduceEffects] = useState(!!campaign.reduceEffects)
+  useEffect(() => setReduceEffects(!!campaign.reduceEffects), [campaign.reduceEffects])
+  const still = useStill(reduceEffects)
   const [grid, setGrid] = useState<SceneGrid>(scene.grid)
   const [tokens, setTokens] = useState<SceneToken[]>(scene.tokens)
   const [size, setSize] = useState({ width: scene.width, height: scene.height })
@@ -609,7 +616,7 @@ export function SceneEditor({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sight, fog.paused])
   const live = useDmLiveScene(
-    campaign,
+    { ...campaign, reduceEffects },
     { ...sightDraft, combat: combat.state },
     (moves) => {
       touch()
@@ -1873,7 +1880,7 @@ export function SceneEditor({
         }
       : null
 
-  const doorSwings = useDoorSwings()
+  const doorSwings = useDoorSwings(still)
   const wallData: WallData = { walls, wallDoors, lights }
   const wallEditor = useWallEditor({
     grid,
@@ -1926,6 +1933,8 @@ export function SceneEditor({
   // Dynamic lighting on the DM's board: half strength, or as players see it in the preview.
   const lightingLayer = grid.lighting && (
     <LightingLayer
+      calm={reduceEffects}
+      instant={!!dragCell}
       grid={grid}
       width={size.width}
       height={size.height}
@@ -1960,6 +1969,7 @@ export function SceneEditor({
 
   const board = (
         <Tabletop
+          calm={reduceEffects}
           pings={pings}
           wallTool={(wallsEditing && !preview) || placingLights}
           onBoardTap={placingLights ? lightTool.onBoardTap : wallEditor.onBoardTap}
@@ -2438,6 +2448,16 @@ export function SceneEditor({
             {uploadError && <p style={{ color: 'var(--danger)', fontSize: 13 }}>{uploadError}</p>}
             <h4>Lighting</h4>
             <LightingSettings grid={grid} lights={lights} setGrid={setGridField} setLights={(next) => { touch(); setLights(next) }} />
+            <label className="battlemap-check">
+              <input
+                type="checkbox"
+                data-testid="reduce-effects"
+                checked={reduceEffects}
+                onChange={(e) => { setReduceEffects(e.target.checked); void updateCampaign(campaign.id, { reduceEffects: e.target.checked }) }}
+              />
+              Reduce effects for everyone
+            </label>
+            <p className="faint" style={{ fontSize: 12 }}>No gliding tokens, swinging doors, flicker or fades, for you or your players. For slow phones.</p>
             <h4>Ambient light</h4>
             <div className="bm-kchips" role="group" aria-label="Ambient light">
               {(['bright', 'dim', 'dark'] as const).map((l) => (

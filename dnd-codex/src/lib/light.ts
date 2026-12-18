@@ -20,17 +20,17 @@ export function lightStep(darkness: number): 'bright' | 'dim' | 'dark' {
 }
 
 export const LIGHT_PRESETS = [
-  { id: 'torch', label: 'Torch', brightFt: 20, dimFt: 40, color: '#ffb35c' },
+  { id: 'torch', label: 'Torch', brightFt: 20, dimFt: 40, color: '#ffb35c', flicker: true },
   { id: 'lantern', label: 'Lantern', brightFt: 30, dimFt: 60, color: '#ffd58a' },
   { id: 'cantrip', label: 'Light cantrip', brightFt: 20, dimFt: 40, color: '#dbe8ff' },
-  { id: 'campfire', label: 'Campfire', brightFt: 20, dimFt: 40, color: '#ff9340' },
+  { id: 'campfire', label: 'Campfire', brightFt: 20, dimFt: 40, color: '#ff9340', flicker: true },
 ] as const
 
 /** Magical darkness, the size of the Darkness spell. */
 export const DARKNESS_PRESET = { id: 'darkness', label: 'Magical darkness', brightFt: 15, dimFt: 15 } as const
 
 /** A light with its place in cells: placed on the map, or carried by a token. */
-export type Glow = Pick<SceneLightSource, 'col' | 'row' | 'brightFt' | 'dimFt' | 'color' | 'kind'>
+export type Glow = Pick<SceneLightSource, 'col' | 'row' | 'brightFt' | 'dimFt' | 'color' | 'kind' | 'flicker'>
 
 /** The lights that shine: the map's switched-on ones, and those carried by tokens players could see. */
 export function glowsOf(
