@@ -95,6 +95,8 @@ function lockOnce(id: string, onLock: (id: string) => void) {
 export function doorGestureProps(d: Pick<SceneWallDoor, 'id' | 'open' | 'locked' | 'anim'>, swings: DoorSwings, onToggle?: (id: string) => void, onLock?: (id: string) => void) {
   const clear = () => { if (held) { window.clearTimeout(held.timer); held.timer = 0 } }
   return {
+    // The board drops no ping for a right click or long press here (T-261).
+    'data-right-action': onLock ? true : undefined,
     onPointerDown: (e: React.PointerEvent) => {
       e.stopPropagation()
       if (!onLock || e.button > 0) return

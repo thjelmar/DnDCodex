@@ -538,6 +538,7 @@ export function Tabletop({
     pings,
     toBoard,
     blocked: aligning || !!fogTool || measureTool || !!templateTool,
+    editing: aligning || !!fogTool || measureTool || !!templateTool || !!wallTool,
     claim: () => {
       cancelStroke()
       pointers.current.clear()
