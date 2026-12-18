@@ -1,4 +1,5 @@
 import { db } from '../db/db'
+import type { MyMap, MyMapImage } from '../db/types'
 import { loadSyncedCampaigns, removeSyncedCampaign } from './syncQueue'
 
 // ---------------------------------------------------------------------------
@@ -61,14 +62,66 @@ export function isAccountSwitch(userId: string): boolean {
   return last !== null && last !== userId
 }
 
+// ---------------------------------------------------------------------------
+// Who a saved map (My maps) belongs to (T-239).
+//
+// `ownerId` is the account, or null for one made while signed out. Maps saved before owners
+// were recorded have no `ownerId` and belong to the last account used in this browser.
+// ---------------------------------------------------------------------------
+
+export function myMapOwner(map: Pick<MyMap, 'ownerId'>): string | null {
+  return map.ownerId !== undefined ? map.ownerId : getLastUserId()
+}
+
+/** A map is shown, sent and backed up only for its owner; ownerless ones for anyone. */
+export function canSeeMyMap(map: Pick<MyMap, 'ownerId'>, userId: string | null): boolean {
+  const owner = myMapOwner(map)
+  return owner === null || owner === userId
+}
+
+/** Whether the account is known to hold this entry as it is now, and this device's image. */
+function isMyMapInCloud(map: MyMap, image: MyMapImage | undefined): boolean {
+  const owner = myMapOwner(map)
+  return owner !== null && map.cloudAt === map.updatedAt && (!image || image.uploadedFor === owner)
+}
+
+/**
+ * On Sign out: remove the account's maps from this browser, but only those confirmed in the
+ * cloud. Anything that exists only here stays (hidden until its owner signs in again).
+ */
+export async function evictCloudMyMaps(userId: string): Promise<void> {
+  await db.transaction('rw', [db.myMaps, db.myMapImages, db.pendingGlobal, db.globalSyncState], async () => {
+    const pending = new Set((await db.pendingGlobal.filter((p) => p.table === 'myMaps').toArray()).map((p) => p.recordId))
+    let evicted = 0
+    for (const map of await db.myMaps.toArray()) {
+      if (myMapOwner(map) !== userId || pending.has(map.id)) continue
+      if (!isMyMapInCloud(map, await db.myMapImages.get(map.id))) continue
+      await db.myMaps.delete(map.id)
+      await db.myMapImages.delete(map.id)
+      evicted++
+    }
+    // The pull cursor only moves forward: rewind it so the next sign-in fetches them again.
+    if (evicted) await db.globalSyncState.update(userId, { pullCursor: '1970-01-01T00:00:00Z' })
+  })
+}
+
 /**
  * Full wipe of the local cache — every data table plus the local-only sync
  * bookkeeping. Used when a different account signs in. The cloud is untouched,
  * so the incoming account's bootstrap re-pulls its own data.
+ *
+ * The one exception: saved maps that may exist only on this device are kept, marked with
+ * their owner so the incoming account never sees or sends them (T-239).
  */
 export async function clearAllLocalData(): Promise<void> {
   await db.transaction('rw', db.tables, async () => {
+    const images = new Map((await db.myMapImages.toArray()).map((i) => [i.id, i]))
+    const keep = (await db.myMaps.toArray())
+      .map((m) => ({ ...m, ownerId: myMapOwner(m) }))
+      .filter((m) => !isMyMapInCloud(m, images.get(m.id)))
     for (const t of db.tables) await t.clear()
+    await db.myMaps.bulkPut(keep)
+    await db.myMapImages.bulkPut(keep.flatMap((m) => images.get(m.id) ?? []))
   })
   // Reset the in-memory "which campaigns are synced" set (now empty).
   await loadSyncedCampaigns()

@@ -728,10 +728,11 @@ export async function setActiveCharacter(campaignId: Id, id: Id): Promise<void> 
 export async function createMyMap(
   input: Pick<MyMap, 'name' | 'mime' | 'width' | 'height' | 'bytes' | 'grid'>,
   image: Pick<MyMapImage, 'dataUrl' | 'thumbUrl'>,
+  ownerId: Id | null,
 ): Promise<MyMap> {
   blockDemoWrite()
   const ts = now()
-  const rec: MyMap = { ...input, id: newId(), name: input.name.trim() || 'Untitled map', createdAt: ts, updatedAt: ts }
+  const rec: MyMap = { ...input, id: newId(), name: input.name.trim() || 'Untitled map', ownerId, createdAt: ts, updatedAt: ts }
   await db.transaction('rw', [db.myMaps, db.myMapImages], async () => {
     await db.myMaps.add(rec)
     await db.myMapImages.put({ id: rec.id, ...image })

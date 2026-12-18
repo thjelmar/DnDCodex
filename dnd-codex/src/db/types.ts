@@ -548,6 +548,10 @@ export interface MyMap {
   height: number
   bytes: number
   grid: SceneGrid
+  /** The account it belongs to; null when made signed out (T-239). See myMapOwner. */
+  ownerId?: Id | null
+  /** The `updatedAt` last known to be in the cloud (T-239). */
+  cloudAt?: ISODate
   createdAt: ISODate
   updatedAt: ISODate
 }

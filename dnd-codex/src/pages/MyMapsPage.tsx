@@ -14,7 +14,7 @@ import { defaultGrid } from '../lib/tabletop'
 
 /** Tools → My maps (T-231): the user's own battle maps, to prep ahead or pull up mid-session. */
 export function MyMapsPage() {
-  const { maps, images, userId } = useMyMaps()
+  const { maps, hidden, images, userId } = useMyMaps()
   const fileRef = useRef<HTMLInputElement>(null)
   const [draft, setDraft] = useState<{ image: ProcessedImage; name: string } | null>(null)
   const [openId, setOpenId] = useState<string | null>(null)
@@ -67,6 +67,7 @@ export function MyMapsPage() {
       </div>
       {error && <p role="alert" style={{ color: 'var(--danger)', fontSize: 13 }}>{error}</p>}
       {maps?.length === 0 && <p className="faint">No maps yet. Upload an image to start.</p>}
+      {hidden > 0 && <p className="faint">Maps saved to an account are hidden until you sign in to it.</p>}
       <div className="library-grid">
         {maps?.map((m) => (
           <button key={m.id} type="button" className="library-card" data-testid="mymaps-card" onClick={() => setOpenId(m.id)}>
@@ -80,6 +81,7 @@ export function MyMapsPage() {
       </div>
       {draft && (
         <NewMapModal
+          userId={userId}
           image={draft.image}
           fileName={draft.name}
           onClose={() => setDraft(null)}
@@ -97,11 +99,13 @@ export function MyMapsPage() {
 }
 
 function NewMapModal({
+  userId,
   image,
   fileName,
   onClose,
   onSaved,
 }: {
+  userId: string | null
   image: ProcessedImage
   fileName: string
   onClose: () => void
@@ -120,6 +124,7 @@ function NewMapModal({
       await createMyMap(
         { name, mime, width, height, bytes, grid: cleanGrid(grid) },
         { dataUrl, thumbUrl: await makeMyMapThumb(dataUrl) },
+        userId,
       )
       onSaved()
     } catch {

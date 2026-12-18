@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
 import { db } from '../db/db'
 import type { MyMap, MyMapImage, Scene, SceneGrid } from '../db/types'
+import { canSeeMyMap } from '../lib/accountScope'
 import { addMyMapToCampaign, myMapsAvailable, syncMyMapImages } from '../lib/myMaps'
 import { SidePanel } from './SidePanel'
 import { round2 } from '../lib/tabletop'
@@ -14,9 +15,12 @@ import { NumberField } from './NumberField'
 
 /** The saved maps with this device's images, fetching and sending images as needed. */
 export function useMyMaps() {
-  const { user } = useAuth()
+  const { user, loading } = useAuth()
   const userId = user?.id ?? null
-  const maps = useLiveQuery(() => db.myMaps.toArray().then((ms) => ms.sort((a, b) => a.name.localeCompare(b.name))), [])
+  const all = useLiveQuery(() => db.myMaps.toArray().then((ms) => ms.sort((a, b) => a.name.localeCompare(b.name))), [])
+  // Only this account's maps and ownerless ones are ever shown (T-239).
+  const maps = loading ? undefined : all?.filter((m) => canSeeMyMap(m, userId))
+  const hidden = maps && all ? all.length - maps.length : 0
   const images = useLiveQuery(
     () => db.myMapImages.toArray().then((all) => new Map<string, MyMapImage>(all.map((i) => [i.id, i]))),
     [],
@@ -25,7 +29,7 @@ export function useMyMaps() {
   useEffect(() => {
     if (userId) void syncMyMapImages(userId)
   }, [userId, ids])
-  return { maps, images, userId }
+  return { maps, hidden, images, userId }
 }
 
 /** What a list row says under a map's name. */
