@@ -41,6 +41,8 @@ interface Props {
   ring?: RangeRing | null
   /** Tokens that can draw a terrain zone (props with markers or a footprint). */
   tokens?: SceneToken[]
+  /** A player board is drawing dynamic lighting, so the flat tint stays off. */
+  lit?: boolean
 }
 
 /** A short chip label: the full text on a roomy cell, a glyph on a small one. */
@@ -49,10 +51,10 @@ function coverLabel(cover: 'half' | 'three-quarters', cellPx: number): string {
   return cover === 'half' ? '½ COVER' : '¾ COVER'
 }
 
-export function BoardOverlays({ grid, width, height, viewer, ring, tokens }: Props) {
+export function BoardOverlays({ grid, width, height, viewer, ring, tokens, lit }: Props) {
   const hatchId = useId()
   // With dynamic lighting on, the DM's board draws real light instead (LightingLayer).
-  const light = grid.light && grid.light !== 'bright' && !(grid.lighting && viewer === 'dm') ? LIGHT[grid.light] : null
+  const light = grid.light && grid.light !== 'bright' && !(grid.lighting && (viewer === 'dm' || lit)) ? LIGHT[grid.light] : null
   const cols = Math.floor((width - grid.offsetX) / grid.cellPx)
   const rows = Math.floor((height - grid.offsetY) / grid.cellPx)
   const { ringPath, ringCount } = useMemo(() => {

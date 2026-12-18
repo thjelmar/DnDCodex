@@ -48,6 +48,9 @@ export function DemoLiveControls() {
                     {d.open ? 'Close' : 'Open'} {DOOR_NAMES[d.id] ?? `door ${i + 1}`}
                   </button>
                 ))}
+                <button type="button" className="btn small" data-testid="demo-lighting" aria-pressed={!!demo.scene.grid.lighting} onClick={demoDm.toggleLighting}>
+                  {demo.scene.grid.lighting ? 'Turn off dynamic lighting' : 'Turn on dynamic lighting'}
+                </button>
                 <button type="button" className="btn small" data-testid="demo-auto-fog" aria-pressed={!!demo.scene.fog} onClick={demoDm.toggleAutoFog}>
                   {demo.scene.fog ? 'Turn off automatic fog' : 'Turn on automatic fog'}
                 </button>

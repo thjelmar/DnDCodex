@@ -9,7 +9,7 @@ import { LODGE_COLS, LODGE_DOORS, LODGE_LIGHTS, LODGE_ROWS, LODGE_WALLS } from '
 
 export { lodgeUrl }
 /** What the demo's fake DM works sight out from (automatic fog). */
-export const LODGE_SIGHT = { walls: LODGE_WALLS, wallDoors: LODGE_DOORS }
+export const LODGE_SIGHT = { walls: LODGE_WALLS, wallDoors: LODGE_DOORS, lights: LODGE_LIGHTS }
 /** What the demo player gets: door art and open state only, as in a real live session. */
 export const LODGE_LIVE_DOORS = liveDoorsOf(LODGE_DOORS)
 

@@ -24,6 +24,7 @@ import { isDemo, notifyDemoBlocked } from '../lib/demo'
 import { hasTerrain } from '../lib/terrain'
 import { withNpcImage } from '../lib/npcTokenArt'
 import { liveDoorsOf } from '../lib/liveDoors'
+import { liveLightingOf, liveTokenLighting } from '../lib/liveLighting'
 import { addSeen, sightFor } from '../lib/sight'
 import { sensedTokens } from '../lib/useSensed'
 import type { Campaign, Id, Scene, SceneFog, SceneGrid, SceneLightSource, SceneTemplate, SceneToken, SceneWall, SceneWallDoor } from '../db/types'
@@ -83,6 +84,7 @@ async function toLiveTokens(
   fog: SceneFog | null,
   combat: CombatState,
   sight: Set<string> | null,
+  grid: SceneGrid,
 ): Promise<LiveToken[]> {
   const acting = activeIds(combat)
   return Promise.all(
@@ -107,6 +109,7 @@ async function toLiveTokens(
           ...(t.w != null ? { cellW: t.w } : {}),
           ...(t.h != null ? { cellH: t.h } : {}),
           ...(t.controlledBy && t.speedFt != null ? { speedFt: t.speedFt } : {}),
+          ...liveTokenLighting(t, grid),
         }
       }),
   )
@@ -144,6 +147,7 @@ export function liveSceneOf(campaignId: Id, d: Draft, transition: LiveTransition
     templates: d.templates,
     transition,
     doors: liveDoorsOf(d.wallDoors),
+    lighting: liveLightingOf(d),
   }
 }
 
@@ -180,7 +184,7 @@ export async function showSceneToPlayers(campaign: Campaign, scene: Scene, userI
   if (draft.fog) draft.fog = addSeen(draft.fog, sight)
   await uploadMap(campaign.id, draft.imageId)
   await upsertLiveScene(liveSceneOf(campaign.id, draft))
-  await upsertLiveTokens(campaign.id, await toLiveTokens(draft.tokens, members, new Map(), draft.fog, draft.combat, sight))
+  await upsertLiveTokens(campaign.id, await toLiveTokens(draft.tokens, members, new Map(), draft.fog, draft.combat, sight, draft.grid))
 }
 
 export function useDmLiveScene(
@@ -254,6 +258,7 @@ export function useDmLiveScene(
     a.icon === b.icon && a.shape === b.shape &&
     a.cellW === b.cellW && a.cellH === b.cellH && a.speedFt === b.speedFt &&
     JSON.stringify(a.terrain) === JSON.stringify(b.terrain) &&
+    JSON.stringify([a.light, a.vision]) === JSON.stringify([b.light, b.vision]) &&
     JSON.stringify(a.combat) === JSON.stringify(b.combat)
 
   /**
@@ -293,7 +298,7 @@ export function useDmLiveScene(
     const npcs = npcIds.size ? await db.npcs.bulkGet([...npcIds]) : []
     const npcById = new Map(npcs.filter((n): n is NonNullable<typeof n> => !!n).map((n) => [n.id, n]))
     const forPlayers = d.tokens.map((t) => withNpcImage(t, t.npcId ? npcById.get(t.npcId) : undefined, true))
-    const next = await toLiveTokens(forPlayers, members, thumbs.current, d.fog, d.combat, draftSight(d))
+    const next = await toLiveTokens(forPlayers, members, thumbs.current, d.fog, d.combat, draftSight(d), d.grid)
     const changed = next.filter((t) => {
       const prev = pushedTokens.current.get(t.id)
       return !prev || !same(prev, t)

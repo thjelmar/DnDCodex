@@ -7,7 +7,8 @@ import { downloadMapObjectUrl } from '../lib/mapStorage'
 import type { LiveDoor } from '../lib/liveDoors'
 import { playerVisibleTokens } from '../lib/tabletop'
 import { transitionFromRow, transitionToColumns, type LiveTransition } from '../lib/liveDoor'
-import type { SceneFog, SceneGrid, SceneTemplate, SceneToken, TemplateShape, TokenCombat, TokenTerrain } from '../db/types'
+import type { SceneFog, SceneGrid, SceneTemplate, SceneToken, TemplateShape, TokenCombat, TokenLight, TokenTerrain, TokenVision } from '../db/types'
+import type { LiveLighting } from '../lib/liveLighting'
 
 // Live battle maps (migration 0015). The DM shows ONE battle map per campaign to
 // players; the scene row, its visible tokens, and its map image are mirrored to
@@ -35,6 +36,8 @@ export interface LiveScene {
   transition: LiveTransition | null
   /** Animated door art with each door's open state (migration 0059), or null for none. */
   doors: LiveDoor[] | null
+  /** Walls and lights for dynamic lighting, explored areas only (migration 0060), or null. */
+  lighting: LiveLighting | null
 }
 
 
@@ -62,6 +65,10 @@ export interface LiveToken {
   /** Manual walking speed in feet, sent only for player-controlled tokens, so a
    *  player's range ring works. Never sent for monsters. (migration 0047) */
   speedFt?: number
+  /** A light the token carries, with dynamic lighting on (migration 0060). */
+  light?: TokenLight
+  /** Senses, party tokens only, with dynamic lighting on (migration 0060). */
+  vision?: TokenVision
 }
 
 type Row = Record<string, unknown>
@@ -80,6 +87,7 @@ export function sceneFromRow(r: Row): LiveScene {
     templates: (r.templates as SceneTemplate[]) ?? null,
     transition: transitionFromRow(r),
     doors: Array.isArray(r.doors) && r.doors.length ? (r.doors as LiveDoor[]) : null,
+    lighting: (r.lighting as LiveLighting) ?? null,
   }
 }
 
@@ -102,6 +110,8 @@ export function sceneToRow(s: LiveScene): Row {
     // Migration 0059 column. Always written (null for none) so a map shown after another never
     // carries the last map's doors. Run the migration before this code ships.
     doors: s.doors,
+    // Migration 0060 column. Left off on a database without it (see writeLit).
+    lighting: s.lighting,
     updated_at: new Date().toISOString(),
   }
 }
@@ -123,6 +133,8 @@ function tokenFromRow(r: Row): LiveToken {
     ...(r.cell_w != null ? { cellW: Number(r.cell_w) } : {}),
     ...(r.cell_h != null ? { cellH: Number(r.cell_h) } : {}),
     ...(r.speed_ft != null ? { speedFt: Number(r.speed_ft) } : {}),
+    ...(r.light ? { light: r.light as TokenLight } : {}),
+    ...(r.vision ? { vision: r.vision as TokenVision } : {}),
   }
 }
 
@@ -146,6 +158,8 @@ export function tokenToRow(campaignId: string, t: LiveToken): Row {
     cell_w: t.cellW ?? null,
     cell_h: t.cellH ?? null,
     speed_ft: t.speedFt ?? null,
+    light: t.light ?? null,
+    vision: t.vision ?? null,
     updated_at: new Date().toISOString(),
   }
 }
@@ -174,6 +188,8 @@ export function liveTokensForBoard(
       ...(t.cellW != null ? { w: t.cellW } : {}),
       ...(t.cellH != null ? { h: t.cellH } : {}),
       ...(t.speedFt != null ? { speedFt: t.speedFt } : {}),
+      ...(t.light ? { light: t.light } : {}),
+      ...(t.vision ? { vision: t.vision } : {}),
     }
   })
   return { tokens: out, portraits, combat }
@@ -208,18 +224,31 @@ function check(error: { message: string } | null) {
   if (error) throw new Error(error.message)
 }
 
-export async function upsertLiveScene(s: LiveScene): Promise<void> {
-  if (!supabase) throw new Error('Not signed in.')
-  const { error } = await supabase.from('shared_scenes').upsert(sceneToRow(s), { onConflict: 'campaign_id' })
+/** Set once the database turns out not to have migration 0060, so live maps keep working
+ *  without the lighting until it's run. A reload tries again. */
+let noLightingColumns = false
+const LIT_COLUMNS = ['lighting', 'light', 'vision']
+
+async function writeLit(rows: Row[], write: (rows: Row[]) => PromiseLike<{ error: { code?: string; message: string } | null }>) {
+  const bare = () => rows.map((r) => Object.fromEntries(Object.entries(r).filter(([k]) => !LIT_COLUMNS.includes(k))))
+  let { error } = await write(noLightingColumns ? bare() : rows)
+  if (error && !noLightingColumns && error.code === 'PGRST204' && /'(lighting|light|vision)' column/.test(error.message)) {
+    noLightingColumns = true
+    ;({ error } = await write(bare()))
+  }
   check(error)
 }
 
+export async function upsertLiveScene(s: LiveScene): Promise<void> {
+  const client = supabase
+  if (!client) throw new Error('Not signed in.')
+  await writeLit([sceneToRow(s)], (rows) => client.from('shared_scenes').upsert(rows[0], { onConflict: 'campaign_id' }))
+}
+
 export async function upsertLiveTokens(campaignId: string, tokens: LiveToken[]): Promise<void> {
-  if (!supabase || tokens.length === 0) return
-  const { error } = await supabase
-    .from('shared_scene_tokens')
-    .upsert(tokens.map((t) => tokenToRow(campaignId, t)), { onConflict: 'id' })
-  check(error)
+  const client = supabase
+  if (!client || tokens.length === 0) return
+  await writeLit(tokens.map((t) => tokenToRow(campaignId, t)), (rows) => client.from('shared_scene_tokens').upsert(rows, { onConflict: 'id' }))
 }
 
 export async function deleteLiveTokens(ids: string[]): Promise<void> {

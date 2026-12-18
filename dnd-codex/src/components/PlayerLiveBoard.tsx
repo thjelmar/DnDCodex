@@ -12,6 +12,8 @@ import { rowForToken } from '../lib/playerConditions'
 import { OwnTokenConditions } from './PlayerConditions'
 import type { LiveCombat } from '../auth/liveCombat'
 import { BoardOverlays } from './BoardOverlays'
+import { LightingLayer } from './LightingLayer'
+import { playerLighting } from '../lib/liveLighting'
 import { PlayerDoorArt } from './PlayerDoorArt'
 import { ringSquares } from '../lib/rangeRing'
 import { playerSide, ringObstacles, type ObstacleToken } from '../lib/rangeObstacles'
@@ -293,6 +295,14 @@ export function PlayerLiveBoardView({
     for (const id of wearing) portraits[id] = myPortrait.dataUrl
     return { ...baseBoard, portraits, tokens: baseBoard.tokens.map((t) => (wearing.has(t.id) ? { ...t, imageId: t.id } : t)) }
   }, [baseBoard, live.tokens, ownIds, myPortrait])
+
+  // Dynamic lighting (T-249): this player's own darkness, lights and senses, and only the
+  // tokens they can see. Without the DM's lighting data the board keeps its flat tint.
+  const lit = useMemo(() => {
+    const s = live.scene
+    if (!s?.grid.lighting || s.lighting?.sceneId !== s.sceneId) return null
+    return playerLighting(s, s.lighting, board.tokens, ownIds)
+  }, [live.scene, board.tokens, ownIds])
 
   // Every area on the board: the DM's templates plus the ones players dropped.
   const allTemplates = useMemo(
@@ -593,7 +603,9 @@ export function PlayerLiveBoardView({
           overlays={
             <>
             <PlayerDoorArt grid={live.scene.grid} doors={live.scene.doors} sceneId={live.scene.sceneId} />
+            {lit && <LightingLayer grid={live.scene.grid} width={live.scene.width} height={live.scene.height} {...lit.layer} />}
             <BoardOverlays
+              lit={!!lit}
               grid={live.scene.grid}
               width={live.scene.width}
               height={live.scene.height}
@@ -626,7 +638,7 @@ export function PlayerLiveBoardView({
           width={live.scene.width}
           height={live.scene.height}
           grid={live.scene.grid}
-          tokens={board.tokens}
+          tokens={lit ? lit.visible : board.tokens}
           mapUrl={live.mapUrl}
           portraits={board.portraits}
           selectedId={selected}

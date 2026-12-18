@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from 'react'
 import { DEMO_CLOUD_ID, DEMO_PLAYER_ID, isDemo } from './demo'
 import { addSeen, sightFor } from './sight'
-import type { SceneToken, SceneWall, SceneWallDoor } from '../db/types'
+import { liveLightingOf } from './liveLighting'
+import type { SceneToken, SceneLightSource, SceneWall, SceneWallDoor } from '../db/types'
 import type { LiveCombat, LiveCombatRow } from '../auth/liveCombat'
 import type { LiveScene, LiveToken, LivePlayerTemplate } from '../auth/liveScene'
 import type { LiveSession, SharedImage } from '../auth/cloud'
@@ -118,6 +119,7 @@ function initial(): DemoLiveState {
       templates: null,
       transition: null,
       doors: null,
+      lighting: null,
     },
     tokens,
     mapUrl: mapSvgUrl(),
@@ -147,26 +149,24 @@ function initial(): DemoLiveState {
 
 let state: DemoLiveState = initial()
 /** The lodge's walls, kept in the demo DM's hands (players get only fog and tokens). */
-let lodgeWalls: { walls: SceneWall[]; wallDoors: SceneWallDoor[] } | null = null
+let lodgeWalls: { walls: SceneWall[]; wallDoors: SceneWallDoor[]; lights: SceneLightSource[] } | null = null
 
-/** Works out sight and fog again after a move or a door, as the DM's device would. */
+/** Works out sight, fog and lighting again after a move or a door, as the DM's device would. */
 function see(s: DemoLiveState): DemoLiveState {
   const scene = s.scene
-  if (!scene?.doors || !scene.fog || !lodgeWalls) return { ...s, sight: null }
+  if (!scene?.doors || !lodgeWalls || (!scene.fog && !scene.grid.lighting)) {
+    return { ...s, sight: null, scene: scene?.lighting ? { ...scene, lighting: null } : scene }
+  }
   const open = new Map(scene.doors.map((d) => [d.id, d.open]))
-  const sight = sightFor(
-    {
-      tokens: s.tokens as unknown as SceneToken[],
-      walls: lodgeWalls.walls,
-      wallDoors: lodgeWalls.wallDoors.map((d) => ({ ...d, open: open.get(d.id) ?? d.open })),
-      grid: scene.grid,
-      width: scene.width,
-      height: scene.height,
-    },
-    scene.fog,
-  )
-  const fog = addSeen(scene.fog, sight)
-  return { ...s, sight, scene: fog === scene.fog ? scene : { ...scene, fog } }
+  const full = {
+    walls: lodgeWalls.walls,
+    wallDoors: lodgeWalls.wallDoors.map((d) => ({ ...d, open: open.get(d.id) ?? d.open })),
+    lights: lodgeWalls.lights.map((l) => ({ ...l, on: true })),
+    grid: scene.grid,
+  }
+  const sight = sightFor({ ...full, tokens: s.tokens as unknown as SceneToken[], width: scene.width, height: scene.height }, scene.fog)
+  const fog = scene.fog ? addSeen(scene.fog, sight) : null
+  return { ...s, sight, scene: { ...scene, fog, lighting: liveLightingOf({ ...full, sceneId: scene.sceneId, fog }) } }
 }
 const listeners = new Set<() => void>()
 const emit = () => listeners.forEach((l) => l())
@@ -372,6 +372,7 @@ export const demoDm = {
           height: lodge.LODGE_HEIGHT,
           grid: lodge.LODGE_GRID,
           doors: lodge.LODGE_LIVE_DOORS,
+          lighting: null,
         },
         mapUrl: lodge.lodgeUrl,
         templates: [],
@@ -385,7 +386,7 @@ export const demoDm = {
     if (!cellar) return
     const { spots, ...back } = cellar
     cellar = null
-    set({ ...back, tokens: place(state.tokens, spots) }, 'Shared the cellar map.')
+    set({ ...back, tokens: place(state.tokens, spots).map(({ light: _l, vision: _v, ...t }) => t) }, 'Shared the cellar map.')
   },
 
   /** Turn the lodge's automatic fog on (from nothing explored) or off. */
@@ -394,6 +395,24 @@ export const demoDm = {
     if (!scene?.doors) return
     const on = !scene.fog
     set({ scene: { ...scene, fog: on ? { enabled: true, auto: true, revealed: [] } : null } }, on ? 'Turned on automatic fog.' : 'Turned off automatic fog.')
+  },
+
+  /** Turn the lodge's dynamic lighting on or off: your hero gets darkvision, your ally a torch. */
+  toggleLighting() {
+    const scene = state.scene
+    if (!scene?.doors) return
+    const on = !scene.grid.lighting
+    set(
+      {
+        scene: { ...scene, grid: { ...scene.grid, lighting: on, light: on ? 'dark' : undefined } },
+        tokens: state.tokens.map(({ light: _l, vision: _v, ...t }) => ({
+          ...t,
+          ...(on && t.controlledBy ? { vision: t.id === T_HERO ? { darkvisionFt: 30 } : {} } : {}),
+          ...(on && t.id === T_ALLY ? { light: { brightFt: 20, dimFt: 40, color: '#ffb35c' } } : {}),
+        })),
+      },
+      on ? 'Turned on dynamic lighting.' : 'Turned off dynamic lighting.',
+    )
   },
 
   /** Open or close one of the shared map's doors. */
