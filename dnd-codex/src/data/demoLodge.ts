@@ -8,8 +8,10 @@ import type { Scene, SceneGrid, SceneToken, StoredImage } from '../db/types'
 import { LODGE_COLS, LODGE_DOORS, LODGE_LIGHTS, LODGE_ROWS, LODGE_WALLS } from './demoLodgeMap'
 
 export { lodgeUrl }
+/** The map file has every light off; the demo shows them lit and flickering (T-260). */
+const LIGHTS = LODGE_LIGHTS.map((l) => ({ ...l, on: true, flicker: true }))
 /** What the demo's fake DM works sight out from (automatic fog). */
-export const LODGE_SIGHT = { walls: LODGE_WALLS, wallDoors: LODGE_DOORS, lights: LODGE_LIGHTS }
+export const LODGE_SIGHT = { walls: LODGE_WALLS, wallDoors: LODGE_DOORS, lights: LIGHTS }
 /** What the demo player gets: door art and open state only, as in a real live session. */
 export const LODGE_LIVE_DOORS = liveDoorsOf(LODGE_DOORS)
 
@@ -19,7 +21,7 @@ export const LODGE_NAME = 'The Thornwood Lodge'
 const CELL = 70
 export const LODGE_WIDTH = LODGE_COLS * CELL
 export const LODGE_HEIGHT = LODGE_ROWS * CELL
-export const LODGE_GRID: SceneGrid = { cellPx: CELL, offsetX: 0, offsetY: 0, show: true, color: '#000000' }
+export const LODGE_GRID: SceneGrid = { cellPx: CELL, offsetX: 0, offsetY: 0, show: true, color: '#000000', lighting: true, light: 'dim', darkness: 0.65 }
 
 function tok(id: string, label: string, color: string, col: number, row: number, kind: SceneToken['kind']): SceneToken {
   return { id: `demo-tok-lodge-${id}`, label, color, col, row, size: 1, kind }
@@ -66,7 +68,7 @@ export async function withLodge(base: DatabaseSnapshot, campaignId: string, stam
     ],
     walls: LODGE_WALLS,
     wallDoors: LODGE_DOORS,
-    lights: LODGE_LIGHTS,
+    lights: LIGHTS,
     createdAt: stamp,
     updatedAt: stamp,
   }

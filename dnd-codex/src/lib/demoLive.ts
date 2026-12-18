@@ -151,6 +151,14 @@ let state: DemoLiveState = initial()
 /** The lodge's walls, kept in the demo DM's hands (players get only fog and tokens). */
 let lodgeWalls: { walls: SceneWall[]; wallDoors: SceneWallDoor[]; lights: SceneLightSource[] } | null = null
 
+/** With lighting on, your hero gets darkvision and your ally a torch; off, both go. */
+const withSenses = (tokens: LiveToken[], on: boolean): LiveToken[] =>
+  tokens.map(({ light: _l, vision: _v, ...t }) => ({
+    ...t,
+    ...(on && t.controlledBy ? { vision: t.id === T_HERO ? { darkvisionFt: 30 } : {} } : {}),
+    ...(on && t.id === T_ALLY ? { light: { brightFt: 20, dimFt: 40, color: '#ffb35c', flicker: true } } : {}),
+  }))
+
 /** Works out sight, fog and lighting again after a move or a door, as the DM's device would. */
 function see(s: DemoLiveState): DemoLiveState {
   const scene = s.scene
@@ -161,7 +169,7 @@ function see(s: DemoLiveState): DemoLiveState {
   const full = {
     walls: lodgeWalls.walls,
     wallDoors: lodgeWalls.wallDoors.map((d) => ({ ...d, open: open.get(d.id) ?? d.open })),
-    lights: lodgeWalls.lights.map((l) => ({ ...l, on: true, flicker: true })),
+    lights: lodgeWalls.lights,
     grid: scene.grid,
   }
   const sight = sightFor({ ...full, tokens: s.tokens as unknown as SceneToken[], width: scene.width, height: scene.height }, scene.fog)
@@ -376,7 +384,7 @@ export const demoDm = {
         },
         mapUrl: lodge.lodgeUrl,
         templates: [],
-        tokens: place(state.tokens, LODGE_SPOTS),
+        tokens: withSenses(place(state.tokens, LODGE_SPOTS), !!lodge.LODGE_GRID.lighting),
       },
       'Shared the lodge map. Open a door and watch it swing.',
     )
@@ -397,7 +405,7 @@ export const demoDm = {
     set({ scene: { ...scene, fog: on ? { enabled: true, auto: true, revealed: [] } : null } }, on ? 'Turned on automatic fog.' : 'Turned off automatic fog.')
   },
 
-  /** Turn the lodge's dynamic lighting on or off: your hero gets darkvision, your ally a torch. */
+  /** Turn the lodge's dynamic lighting on or off. */
   toggleLighting() {
     const scene = state.scene
     if (!scene?.doors) return
@@ -405,11 +413,7 @@ export const demoDm = {
     set(
       {
         scene: { ...scene, grid: { ...scene.grid, lighting: on, light: on ? 'dark' : undefined } },
-        tokens: state.tokens.map(({ light: _l, vision: _v, ...t }) => ({
-          ...t,
-          ...(on && t.controlledBy ? { vision: t.id === T_HERO ? { darkvisionFt: 30 } : {} } : {}),
-          ...(on && t.id === T_ALLY ? { light: { brightFt: 20, dimFt: 40, color: '#ffb35c', flicker: true } } : {}),
-        })),
+        tokens: withSenses(state.tokens, on),
       },
       on ? 'Turned on dynamic lighting.' : 'Turned off dynamic lighting.',
     )

@@ -150,6 +150,8 @@ test('the demo player sees the lodge through automatic fog', async ({ page, supa
   await page.getByTestId('demo-player-entry').click()
   await page.getByTestId('demo-controls-toggle').click()
   await page.getByTestId('demo-map-doors').click()
+  // Lighting hides what the party can't see on its own (T-260); this test is about the fog alone.
+  await page.getByTestId('demo-lighting').click()
   const goblin = token(page, 'Goblin')
   await expect(goblin).toHaveCount(1)
   await page.getByTestId('demo-auto-fog').click()

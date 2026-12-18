@@ -87,7 +87,6 @@ test('the demo player sees flames, and reduced motion stills them', async ({ pag
   await page.getByTestId('demo-player-entry').click()
   await page.getByTestId('demo-controls-toggle').click()
   await page.getByTestId('demo-map-doors').click()
-  await page.getByTestId('demo-lighting').click()
   await expect(page.getByTestId('flame').first()).toBeAttached()
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await expect(page.getByTestId('flicker-layer')).toHaveCount(0)
