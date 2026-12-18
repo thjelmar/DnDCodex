@@ -519,6 +519,8 @@ export function SceneEditor({
   const [lights, setLights] = useState<SceneLightSource[]>(scene.lights ?? [])
   const [showWalls, setShowWalls] = useState(false)
   const [wallsEditing, setWallsEditing] = useState(false)
+  // T-255: the wall editor panel can sit over the doors you are editing, so it can move to the bottom.
+  const [flyDown, setFlyDown] = useState(false)
   const hasWallData = !!(walls.length || wallDoors.length || lights.length)
   const wallStored = !!(scene.walls || scene.wallDoors || scene.lights)
   const dirty = useRef(false)
@@ -2973,7 +2975,16 @@ export function SceneEditor({
               onNext={() => combat.step(1)}
               onSelect={runDocked ? runCtx.selectCombatants : undefined}
             />
-            {flyoutBar && <div className="bm-flyout">{flyoutBar}</div>}
+            {flyoutBar && (
+              <div className={'bm-flyout' + (wallsEditing && flyDown ? ' bm-flyout-down' : '')}>
+                {flyoutBar}
+                {wallsEditing && (
+                  <button type="button" className="btn small bm-flyout-dock" data-testid="we-dock" onClick={() => setFlyDown((v) => !v)}>
+                    {flyDown ? 'Move panel to top' : 'Move panel to bottom'}
+                  </button>
+                )}
+              </div>
+            )}
             {installHint && !rotateHint && (
               <div className="bm-install" role="status">
                 <strong>Install for full screen</strong>

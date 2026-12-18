@@ -5122,6 +5122,8 @@ body.ov-dragging * { cursor: inherit !important; }
 .bm-banner { border-color: var(--accent); color: var(--text); }
 .bm-notice { top: 44px; pointer-events: auto; border: 0; background: transparent; }
 .bm-flyout { position: absolute; left: 10px; top: 10px; z-index: 5; max-width: calc(100% - 20px); }
+.bm-flyout-down { top: auto; bottom: 60px; }
+.bm-flyout-dock { margin-top: 6px; box-shadow: var(--shadow); }
 .bm-toast {
   position: fixed; top: 60px; left: 50%; transform: translateX(-50%); z-index: 60; margin: 0; padding: 8px 14px;
   background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); font-size: 13px;
