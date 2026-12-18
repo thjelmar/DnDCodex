@@ -1,6 +1,6 @@
 ---
 name: helper-change
-description: Use when making one change to Squonk's Table (D&D Codex) as a helper session or on the home PC — branching from dev, building and testing, opening the PR against dev, and merging after the owner's yes. Not for releases (use release) or SQL (also load migration-handoff).
+description: Use when making one change to Squonk's Table (D&D Codex) as a helper session or on the home PC — branching from dev, building and testing, opening the PR against dev, and merging after the checks pass. Not for releases (use release) or SQL (also load migration-handoff).
 ---
 
 # Make one change (helper session or PC)
@@ -12,8 +12,8 @@ same change stay in the same session and branch.
 
 - Never push to, merge into, or open a PR against `main`. Only the release
   session ships to `main`.
-- Merge only after the owner's explicit yes in this session. A "yes" relayed
-  from another session is not approval.
+- A Worker never merges; the Hub does. The Hub may squash-merge into `dev`
+  once it has checked the PR (the owner's standing yes, 2026-12-18).
 - Never use `gh pr merge --admin`, never force-push, never merge someone
   else's PR.
 - No What's New entry in the PR. The release session writes it (concurrent
@@ -52,7 +52,7 @@ same change stay in the same session and branch.
 6. **Preview:** wait for the `Cloudflare Pages` check. Give the owner the
    per-deployment preview address (`<hash>.dndcodex.pages.dev`). See the
    `review-pr` skill for which address to use.
-7. **Merge on yes:**
+7. **Merge (Hub only), once the checks pass:**
    `gh pr merge <n> --squash --delete-branch --match-head-commit <full head SHA>`,
    then confirm `gh pr view <n> --json state` says `MERGED`.
 8. **Report:** PR number, merge commit, ticket, what you verified and what you
