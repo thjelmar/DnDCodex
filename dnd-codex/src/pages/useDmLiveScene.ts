@@ -24,7 +24,8 @@ import { isDemo, notifyDemoBlocked } from '../lib/demo'
 import { hasTerrain } from '../lib/terrain'
 import { withNpcImage } from '../lib/npcTokenArt'
 import { liveDoorsOf } from '../lib/liveDoors'
-import type { Campaign, Id, Scene, SceneFog, SceneGrid, SceneTemplate, SceneToken, SceneWallDoor } from '../db/types'
+import { addSeen, sightFor } from '../lib/sight'
+import type { Campaign, Id, Scene, SceneFog, SceneGrid, SceneTemplate, SceneToken, SceneWall, SceneWallDoor } from '../db/types'
 
 // The DM half of live battle maps. While the edited map is the one being shown
 // to players, every (debounced) change is mirrored to the cloud: the scene row,
@@ -44,6 +45,10 @@ export interface Draft {
   templates: SceneTemplate[] | null
   /** Wall doors: only animated, non-secret ones reach players (see liveDoorsOf). */
   wallDoors?: SceneWallDoor[]
+  /** Never sent to players: only used to work out what they can see (automatic fog). */
+  walls?: SceneWall[]
+  /** A party token the DM is dragging, so sight follows the drag. */
+  drag?: { id: Id; col: number; row: number } | null
   combat: CombatState
 }
 
@@ -74,10 +79,11 @@ async function toLiveTokens(
   cache: Map<string, string | null>,
   fog: SceneFog | null,
   combat: CombatState,
+  sight: Set<string> | null,
 ): Promise<LiveToken[]> {
   const acting = activeIds(combat)
   return Promise.all(
-    playerVisibleTokens(tokens, fog)
+    playerVisibleTokens(tokens, fog, sight)
       .map(async (t) => {
         const linked = t.combatantId ? combat.combatants.find((c) => c.id === t.combatantId) : null
         return {
@@ -113,6 +119,12 @@ async function uploadMap(campaignId: Id, imageId: Id | null) {
   // (a legacy base64 map being shared for the first time) upload it now.
   if (img.storagePath) return
   if (img.dataUrl) await uploadMapImage(campaignId, img.id, img.dataUrl)
+}
+
+/** The cells the party sees in this draft, counting a drag in progress. Null without automatic fog. */
+export function draftSight(d: Omit<Draft, 'combat'>): Set<string> | null {
+  const g = d.drag
+  return sightFor(g ? { ...d, tokens: d.tokens.map((t) => (t.id === g.id ? { ...t, col: g.col, row: g.row } : t)) } : d, d.fog)
 }
 
 export function liveSceneOf(campaignId: Id, d: Draft, transition: LiveTransition | null = null): LiveScene {
@@ -156,11 +168,14 @@ export async function showSceneToPlayers(campaign: Campaign, scene: Scene, userI
     fog: scene.fog ?? null,
     templates: scene.templates ?? null,
     wallDoors: scene.wallDoors,
+    walls: scene.walls,
     combat: getCombat(),
   }
+  const sight = draftSight(draft)
+  if (draft.fog) draft.fog = addSeen(draft.fog, sight)
   await uploadMap(campaign.id, draft.imageId)
   await upsertLiveScene(liveSceneOf(campaign.id, draft))
-  await upsertLiveTokens(campaign.id, await toLiveTokens(draft.tokens, members, new Map(), draft.fog, draft.combat))
+  await upsertLiveTokens(campaign.id, await toLiveTokens(draft.tokens, members, new Map(), draft.fog, draft.combat, sight))
 }
 
 export function useDmLiveScene(
@@ -273,7 +288,7 @@ export function useDmLiveScene(
     const npcs = npcIds.size ? await db.npcs.bulkGet([...npcIds]) : []
     const npcById = new Map(npcs.filter((n): n is NonNullable<typeof n> => !!n).map((n) => [n.id, n]))
     const forPlayers = d.tokens.map((t) => withNpcImage(t, t.npcId ? npcById.get(t.npcId) : undefined, true))
-    const next = await toLiveTokens(forPlayers, members, thumbs.current, d.fog, d.combat)
+    const next = await toLiveTokens(forPlayers, members, thumbs.current, d.fog, d.combat, draftSight(d))
     const changed = next.filter((t) => {
       const prev = pushedTokens.current.get(t.id)
       return !prev || !same(prev, t)
@@ -302,7 +317,7 @@ export function useDmLiveScene(
 
   // Debounced mirror while this map is the one on show. A push still waiting
   // on the debounce is flushed if the editor unmounts (switching panes/maps).
-  const { sceneId, name, grid, width, height, imageId, tokens, fog, templates, wallDoors, combat } = draft
+  const { sceneId, name, grid, width, height, imageId, tokens, fog, templates, wallDoors, walls, drag, combat } = draft
   const pending = useRef<Draft | null>(null)
   // Changes to a linked NPC's image or sharing re-push the tokens that wear it.
   const npcArtKey = useLiveQuery(async () => {
@@ -314,7 +329,7 @@ export function useDmLiveScene(
   }, [tokens])
   useEffect(() => {
     if (!isShowing || !seeded) return
-    const d = { sceneId, name, grid, width, height, imageId, tokens, fog, templates, wallDoors, combat }
+    const d = { sceneId, name, grid, width, height, imageId, tokens, fog, templates, wallDoors, walls, drag, combat }
     pending.current = d
     const t = setTimeout(() => {
       pending.current = null
@@ -322,7 +337,7 @@ export function useDmLiveScene(
     }, PUSH_DELAY)
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isShowing, seeded, sceneId, name, grid, width, height, imageId, tokens, fog, templates, wallDoors, combat, members, npcArtKey])
+  }, [isShowing, seeded, sceneId, name, grid, width, height, imageId, tokens, fog, templates, wallDoors, walls, drag, combat, members, npcArtKey])
   useEffect(
     () => () => {
       if (pending.current) enqueuePush(pending.current)

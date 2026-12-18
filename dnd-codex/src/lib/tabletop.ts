@@ -1,4 +1,5 @@
 import type { SceneGrid, SceneTemplate, SceneToken } from '../db/types'
+import { isPartyToken } from './sight'
 
 // Pure geometry for the battle-map board. Board space = map-image pixels; tokens
 // live in grid cells so re-calibrating the grid carries them along.
@@ -176,17 +177,21 @@ export function nearestFreeCell(
 }
 
 /** True if any of a token's footprint cells is revealed (so players see it). */
-export function tokenRevealed(t: SceneToken, revealed: Set<string>): boolean {
+export function tokenRevealed(t: Pick<SceneToken, 'col' | 'row' | 'size'>, revealed: Set<string>): boolean {
   for (let dc = 0; dc < t.size; dc++)
     for (let dr = 0; dr < t.size; dr++) if (revealed.has(cellKey(t.col + dc, t.row + dr))) return true
   return false
 }
 
 /** The tokens players may see: never a hidden one, and under fog only those
- *  standing on a revealed cell (so a position never leaks). */
-export function playerVisibleTokens(tokens: SceneToken[], fog: { enabled: boolean; revealed: string[] } | null | undefined): SceneToken[] {
+ *  standing on a revealed cell (so a position never leaks). With automatic fog, pass
+ *  `sight` (the cells the party sees now): the party's own tokens always show, and
+ *  anything else only while it is revealed and in sight. */
+export function playerVisibleTokens<T extends Pick<SceneToken, 'col' | 'row' | 'size' | 'hidden' | 'controlledBy' | 'kind'>>(
+  tokens: T[], fog: { enabled: boolean; revealed: string[] } | null | undefined, sight?: Set<string> | null,
+): T[] {
   const revealed = fog?.enabled ? new Set(fog.revealed) : null
-  return tokens.filter((t) => !t.hidden && (!revealed || tokenRevealed(t, revealed)))
+  return tokens.filter((t) => !t.hidden && (!revealed || (sight && isPartyToken(t)) || (tokenRevealed(t, revealed) && (!sight || tokenRevealed(t, sight)))))
 }
 
 /**
@@ -194,9 +199,10 @@ export function playerVisibleTokens(tokens: SceneToken[], fog: { enabled: boolea
  * over `cell` (T-181). Players get only what they could see: never a hidden
  * token, and under fog only while its footprint is over revealed cells.
  */
-export function dragSharedWithPlayers(t: SceneToken, cell: { col: number; row: number }, fog: { enabled: boolean; revealed: string[] } | null | undefined): boolean {
-  if (t.hidden) return false
-  return !fog?.enabled || tokenRevealed({ ...t, col: cell.col, row: cell.row }, new Set(fog.revealed))
+export function dragSharedWithPlayers(
+  t: SceneToken, cell: { col: number; row: number }, fog: { enabled: boolean; revealed: string[] } | null | undefined, sight?: Set<string> | null,
+): boolean {
+  return playerVisibleTokens([{ ...t, col: cell.col, row: cell.row }], fog, sight).length > 0
 }
 
 // ── Measurement & area templates ───────────────────────────────────────────

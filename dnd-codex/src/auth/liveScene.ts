@@ -5,6 +5,7 @@ import { demoPlayer, isDemoCloud, useDemoLive } from '../lib/demoLive'
 import { useAuth } from './AuthProvider'
 import { downloadMapObjectUrl } from '../lib/mapStorage'
 import type { LiveDoor } from '../lib/liveDoors'
+import { playerVisibleTokens } from '../lib/tabletop'
 import { transitionFromRow, transitionToColumns, type LiveTransition } from '../lib/liveDoor'
 import type { SceneFog, SceneGrid, SceneTemplate, SceneToken, TemplateShape, TokenCombat, TokenTerrain } from '../db/types'
 
@@ -469,7 +470,8 @@ export function useLiveScene(cloudCampaignId: string | null | undefined) {
   if (isDemoCloud(cloudCampaignId))
     return {
       scene: demo.scene,
-      tokens: demo.tokens,
+      // Automatic fog in the demo: keep back what the party can't see, as the DM's device does.
+      tokens: demo.sight ? playerVisibleTokens(demo.tokens, demo.scene?.fog, demo.sight) : demo.tokens,
       setTokens: setTokens,
       mapUrl: demo.mapUrl,
       loading: false,

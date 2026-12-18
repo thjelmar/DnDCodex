@@ -8,6 +8,8 @@ import type { Scene, SceneGrid, SceneToken, StoredImage } from '../db/types'
 import { LODGE_COLS, LODGE_DOORS, LODGE_LIGHTS, LODGE_ROWS, LODGE_WALLS } from './demoLodgeMap'
 
 export { lodgeUrl }
+/** What the demo's fake DM works sight out from (automatic fog). */
+export const LODGE_SIGHT = { walls: LODGE_WALLS, wallDoors: LODGE_DOORS }
 /** What the demo player gets: door art and open state only, as in a real live session. */
 export const LODGE_LIVE_DOORS = liveDoorsOf(LODGE_DOORS)
 
