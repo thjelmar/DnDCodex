@@ -38,24 +38,15 @@ instead of in Claude's memory. Keep this file short.
   on the live site; T-173 (sign-in on dev) is parked at low priority.
 - No `task/` branches are open.
 
-## v1.2 in progress (on `dev`, 2026-12-17)
+## v1.2 released (2026-12-18)
 
-- Merged into `dev`, in Testing, not on `main`: T-241 to T-244 (world map pan,
-  Add pins toggle, detail map back arrow), T-245 design doc
-  (`dnd-codex/docs/design-exploration/battle-map-lighting.md`), T-246 Dungeondraft
-  import, T-247 wall and door editor, T-251 animated doors, T-252 wall editor keys,
-  T-253 part 1 (door art in the DM view, PR #314).
-- On hold: PR #315 (T-253 part 2, players see door art). It needs migration
-  `0059_scene_door_art.sql`. Don't merge it until the owner says 0059 ran.
-  Supabase was down on 2026-12-17, so the owner hadn't run it yet.
-- Next stages of the walls and lighting project: T-248 automatic fog (a door
-  must cut an opening in the wall for sight), T-249 lighting and vision (needs a
-  migration), T-250 animation. The whole set ships as one release.
-- Owner checks still open: all of the above on an iPhone, and the door swing
-  direction (`dnd-codex/src/lib/doorArt.ts`, flip the sign if a door swings
-  outward).
-- The `--panel` CSS variable is undefined, so the battle map `.bm-trail` and
-  `.bm-door-note` bars are never tinted. No ticket yet.
+- `main` is `228783e`, tag `v1.2`. Shipped T-199 and T-239 to T-262: battle map
+  walls, doors, fog, lighting and animation, world map changes, the demo lodge map,
+  and account data fixes. SQL 0059 and 0060 have run.
+- Checks: typecheck, build, script tests, 1292 e2e passed (chromium and webkit),
+  23 skipped. Deeper audit: no blockers; follow-ups are T-264.
+- Owner checks on the live site: the "After the release" items on the checklist.
+- Open: T-263 (backup leaves out My characters), T-264.
 
 ## Next
 
