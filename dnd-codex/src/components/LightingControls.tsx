@@ -95,7 +95,7 @@ export function useLightTool(grid: SceneGrid, lights: SceneLightSource[], commit
   }
   const patch = (p: Partial<SceneLightSource>) => commit(lights.map((l) => (l.id === picked ? { ...l, ...p } : l)))
   const remove = () => commit(lights.filter((l) => l.id !== picked))
-  return { active, setActive, preset, setPreset, selected, onBoardTap, patch, remove }
+  return { active, setActive, preset, setPreset, selected, pick: setPicked, onBoardTap, patch, remove }
 }
 
 export function LightBar({ tool }: { tool: ReturnType<typeof useLightTool> }) {

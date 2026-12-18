@@ -14,6 +14,10 @@ interface Props {
   onToggleDoor?: (id: string) => void
   /** Lock or unlock a door (T-256). */
   onLockDoor?: (id: string) => void
+  /** A click on or near a light's marker selects it (T-260). */
+  onPickLight?: (id: string) => void
+  /** Draw the light markers alone, without walls, doors or reach rings. */
+  lightsOnly?: boolean
   /** Swing state shared with the door art layer. */
   swings: DoorSwings
 }
@@ -25,12 +29,12 @@ const LIGHT = '#ffd84a'
 const WINDOW = '#7dd3fc'
 const SECRET = '#c084fc'
 
-export function WallsOverlay({ grid, walls, wallDoors, lights, onToggleDoor, onLockDoor, swings }: Props) {
+export function WallsOverlay({ grid, walls, wallDoors, lights, onToggleDoor, onLockDoor, onPickLight, lightsOnly, swings }: Props) {
   const c = grid.cellPx
   const px = (p: [number, number]) => ({ x: grid.offsetX + p[0] * c, y: grid.offsetY + p[1] * c })
   return (
-    <g className="walls-overlay" data-testid="walls-overlay">
-      {walls.map((w) => {
+    <g className="walls-overlay" data-testid={lightsOnly ? 'light-markers' : 'walls-overlay'}>
+      {!lightsOnly && walls.map((w) => {
         const a = px(w.a)
         const b = px(w.b)
         if (w.kind === 'window') {
@@ -56,16 +60,26 @@ export function WallsOverlay({ grid, walls, wallDoors, lights, onToggleDoor, onL
         const on = l.on === true
         return (
           <g key={l.id} pointerEvents="none" data-testid="overlay-light" data-on={on ? 'true' : 'false'}>
+            {!lightsOnly && <>
             <circle cx={x} cy={y} r={dim} fill={on ? color : 'none'} fillOpacity={0.12} stroke={color} strokeOpacity={on ? 0.8 : 0.55}
               strokeWidth={1.5} strokeDasharray="6 5" vectorEffect="non-scaling-stroke" />
             <circle cx={x} cy={y} r={bright} fill="none" stroke={color} strokeOpacity={on ? 0.8 : 0.4} strokeWidth={1}
               strokeDasharray="2 4" vectorEffect="non-scaling-stroke" />
+            </>}
+            {/* A dark rim, so the dot stands out on lamp art. */}
+            <circle cx={x} cy={y} r={Math.max(4, c * 0.14)} fill="none" stroke="#0b1220" strokeWidth={5} vectorEffect="non-scaling-stroke" />
             <circle cx={x} cy={y} r={Math.max(4, c * 0.14)} fill={on ? color : '#000'} fillOpacity={on ? 1 : 0.55} stroke={color} strokeWidth={2}
               vectorEffect="non-scaling-stroke" />
+            {onPickLight && (
+              // A dot-length line: its wide unscaled stroke stays finger-sized at any zoom.
+              <line x1={x} y1={y} x2={x} y2={y} stroke="transparent" strokeWidth={HIT_PX} strokeLinecap="round"
+                vectorEffect="non-scaling-stroke" pointerEvents="stroke" style={{ cursor: 'pointer' }} data-testid="light-hit"
+                onPointerDown={(e) => e.stopPropagation()} onClick={() => onPickLight(l.id)} />
+            )}
           </g>
         )
       })}
-      {wallDoors.map((d) => {
+      {!lightsOnly && wallDoors.map((d) => {
         const a = px(d.a)
         const b = px(d.b)
         const color = d.secret ? SECRET : d.open ? DOOR_OPEN : DOOR_CLOSED

@@ -1930,6 +1930,11 @@ export function SceneEditor({
     lightTool.setActive(true)
   }
 
+  function pickLight(id: string) {
+    if (!lightTool.active) toggleLightTool()
+    lightTool.pick(id)
+  }
+
   // Dynamic lighting on the DM's board: half strength, or as players see it in the preview.
   const lightingLayer = grid.lighting && (
     <LightingLayer
@@ -1996,6 +2001,7 @@ export function SceneEditor({
                   lights={lights}
                   onToggleDoor={wallsEditing || preview ? undefined : toggleWallDoor}
                   onLockDoor={wallsEditing || preview ? undefined : toggleWallDoorLock}
+                  onPickLight={wallsEditing || preview || aligning || measuring || fogTool || templatesOpen ? undefined : pickLight}
                 />
               )}
               {preview && lightingLayer}
