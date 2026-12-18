@@ -33,11 +33,14 @@ guarantee matters.
 2. The battle map, tokens, initiative, Start combat, **Ask players for initiative**,
    pings, the inspector, range ring, terrain, timer, and dice all work with nothing
    signed in. Combat state is local and nobody receives it.
-3. The tool rail on the left of the battle map shows a short text label under each
+3. To try walls and doors, open the **The Thornwood Lodge** map. It's the owner's own
+   Dungeondraft map (`src/data/demoLodge.ts`), and you can edit its walls, and open,
+   close, and lock its doors. It doesn't share state with the player demo.
+4. The tool rail on the left of the battle map shows a short text label under each
    icon: **Select**, **Measure**, **Range**, **Fog**, **Areas**, **Token**,
    **Object**, **Full**, and **In play**. The first button reads **Notes** in Run
    Mode and **Exit** elsewhere.
-4. To try area templates, open **Areas**, pick a shape, and place it on the map.
+5. To try area templates, open **Areas**, pick a shape, and place it on the map.
    Then press a template to select it. These controls appear for the DM only:
    - Drag the template to move it, or use the arrow keys.
    - Drag the round handle to rotate it, or click **Left** or **Right** in the
@@ -64,6 +67,8 @@ guarantee matters.
 | Ping the map | Sends a DM ping to the tabletop. |
 | Damage 5 / Heal 5 / Toggle Prone | Changes the selected combatant. Enemies show a health marker, never HP. |
 | Token arrows | Moves the selected token one cell. |
+| Show a map with doors / Back to the cellar map | Shares the lodge map (`demo-scene-lodge`) or the cellar. |
+| Open / Close (storeroom, bedroom, front door) | Swings a door on the lodge map. |
 | Reset demo | Restores the faux session. |
 
 A typical run: Initiative tab shows "No combat yet", click **Ask players for
