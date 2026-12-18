@@ -1,13 +1,15 @@
 ---
 name: review-pr
-description: Use when the Hub reviews or merges a Squonk's Table (D&D Codex) pull request from a helper session or the home PC — reading the diff, checking the Cloudflare preview and the iOS Simulator, merging into dev on the owner's yes, and closing the ticket.
+description: Use when the Hub reviews or merges a Squonk's Table (D&D Codex) pull request from a helper session or the home PC — reading the diff, checking the Cloudflare preview and the iOS Simulator, merging into dev after checking the PR (the owner's standing yes), and closing the ticket.
 ---
 
 # Review and merge a PR (Hub)
 
 ## Hard rules
 
-- Merge only on the owner's explicit yes in this session.
+- Merging into `dev`: the owner gave a standing yes (2026-12-18). The Hub
+  checks the PR first (checks, changed files, screenshots), then merges without
+  asking. Ask if anything looks wrong.
 - PRs merge into `dev`, never `main`. A PR against `main` is wrong unless the
   owner called it an urgent live patch (`release` skill).
 - A PR with a migration merges only after the owner says the SQL ran
@@ -32,7 +34,7 @@ description: Use when the Hub reviews or merges a Squonk's Table (D&D Codex) pul
 5. **Report to the owner:** what you checked, what passed, and what you
    couldn't check (real keyboard, real pinch, signed-in flows, Home Screen
    mode, live push). Ask "Merge PR #<n> into `dev`?"
-6. **Merge on yes:** get the full head SHA
+6. **Merge once it passes your checks:** get the full head SHA
    (`gh pr view <n> --json headRefOid -q .headRefOid`), then
    `gh pr merge <n> --squash --match-head-commit <full SHA>`. A short SHA is
    rejected. Confirm the state is `MERGED` and note the merge commit.
@@ -47,6 +49,6 @@ description: Use when the Hub reviews or merges a Squonk's Table (D&D Codex) pul
 ## PRs from the home PC
 
 The PC pushes `task/<slug>` branches and opens or merges PRs into `dev` itself
-(normal changes, after the owner's yes). It never pushes to `main` (a
+(normal changes, once the Hub has checked them). It never pushes to `main` (a
 pre-push hook blocks it) and stops at the PR for migrations. The Hub closes
 the ticket and ships the change in the next release.

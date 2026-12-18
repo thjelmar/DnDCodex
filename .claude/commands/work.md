@@ -8,4 +8,4 @@ You are a Worker on ticket $ARGUMENTS. Load `helper-change` (and `migration-hand
 2. Build it on `task/<slug>` from `origin/dev`, following `helper-change`.
 3. Open the PR to `dev` and report with the Handoff Report format from `hub-and-spoke`.
 
-Do only this ticket. Don't merge without the owner's yes.
+Do only this ticket. Don't merge; the Hub does that.
