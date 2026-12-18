@@ -3882,6 +3882,9 @@ kbd {
 .battlemap-fogbrush { display: inline-flex; align-items: center; gap: 4px; }
 .battlemap-fogbrush-val { min-width: 34px; text-align: center; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--text-dim); }
 .battlemap-fogbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 13px; padding: 8px 12px; margin-bottom: 8px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-elev); }
+.bm-lightbar { gap: 6px; }
+.bm-flyout .battlemap-fogbar.bm-lightbar { max-width: min(100%, 560px); }
+.bm-lightbar .bm-kchips { margin: 0; }
 .battlemap-fogbar-label { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
 .battlemap-fogbar .faint { margin: 0; font-size: 12px; }
 .battlemap-fogbar-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-left: auto; }
@@ -5222,7 +5225,8 @@ body.ov-dragging * { cursor: inherit !important; }
   .bm-insp-float { resize: none; }
 }
 @media (min-width: 821px) and (not ((pointer: coarse) and (max-height: 500px))) { .bm-scrim { display: none; } }
-.bm-flyout .battlemap-fogbar { margin: 0; box-shadow: var(--shadow); width: max-content; max-width: 100%; }
+.bm-flyout .battlemap-fogbar { margin: 0; box-shadow: var(--shadow); width: max-content; max-width: 100%;
+  background: color-mix(in srgb, var(--bg-elev) 88%, transparent); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 .bm-rail-menu .bm-tool.on { background: var(--bg-elev-2); color: var(--text); border-color: var(--accent); }
 /* The demo banner is 40px tall and fixed, so full screen starts below it. */
 .app[data-demo='true'] .bm-studio.expanded { top: var(--demo-h); }
@@ -5342,10 +5346,10 @@ body.ov-dragging * { cursor: inherit !important; }
 .battlemap-editor.expanded .battlemap-body > .pl-zoom { height: 100%; }
 .bm-trail {
   display: flex; align-items: center; gap: 8px; margin: 0 0 6px; padding: 4px 10px 4px 4px;
-  background: color-mix(in srgb, var(--panel) 88%, transparent);
+  background: color-mix(in srgb, var(--bg-elev) 88%, transparent);
   border: 1px solid var(--border); border-radius: 10px;
 }
-.bm-door-note { margin: 0 0 6px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 10px; background: color-mix(in srgb, var(--panel) 88%, transparent); font-size: 14px; }
+.bm-door-note { margin: 0 0 6px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 10px; background: color-mix(in srgb, var(--bg-elev) 88%, transparent); font-size: 14px; }
 /* In full screen the trail and door messages sit inside the editor, above the top bar. */
 .bm-studio.expanded > .bm-trail, .bm-studio.expanded > .bm-door-note { flex: none; margin: calc(6px + var(--sat)) calc(8px + var(--sar)) 6px calc(8px + var(--sal)); }
 .bm-howto { margin: 12px 0 0; font-size: 14px; }

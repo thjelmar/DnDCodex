@@ -101,7 +101,7 @@ export function useLightTool(grid: SceneGrid, lights: SceneLightSource[], commit
 export function LightBar({ tool }: { tool: ReturnType<typeof useLightTool> }) {
   const l = tool.selected
   return (
-    <div className="row" data-testid="light-bar" style={{ gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+    <div className="battlemap-fogbar bm-lightbar" data-testid="light-bar">
       <div className="bm-kchips" role="group" aria-label="Light to place">
         {PRESETS.map((p) => (
           <button key={p.id} type="button" className={`bm-kchip${tool.preset === p.id ? ' on' : ''}`} aria-pressed={tool.preset === p.id} onClick={() => tool.setPreset(p.id)}>
@@ -109,18 +109,18 @@ export function LightBar({ tool }: { tool: ReturnType<typeof useLightTool> }) {
           </button>
         ))}
       </div>
-      <span className="faint">Tap the map to place it. Tap a light to change it.</span>
+      {!l && <span className="faint">Tap the map to place it. Tap a light to change it.</span>}
       {l && (
         <div className="row" data-testid="light-selected" style={{ gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
           {l.kind !== 'darkness' && (
             <label className="row" style={{ gap: 4 }}>
               Bright ft
-              <input className="input" style={{ width: 70 }} type="number" min={0} step={5} value={l.brightFt} onChange={(e) => tool.patch({ brightFt: num(e.target.value) ?? 0 })} />
+              <input className="input" style={{ width: 64 }} type="number" min={0} step={5} value={l.brightFt} onChange={(e) => tool.patch({ brightFt: num(e.target.value) ?? 0 })} />
             </label>
           )}
           <label className="row" style={{ gap: 4 }}>
             {l.kind === 'darkness' ? 'Radius ft' : 'Dim ft'}
-            <input className="input" style={{ width: 70 }} type="number" min={0} step={5} value={l.dimFt} onChange={(e) => tool.patch({ dimFt: num(e.target.value) ?? 0 })} />
+            <input className="input" style={{ width: 64 }} type="number" min={0} step={5} value={l.dimFt} onChange={(e) => tool.patch({ dimFt: num(e.target.value) ?? 0 })} />
           </label>
           <label className="row" style={{ gap: 4, minHeight: 44 }}>
             <input type="checkbox" checked={l.on === true} onChange={(e) => tool.patch({ on: e.target.checked })} /> On
