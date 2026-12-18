@@ -50,7 +50,8 @@ import {
 } from '../lib/battleGroups'
 import { formatBytes, processImageFile } from '../lib/image'
 import { detectGrid } from '../lib/gridDetect'
-import { useDmLiveScene } from './useDmLiveScene'
+import { draftSight, useDmLiveScene } from './useDmLiveScene'
+import { addSeen, autoFogOn } from '../lib/sight'
 import { dmMovePlayerTemplate, dmRemovePlayerTemplate, dmRestorePlayerTemplate, usePlayerTemplates } from '../auth/liveScene'
 import { usePings } from '../lib/usePings'
 import { useAuth } from '../auth/AuthProvider'
@@ -75,7 +76,7 @@ import {
   round2,
   normalizeOffset,
   snapCenterToCell,
-  tokenRevealed,
+  playerVisibleTokens,
   dragSharedWithPlayers,
 } from '../lib/tabletop'
 import { TokenIconPicker } from '../components/TokenIcon'
@@ -565,9 +566,45 @@ export function SceneEditor({
   // Spell areas players dropped — shown read-only on the DM board so the DM sees
   // what they conjured (the DM's own templates live in `templates`).
   const playerTemplates = usePlayerTemplates(scene.campaignId)
+  // Automatic fog (T-248): what the party sees now, following a token the DM is dragging
+  // (at most ten times a second). Seen cells join the fog and stay.
+  const [dragCell, setDragCell] = useState<{ id: string; col: number; row: number } | null>(null)
+  const dragNext = useRef<{ id: string; col: number; row: number } | null>(null)
+  const dragTimer = useRef<number | undefined>(undefined)
+  useEffect(() => () => window.clearTimeout(dragTimer.current), [])
+  function dragSight(at: { id: string; col: number; row: number } | null) {
+    if (!autoFogOn(fog)) return
+    dragNext.current = at
+    if (!at) {
+      window.clearTimeout(dragTimer.current)
+      dragTimer.current = undefined
+      setDragCell(null)
+      return
+    }
+    if (dragTimer.current !== undefined) return
+    dragTimer.current = window.setTimeout(() => {
+      dragTimer.current = undefined
+      const next = dragNext.current
+      setDragCell((was) => (was && next && was.id === next.id && was.col === next.col && was.row === next.row ? was : next))
+    }, 100)
+  }
+  const sightDraft = { sceneId: scene.id, name, grid, width: size.width, height: size.height, imageId, tokens, fog, templates, wallDoors, walls, drag: dragCell }
+  const sight = useMemo(
+    () => draftSight(sightDraft),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [tokens, walls, wallDoors, grid, size, dragCell, autoFogOn(fog)],
+  )
+  // Only on a change of sight or pause: painting over a seen cell holds until something moves.
+  useEffect(() => {
+    const next = addSeen(fog, sight)
+    if (next === fog) return
+    touch()
+    setFog(next)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sight, fog.paused])
   const live = useDmLiveScene(
     campaign,
-    { sceneId: scene.id, name, grid, width: size.width, height: size.height, imageId, tokens, fog, templates, wallDoors, combat: combat.state },
+    { ...sightDraft, combat: combat.state },
     (moves) => {
       touch()
       setTokens((ts) => ts.map((t) => {
@@ -626,7 +663,16 @@ export function SceneEditor({
   }
   function coverAllFog() {
     touch()
-    setFog((f) => ({ ...f, revealed: [] }))
+    // With automatic fog this forgets the explored area; what the party sees now stays.
+    setFog((f) => addSeen({ ...f, revealed: [] }, sight))
+  }
+  function setAutoFog(on: boolean) {
+    touch()
+    setFog(({ auto: _a, paused: _p, ...f }) => (on ? { ...f, auto: true } : f))
+  }
+  function toggleAutoPause() {
+    touch()
+    setFog(({ paused, ...f }) => (paused ? f : { ...f, paused: true }))
   }
 
   // Measurement & area templates. The ruler (measuring) is an ephemeral DM tool;
@@ -1346,9 +1392,8 @@ export function SceneEditor({
 
   // Tokens as drawn on the board. In player preview, drop hidden tokens and any
   // token standing entirely in fog — exactly what players receive.
-  const revealedSet = fog.enabled ? new Set(fog.revealed) : null
   const boardTokens = (
-    preview ? tokens.filter((t) => !t.hidden && (!revealedSet || tokenRevealed(t, revealedSet))) : tokens
+    preview ? playerVisibleTokens(tokens, fog, sight) : tokens
   ).map((t) => {
     // Tokens a player controls wear that player's color.
     const c = live.colorFor(t)
@@ -1690,9 +1735,20 @@ export function SceneEditor({
             <button className="btn ghost small" onClick={() => setFogBrush((b) => Math.min(FOG_BRUSH_MAX, b + 1))} disabled={fogBrush === FOG_BRUSH_MAX} aria-label="Larger brush">+</button>
           </div>
           <span className="faint">Drag across the map to {fogTool === 'reveal' ? 'reveal' : 'cover'} squares.</span>
+          <label className="row" style={{ gap: 6, minHeight: 44, alignItems: 'center' }} title="As player tokens move, what they can see past walls and closed doors is revealed.">
+            <input type="checkbox" data-testid="fog-auto" checked={!!fog.auto} disabled={!fog.auto && !walls.length && !wallDoors.length} onChange={(e) => setAutoFog(e.target.checked)} /> Automatic fog
+          </label>
+          {!fog.auto && !walls.length && !wallDoors.length && (
+            <span className="faint" data-testid="fog-auto-why">Automatic fog needs walls. Draw them with Edit walls, or import a Dungeondraft map.</span>
+          )}
+          {fog.auto && (
+            <button type="button" className={`btn small${fog.paused ? ' primary' : ''}`} aria-pressed={!!fog.paused} data-testid="fog-pause" onClick={toggleAutoPause}>
+              Pause automatic fog
+            </button>
+          )}
           <div className="battlemap-fogbar-actions">
             <button className="btn ghost small" onClick={revealAllFog}>Reveal all</button>
-            <button className="btn ghost small" onClick={coverAllFog}>Cover all</button>
+            <button className="btn ghost small" data-testid="fog-reset" onClick={coverAllFog}>{fog.auto ? 'Reset explored area' : 'Cover all'}</button>
             <button className="btn ghost small" onClick={disableFog} title="Turn fog off — players see the whole map again">Turn off</button>
           </div>
         </div>
@@ -1910,7 +1966,8 @@ export function SceneEditor({
           editable={!preview}
           canMoveToken={preview ? () => false : undefined}
           // T-181: drags show live to players, but only of tokens they can see.
-          shareDrag={(t, cell) => live.isShowing && dragSharedWithPlayers(t, cell, fog)}
+          shareDrag={(t, cell) => live.isShowing && dragSharedWithPlayers(t, cell, fog, sight)}
+          onDragToken={preview ? undefined : dragSight}
           fog={fog.enabled ? fog : null}
           fogTool={preview ? null : fogTool}
           fogBrush={fogBrush}

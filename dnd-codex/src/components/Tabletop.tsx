@@ -131,6 +131,8 @@ interface Props {
   overlays?: ReactNode
   /** The wall editor is on (T-247): a tap on empty board goes to `onBoardTap`, tokens can't be grabbed. */
   wallTool?: boolean
+  /** A token being dragged, at the cell it is over; null when the drag ends (automatic fog). */
+  onDragToken?: (drag: { id: string; col: number; row: number } | null) => void
   /** A tap (not a drag) on empty board while `wallTool` is on, in board px. */
   onBoardTap?: (p: { x: number; y: number }, mods: { alt: boolean }) => void
   /** The pointer's board position while `wallTool` is on, or null when it leaves. */
@@ -217,6 +219,7 @@ export function Tabletop({
   overlays,
   wallTool,
   onBoardTap,
+  onDragToken,
   onBoardHover,
   onBoardContext,
 }: Props) {
@@ -485,6 +488,7 @@ export function Tabletop({
     drag.current = null
     fogLastCell.current = null
     setDragPos(null)
+    onDragToken?.(null)
     setBox(null)
     setResizing(null)
     setFogStroke(null)
@@ -668,6 +672,8 @@ export function Tabletop({
       d.moved = true
       setDragPos({ id: d.id, x: p.x + d.dx, y: p.y + d.dy })
       shareDragAt(d.id, p.x + d.dx, p.y + d.dy)
+      const held = onDragToken && tokens.find((tk) => tk.id === d.id)
+      if (held) onDragToken({ id: d.id, ...snapCenterToCell(grid, p.x + d.dx, p.y + d.dy, held.size) })
     } else if (d.kind === 'fog') {
       const p = toBoard(e.clientX, e.clientY)
       const c = pxToCell(grid, p.x, p.y)
@@ -753,6 +759,7 @@ export function Tabletop({
       }
       endSharedDrag()
       setDragPos(null)
+      onDragToken?.(null)
     } else if (d.kind === 'tmove' || d.kind === 'trot') {
       if (tplDrag && tplDrag.id === d.id) commitTemplate(d.id, { col: tplDrag.col, row: tplDrag.row, dir: tplDrag.dir })
       setTplDrag(null)

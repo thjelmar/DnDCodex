@@ -951,6 +951,11 @@ export interface SceneFog {
   enabled: boolean
   /** Revealed cells as "col,row" keys; every other cell is covered. */
   revealed: string[]
+  /** Automatic fog (T-248): the DM's device adds what the party can see to `revealed`.
+   *  An old client ignores it and sees an ordinary fog list. */
+  auto?: boolean
+  /** Automatic fog is on but adds nothing, so the DM can paint by hand. */
+  paused?: boolean
 }
 
 /** Token outline: NPCs and creatures read as circles; objects (crates, boats,

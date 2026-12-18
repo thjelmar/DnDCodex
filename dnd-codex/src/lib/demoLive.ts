@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { DEMO_CLOUD_ID, DEMO_PLAYER_ID, isDemo } from './demo'
+import { addSeen, sightFor } from './sight'
+import type { SceneToken, SceneWall, SceneWallDoor } from '../db/types'
 import type { LiveCombat, LiveCombatRow } from '../auth/liveCombat'
 import type { LiveScene, LiveToken, LivePlayerTemplate } from '../auth/liveScene'
 import type { LiveSession, SharedImage } from '../auth/cloud'
@@ -79,6 +81,8 @@ export interface DemoLiveState {
    *  row in what players read; revealing it adds its token, and its row once combat
    *  is active (players see enemy rows only after Start combat, as in the real app). */
   staged: DemoStagedEnemy[]
+  /** With automatic fog on the lodge (T-248): the cells the party sees now, else null. */
+  sight: Set<string> | null
   /** What the DM did last, for the controls strip. */
   log: string[]
 }
@@ -134,6 +138,7 @@ function initial(): DemoLiveState {
       },
     ],
     myColor: null,
+    sight: null,
     enemyHp: {},
     staged: [],
     log: ['The demo session is live. You are the player; use Demo controls to play the DM.'],
@@ -141,12 +146,34 @@ function initial(): DemoLiveState {
 }
 
 let state: DemoLiveState = initial()
+/** The lodge's walls, kept in the demo DM's hands (players get only fog and tokens). */
+let lodgeWalls: { walls: SceneWall[]; wallDoors: SceneWallDoor[] } | null = null
+
+/** Works out sight and fog again after a move or a door, as the DM's device would. */
+function see(s: DemoLiveState): DemoLiveState {
+  const scene = s.scene
+  if (!scene?.doors || !scene.fog || !lodgeWalls) return { ...s, sight: null }
+  const open = new Map(scene.doors.map((d) => [d.id, d.open]))
+  const sight = sightFor(
+    {
+      tokens: s.tokens as unknown as SceneToken[],
+      walls: lodgeWalls.walls,
+      wallDoors: lodgeWalls.wallDoors.map((d) => ({ ...d, open: open.get(d.id) ?? d.open })),
+      grid: scene.grid,
+      width: scene.width,
+      height: scene.height,
+    },
+    scene.fog,
+  )
+  const fog = addSeen(scene.fog, sight)
+  return { ...s, sight, scene: fog === scene.fog ? scene : { ...scene, fog } }
+}
 const listeners = new Set<() => void>()
 const emit = () => listeners.forEach((l) => l())
 
 function set(patch: Partial<DemoLiveState> | ((s: DemoLiveState) => Partial<DemoLiveState>), note?: string) {
   const p = typeof patch === 'function' ? patch(state) : patch
-  state = { ...state, ...p, log: note ? [note, ...state.log].slice(0, 6) : state.log }
+  state = see({ ...state, ...p, log: note ? [note, ...state.log].slice(0, 6) : state.log })
   emit()
 }
 
@@ -328,6 +355,7 @@ export const demoDm = {
     const lodge = await import('../data/demoLodge')
     const scene = state.scene
     if (!scene || scene.sceneId === lodge.LODGE_SCENE_ID) return
+    lodgeWalls = lodge.LODGE_SIGHT
     cellar = {
       scene,
       mapUrl: state.mapUrl,
@@ -358,6 +386,14 @@ export const demoDm = {
     const { spots, ...back } = cellar
     cellar = null
     set({ ...back, tokens: place(state.tokens, spots) }, 'Shared the cellar map.')
+  },
+
+  /** Turn the lodge's automatic fog on (from nothing explored) or off. */
+  toggleAutoFog() {
+    const scene = state.scene
+    if (!scene?.doors) return
+    const on = !scene.fog
+    set({ scene: { ...scene, fog: on ? { enabled: true, auto: true, revealed: [] } : null } }, on ? 'Turned on automatic fog.' : 'Turned off automatic fog.')
   },
 
   /** Open or close one of the shared map's doors. */
