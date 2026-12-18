@@ -168,19 +168,22 @@ export function drawLighting(i: LightingInput): HTMLCanvasElement {
   out.fillStyle = `rgba(${SHADE},${outside})`
   whole(out)
   paste(out, clear, 'destination-out')
-  // A faint color where each light falls.
+  // A faint color where each light falls. A viewer gets it only where their tokens reveal
+  // something: painted anywhere else it would give away a light nobody can see (T-258).
+  const tint = layer()
+  tint.globalAlpha = 0.25
   for (const g of i.glows) {
     if (g.kind === 'darkness' || !g.color || darkness === 0) continue
-    out.save()
-    path(out, polys.get(g)!)
-    out.clip()
-    out.globalCompositeOperation = 'source-atop'
-    out.globalAlpha = 0.25
-    out.fillStyle = g.color
-    circle(out, [g.col, g.row], g.brightFt / 5)
-    out.fill()
-    out.restore()
+    tint.save()
+    path(tint, polys.get(g)!)
+    tint.clip()
+    tint.fillStyle = g.color
+    circle(tint, [g.col, g.row], g.brightFt / 5)
+    tint.fill()
+    tint.restore()
   }
+  if (i.viewers) paste(tint, clear, 'destination-in')
+  paste(out, tint, 'source-atop')
   paste(out, magic, 'source-over')
   return out.canvas
 }
