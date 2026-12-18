@@ -51,7 +51,8 @@ function coverLabel(cover: 'half' | 'three-quarters', cellPx: number): string {
 
 export function BoardOverlays({ grid, width, height, viewer, ring, tokens }: Props) {
   const hatchId = useId()
-  const light = grid.light && grid.light !== 'bright' ? LIGHT[grid.light] : null
+  // With dynamic lighting on, the DM's board draws real light instead (LightingLayer).
+  const light = grid.light && grid.light !== 'bright' && !(grid.lighting && viewer === 'dm') ? LIGHT[grid.light] : null
   const cols = Math.floor((width - grid.offsetX) / grid.cellPx)
   const rows = Math.floor((height - grid.offsetY) / grid.cellPx)
   const { ringPath, ringCount } = useMemo(() => {

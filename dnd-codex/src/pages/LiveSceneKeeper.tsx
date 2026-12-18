@@ -7,6 +7,7 @@ import { useAuth } from '../auth/AuthProvider'
 import { useLiveScene } from '../auth/liveScene'
 import { useDmLiveScene } from './useDmLiveScene'
 import { addSeen, sightFor } from '../lib/sight'
+import { useSensedTokens } from '../lib/useSensed'
 import { useCombatState } from '../components/CombatRoster'
 import type { Campaign, Id, Scene } from '../db/types'
 
@@ -110,12 +111,13 @@ export function LiveSceneKeeper({ campaign }: { campaign: Campaign }) {
 
 function KeeperFor({ campaign, scene }: { campaign: Campaign; scene: Scene }) {
   const combat = useCombatState()
+  const tokens = useSensedTokens(campaign.id, scene.tokens)
   // Automatic fog keeps up while the editor is closed: a player's move adds what they now see.
   useEffect(() => {
     if (!scene.fog) return
-    const fog = addSeen(scene.fog, sightFor(scene, scene.fog))
+    const fog = addSeen(scene.fog, sightFor({ ...scene, tokens }, scene.fog))
     if (fog !== scene.fog) void updateScene(scene.id, { fog })
-  }, [scene])
+  }, [scene, tokens])
   useDmLiveScene(
     campaign,
     {
@@ -125,11 +127,12 @@ function KeeperFor({ campaign, scene }: { campaign: Campaign; scene: Scene }) {
       width: scene.width,
       height: scene.height,
       imageId: scene.imageId,
-      tokens: scene.tokens,
+      tokens,
       fog: scene.fog ?? null,
       templates: scene.templates ?? null,
       wallDoors: scene.wallDoors,
       walls: scene.walls,
+      lights: scene.lights,
       combat,
     },
     async (moves) => {

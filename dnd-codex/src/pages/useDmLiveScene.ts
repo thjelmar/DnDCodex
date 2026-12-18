@@ -25,7 +25,8 @@ import { hasTerrain } from '../lib/terrain'
 import { withNpcImage } from '../lib/npcTokenArt'
 import { liveDoorsOf } from '../lib/liveDoors'
 import { addSeen, sightFor } from '../lib/sight'
-import type { Campaign, Id, Scene, SceneFog, SceneGrid, SceneTemplate, SceneToken, SceneWall, SceneWallDoor } from '../db/types'
+import { sensedTokens } from '../lib/useSensed'
+import type { Campaign, Id, Scene, SceneFog, SceneGrid, SceneLightSource, SceneTemplate, SceneToken, SceneWall, SceneWallDoor } from '../db/types'
 
 // The DM half of live battle maps. While the edited map is the one being shown
 // to players, every (debounced) change is mirrored to the cloud: the scene row,
@@ -47,6 +48,8 @@ export interface Draft {
   wallDoors?: SceneWallDoor[]
   /** Never sent to players: only used to work out what they can see (automatic fog). */
   walls?: SceneWall[]
+  /** The map's lights (dynamic lighting). */
+  lights?: SceneLightSource[]
   /** A party token the DM is dragging, so sight follows the drag. */
   drag?: { id: Id; col: number; row: number } | null
   combat: CombatState
@@ -169,8 +172,10 @@ export async function showSceneToPlayers(campaign: Campaign, scene: Scene, userI
     templates: scene.templates ?? null,
     wallDoors: scene.wallDoors,
     walls: scene.walls,
+    lights: scene.lights,
     combat: getCombat(),
   }
+  draft.tokens = await sensedTokens(campaign.id, draft.tokens)
   const sight = draftSight(draft)
   if (draft.fog) draft.fog = addSeen(draft.fog, sight)
   await uploadMap(campaign.id, draft.imageId)
@@ -317,7 +322,7 @@ export function useDmLiveScene(
 
   // Debounced mirror while this map is the one on show. A push still waiting
   // on the debounce is flushed if the editor unmounts (switching panes/maps).
-  const { sceneId, name, grid, width, height, imageId, tokens, fog, templates, wallDoors, walls, drag, combat } = draft
+  const { sceneId, name, grid, width, height, imageId, tokens, fog, templates, wallDoors, walls, lights, drag, combat } = draft
   const pending = useRef<Draft | null>(null)
   // Changes to a linked NPC's image or sharing re-push the tokens that wear it.
   const npcArtKey = useLiveQuery(async () => {
@@ -329,7 +334,7 @@ export function useDmLiveScene(
   }, [tokens])
   useEffect(() => {
     if (!isShowing || !seeded) return
-    const d = { sceneId, name, grid, width, height, imageId, tokens, fog, templates, wallDoors, walls, drag, combat }
+    const d = { sceneId, name, grid, width, height, imageId, tokens, fog, templates, wallDoors, walls, lights, drag, combat }
     pending.current = d
     const t = setTimeout(() => {
       pending.current = null
@@ -337,7 +342,7 @@ export function useDmLiveScene(
     }, PUSH_DELAY)
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isShowing, seeded, sceneId, name, grid, width, height, imageId, tokens, fog, templates, wallDoors, walls, drag, combat, members, npcArtKey])
+  }, [isShowing, seeded, sceneId, name, grid, width, height, imageId, tokens, fog, templates, wallDoors, walls, lights, drag, combat, members, npcArtKey])
   useEffect(
     () => () => {
       if (pending.current) enqueuePush(pending.current)

@@ -863,6 +863,33 @@ export interface SceneGrid {
   /** Ambient light over the map. Unset = bright. Shared with players, because
    *  `shared_scenes.grid` is a JSON column that carries the whole grid. */
   light?: SceneLight
+  /** Dynamic lighting (T-249): lights and senses decide what is seen. Off by default, because
+   *  Dungeondraft paints its light into the picture. An old client ignores it. */
+  lighting?: boolean
+  /** How dark the map is, 0 to 1. Unset = from `light` (bright 0, dim 0.5, dark 1). */
+  darkness?: number
+}
+
+/** A torch or lantern a token carries. */
+export interface TokenLight {
+  brightFt: number
+  dimFt: number
+  color?: string
+}
+
+/** What a token can see with, in feet. A key left unset comes from its sheet; 0 means none.
+ *  Unknown keys are kept, so a new sense needs no migration. */
+export interface TokenVision {
+  /** false = this token gives the party no sight. */
+  sees?: boolean
+  /** Normal sight. Unset = unlimited in light. */
+  sightFt?: number
+  darkvisionFt?: number
+  blindsightFt?: number
+  truesightFt?: number
+  devilsSightFt?: number
+  /** Reserved; not drawn yet. */
+  tremorsenseFt?: number
 }
 
 /** Terrain and cover markers for a prop (T-103). The range ring reads `blocks` and `difficult` (T-133). */
@@ -928,6 +955,10 @@ export interface SceneToken {
   /** The monster group (`Scene.groups`) this token belongs to. DM-only prep data:
    *  like `kind`, it never reaches the live scene payload. */
   groupId?: Id | null
+  /** A light this token carries (T-249). */
+  light?: TokenLight | null
+  /** The DM's override of this token's senses (T-249). Unset = from its sheet. */
+  vision?: TokenVision | null
 }
 
 export type TokenKind = 'character' | 'npc' | 'enemy' | 'prop' | 'door'
