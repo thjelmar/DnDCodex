@@ -16,6 +16,24 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-18',
+    title: 'Battle maps with walls, doors and light',
+    changes: [
+      { kind: 'new', text: 'Game Masters can import a Dungeondraft map (.dd2vtt), with its walls, doors and lights already in place.' },
+      { kind: 'new', text: 'A wall editor to draw and fix walls, doors, secret doors and windows.' },
+      { kind: 'new', text: 'Doors open and close on the map, including animated Dungeondraft doors that swing. Lock or unlock one by right-clicking or holding it.' },
+      { kind: 'new', text: 'Automatic fog: rooms appear as your party can see them, and closed doors keep their secrets.' },
+      { kind: 'new', text: 'Real darkness and light. Place torches and lanterns, give tokens darkvision, and players see only what their characters can.' },
+      { kind: 'new', text: 'Torches flicker, tokens glide and new areas fade in, with a switch to turn the effects off.' },
+      { kind: 'new', text: 'The demo has a new map, The Thornwood Lodge, to try walls, doors and lights.' },
+      { kind: 'improved', text: 'On world maps, you can drag to pan, turn Add pins on when you need it, and open a detailed map from its pin.' },
+      { kind: 'improved', text: 'A detailed map has a small back arrow and its own name above the picture, so nothing covers the map.' },
+      { kind: 'improved', text: 'Backups now include My maps and pinned campaigns.' },
+      { kind: 'fixed', text: 'Your saved maps are hidden after you sign out.' },
+      { kind: 'fixed', text: 'A second account on the same browser can\'t see the first account\'s data.' },
+    ],
+  },
+  {
     date: '2026-12-16',
     title: 'Your own maps, and pinned campaigns',
     changes: [
