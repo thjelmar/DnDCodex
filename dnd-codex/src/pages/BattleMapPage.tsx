@@ -51,7 +51,11 @@ import {
 import { formatBytes, processImageFile } from '../lib/image'
 import { detectGrid } from '../lib/gridDetect'
 import { draftSight, useDmLiveScene } from './useDmLiveScene'
-import { addSeen, autoFogOn } from '../lib/sight'
+import { addSeen, autoFogOn, isPartyToken, mapBounds, sightBlockers, viewersOf } from '../lib/sight'
+import { glowsOf } from '../lib/light'
+import { useSensedTokens } from '../lib/useSensed'
+import { LightingLayer } from '../components/LightingLayer'
+import { LightBar, LightingSettings, TokenLighting, useLightTool } from '../components/LightingControls'
 import { dmMovePlayerTemplate, dmRemovePlayerTemplate, dmRestorePlayerTemplate, usePlayerTemplates } from '../auth/liveScene'
 import { usePings } from '../lib/usePings'
 import { useAuth } from '../auth/AuthProvider'
@@ -573,7 +577,7 @@ export function SceneEditor({
   const dragTimer = useRef<number | undefined>(undefined)
   useEffect(() => () => window.clearTimeout(dragTimer.current), [])
   function dragSight(at: { id: string; col: number; row: number } | null) {
-    if (!autoFogOn(fog)) return
+    if (!autoFogOn(fog) && !grid.lighting) return
     dragNext.current = at
     if (!at) {
       window.clearTimeout(dragTimer.current)
@@ -588,11 +592,13 @@ export function SceneEditor({
       setDragCell((was) => (was && next && was.id === next.id && was.col === next.col && was.row === next.row ? was : next))
     }, 100)
   }
-  const sightDraft = { sceneId: scene.id, name, grid, width: size.width, height: size.height, imageId, tokens, fog, templates, wallDoors, walls, drag: dragCell }
+  // The tokens with their senses read from stat blocks and characters (T-249).
+  const sensed = useSensedTokens(scene.campaignId, tokens)
+  const sightDraft = { sceneId: scene.id, name, grid, width: size.width, height: size.height, imageId, tokens: sensed, fog, templates, wallDoors, walls, lights, drag: dragCell }
   const sight = useMemo(
     () => draftSight(sightDraft),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [tokens, walls, wallDoors, grid, size, dragCell, autoFogOn(fog)],
+    [sensed, walls, wallDoors, lights, grid, size, dragCell, autoFogOn(fog)],
   )
   // Only on a change of sight or pause: painting over a seen cell holds until something moves.
   useEffect(() => {
@@ -910,6 +916,7 @@ export function SceneEditor({
   }, [selectedToken])
 
   const npcs = useLiveQuery(() => db.npcs.where('campaignId').equals(scene.campaignId).sortBy('name'), [scene.campaignId])
+  const characters = useLiveQuery(() => db.characters.toArray(), [])
   const world = useLiveQuery(
     async () => ({
       npcs: await db.npcs.where('campaignId').equals(scene.campaignId).toArray(),
@@ -1700,6 +1707,9 @@ export function SceneEditor({
                     )}
                   </label>
                 )}
+                {grid.lighting && kindOf0(current) !== 'door' && (
+                  <TokenLighting token={current} npcs={npcs ?? []} characters={characters ?? []} patch={(p) => patchToken(current.id, p)} />
+                )}
                 {(kindOf0(current) !== 'door' || combatByToken[current.id]) && <TokenCombatControl
                   token={current}
                   combatant={current.combatantId ? combat.state.combatants.find((c) => c.id === current.combatantId) ?? null : null}
@@ -1891,8 +1901,41 @@ export function SceneEditor({
     setTemplateShape(null)
     setSelectedToken(null)
     setShowWalls(true)
+    lightTool.setActive(false)
     setWallsEditing(true)
   }
+  const lightTool = useLightTool(grid, lights, (next) => {
+    touch()
+    setLights(next)
+  })
+  const placingLights = lightTool.active && !preview && !wallsEditing
+  function toggleLightTool() {
+    if (lightTool.active) return lightTool.setActive(false)
+    setAligning(false)
+    setPreview(false)
+    setFogTool(null)
+    setMeasuring(false)
+    setTemplatesOpen(false)
+    setTemplateShape(null)
+    setSelectedToken(null)
+    setWallsEditing(false)
+    setShowWalls(true)
+    lightTool.setActive(true)
+  }
+
+  // Dynamic lighting on the DM's board: half strength, or as players see it in the preview.
+  const lightingLayer = grid.lighting && (
+    <LightingLayer
+      grid={grid}
+      width={size.width}
+      height={size.height}
+      segments={sightBlockers(walls, wallDoors)}
+      bounds={mapBounds(grid, size.width, size.height)}
+      glows={glowsOf(lights, tokens)}
+      viewers={preview ? viewersOf(sensed.filter((t) => isPartyToken(t) && t.vision?.sees !== false)) : null}
+      fogOn={fog.enabled}
+    />
+  )
 
   function toggleWallDoor(id: string) {
     touch()
@@ -1918,12 +1961,13 @@ export function SceneEditor({
   const board = (
         <Tabletop
           pings={pings}
-          wallTool={wallsEditing && !preview}
-          onBoardTap={wallEditor.onBoardTap}
-          onBoardHover={wallEditor.onBoardHover}
+          wallTool={(wallsEditing && !preview) || placingLights}
+          onBoardTap={placingLights ? lightTool.onBoardTap : wallEditor.onBoardTap}
+          onBoardHover={placingLights ? undefined : wallEditor.onBoardHover}
           onBoardContext={wallEditor.onBoardContext}
           overlays={
             <>
+              {!preview && lightingLayer}
               <BoardOverlays
                 grid={grid}
                 width={size.width}
@@ -1944,6 +1988,7 @@ export function SceneEditor({
                   onLockDoor={wallsEditing || preview ? undefined : toggleWallDoorLock}
                 />
               )}
+              {preview && lightingLayer}
               {wallsEditing && !preview && wallEditor.layer}
             </>
           }
@@ -2391,6 +2436,8 @@ export function SceneEditor({
               </p>
             )}
             {uploadError && <p style={{ color: 'var(--danger)', fontSize: 13 }}>{uploadError}</p>}
+            <h4>Lighting</h4>
+            <LightingSettings grid={grid} lights={lights} setGrid={setGridField} setLights={(next) => { touch(); setLights(next) }} />
             <h4>Ambient light</h4>
             <div className="bm-kchips" role="group" aria-label="Ambient light">
               {(['bright', 'dim', 'dark'] as const).map((l) => (
@@ -2399,7 +2446,7 @@ export function SceneEditor({
                   type="button"
                   className={`bm-kchip${(grid.light ?? 'bright') === l ? ' on' : ''}`}
                   aria-pressed={(grid.light ?? 'bright') === l}
-                  onClick={() => setGridField({ light: l })}
+                  onClick={() => setGridField({ light: l, darkness: undefined })}
                 >
                   {l[0].toUpperCase() + l.slice(1)}
                 </button>
@@ -2435,7 +2482,7 @@ export function SceneEditor({
       inspVisible && inspectorEl
     )
 
-    const flyoutBar = preview ? null : wallsEditing ? <WallEditBar ed={wallEditor} onToggleDoor={swingDoor} /> : fogTool ? fogBar : measuring ? measureBar : templatesOpen ? templateBar : null
+    const flyoutBar = preview ? null : wallsEditing ? <WallEditBar ed={wallEditor} onToggleDoor={swingDoor} /> : lightTool.active ? <LightBar tool={lightTool} /> : fogTool ? fogBar : measuring ? measureBar : templatesOpen ? templateBar : null
     const campBase = `/campaign/${campaign.id}`
     const liveEl = live.available &&
     (live.isShowing ? (
@@ -2813,6 +2860,9 @@ export function SceneEditor({
                 <button type="button" role="menuitemcheckbox" aria-checked={wallsEditing} className={`bm-item${wallsEditing ? ' on' : ''}`} data-testid="walls-edit-menu" onClick={() => { close(); toggleWallEdit() }}>
                   <BmIcon name="map" size={16} /> Edit walls
                 </button>
+                <button type="button" role="menuitemcheckbox" aria-checked={lightTool.active} className={`bm-item${lightTool.active ? ' on' : ''}`} data-testid="light-tool-menu" onClick={() => { close(); toggleLightTool() }}>
+                  <BmIcon name="map" size={16} /> Place lights
+                </button>
                 {hasWallData && (
                   <button type="button" role="menuitemcheckbox" aria-checked={showWalls} className={`bm-item${showWalls ? ' on' : ''}`} data-testid="walls-toggle" onClick={() => { close(); setShowWalls((v) => !v) }}>
                     <BmIcon name="eye" size={16} /> Show walls, doors and lights
@@ -3161,6 +3211,9 @@ export function SceneEditor({
           <button className={`btn small${wallsEditing ? ' primary' : ''}`} aria-pressed={wallsEditing} data-testid="walls-edit-classic" onClick={toggleWallEdit} title="Draw and fix walls and doors by hand. Only you see them." style={{ minHeight: 44 }}>
             <Icon name="pencil" size={14} color={wallsEditing ? 'inherit' : undefined} /> {tight ? null : 'Edit walls'}
           </button>
+          <button className={`btn small${lightTool.active ? ' primary' : ''}`} aria-pressed={lightTool.active} data-testid="light-tool-classic" onClick={toggleLightTool} title="Place torches, lanterns and magical darkness on the map." style={{ minHeight: 44 }}>
+            <Icon name="sparkles" size={14} color={lightTool.active ? 'inherit' : undefined} /> {tight ? null : 'Place lights'}
+          </button>
           {hasWallData && (
             <button className={`btn small${showWalls ? ' primary' : ''}`} aria-pressed={showWalls} data-testid="walls-toggle-classic" onClick={() => setShowWalls((v) => !v)} title="Draw the walls, doors and lights over the map. Only you see them." style={{ minHeight: 44 }}>
               <Icon name="eye" size={14} color={showWalls ? 'inherit' : undefined} /> {tight ? null : 'Show walls, doors and lights'}
@@ -3283,6 +3336,7 @@ export function SceneEditor({
         </div>
       )}
       {wallsEditing && !preview && <WallEditBar ed={wallEditor} onToggleDoor={swingDoor} />}
+      {placingLights && <LightBar tool={lightTool} />}
       {fogTool && fogBar}
       {measuring && measureBar}
       {templatesOpen && templateBar}

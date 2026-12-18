@@ -1,4 +1,5 @@
-import type { SceneFog, SceneGrid, SceneToken, SceneWall, SceneWallDoor } from '../db/types'
+import type { SceneFog, SceneGrid, SceneLightSource, SceneToken, SceneWall, SceneWallDoor } from '../db/types'
+import { darknessOf, glowCells, glowsOf, litCells, senses, type Lit } from './light.ts'
 
 // Automatic fog (T-248): what the party's tokens can see, worked out from walls and doors.
 // Pure, and in grid cells throughout. Only the DM's device runs this (and the demo's fake DM):
@@ -213,6 +214,8 @@ export interface SightScene {
   tokens: SceneToken[]
   walls?: SceneWall[]
   wallDoors?: SceneWallDoor[]
+  /** Only read with dynamic lighting on. */
+  lights?: SceneLightSource[]
   grid: SceneGrid
   width: number
   height: number
@@ -249,8 +252,8 @@ export function tokenSight(t: { col: number; row: number; size: number }, segmen
   return [...keys]
 }
 
-// One map's worth of answers, so a token that hasn't moved isn't worked out again.
-let cache: { key: string; segments: Seg[]; bounds: Bounds; byToken: Map<string, string[]> } | null = null
+// One map's worth of answers, so a token or light that hasn't moved isn't worked out again.
+let cache: { key: string; segments: Seg[]; bounds: Bounds; byToken: Map<string, string[]>; byGlow: Map<string, string[]> } | null = null
 
 /** Every cell the party can see right now. */
 export function partySight(scene: SightScene): Set<string> {
@@ -262,10 +265,23 @@ export function partySight(scene: SightScene): Set<string> {
     walls.map((w) => [w.a, w.b, w.kind]),
     doors.map((d) => [d.a, d.b, d.open, d.locked, d.secret]),
   ])
-  if (cache?.key !== key) cache = { key, segments: sightBlockers(walls, doors), bounds, byToken: new Map() }
+  if (cache?.key !== key) cache = { key, segments: sightBlockers(walls, doors), bounds, byToken: new Map(), byGlow: new Map() }
+  let light: Lit | null = null
+  if (scene.grid.lighting) {
+    const { segments, byGlow } = cache
+    light = litCells(darknessOf(scene.grid), glowsOf(scene.lights, scene.tokens), (g) => {
+      const at = `${g.col},${g.row},${g.dimFt},${g.brightFt}`
+      let cells = byGlow.get(at)
+      if (!cells) {
+        if (byGlow.size > 500) byGlow.clear()
+        byGlow.set(at, (cells = glowCells(g, segments, bounds)))
+      }
+      return cells
+    })
+  }
   const out = new Set<string>()
   for (const t of scene.tokens) {
-    if (!isPartyToken(t)) continue
+    if (!isPartyToken(t) || t.vision?.sees === false) continue
     const at = `${t.col},${t.row},${t.size}`
     let cells = cache.byToken.get(at)
     if (!cells) {
@@ -273,7 +289,13 @@ export function partySight(scene: SightScene): Set<string> {
       cells = tokenSight(t, cache.segments, cache.bounds)
       cache.byToken.set(at, cells)
     }
-    for (const k of cells) out.add(k)
+    if (!light) {
+      for (const k of cells) out.add(k)
+      continue
+    }
+    const center: Pt = [t.col + t.size / 2, t.row + t.size / 2]
+    for (const k of cells) if (!out.has(k) && senses(t.vision, k, center, t.size / 2 - 0.5, light)) out.add(k)
+    for (let dc = 0; dc < t.size; dc++) for (let dr = 0; dr < t.size; dr++) out.add(`${t.col + dc},${t.row + dr}`)
   }
   return out
 }
@@ -284,9 +306,9 @@ export function autoFogOn(fog: { enabled: boolean; auto?: boolean } | null | und
   return !!(fog?.enabled && fog.auto)
 }
 
-/** The party's sight when automatic fog is on, else null (no line-of-sight rules apply). */
+/** The party's sight when automatic fog or dynamic lighting is on, else null (no sight rules apply). */
 export function sightFor(scene: SightScene, fog: SceneFog | null | undefined): Set<string> | null {
-  return autoFogOn(fog) ? partySight(scene) : null
+  return autoFogOn(fog) || scene.grid.lighting ? partySight(scene) : null
 }
 
 /** The fog with the seen cells added. The same object when there is nothing new, or when
@@ -296,4 +318,9 @@ export function addSeen(fog: SceneFog, seen: Set<string> | null): SceneFog {
   const have = new Set(fog.revealed)
   const fresh = [...seen].filter((k) => !have.has(k))
   return fresh.length ? { ...fog, revealed: [...fog.revealed, ...fresh] } : fog
+}
+
+/** Where the given tokens look from, for the lighting picture. */
+export function viewersOf(tokens: SceneToken[]): { center: Pt; reach: number; vision: SceneToken['vision'] }[] {
+  return tokens.map((t) => ({ center: [t.col + t.size / 2, t.row + t.size / 2], reach: t.size / 2 - 0.5, vision: t.vision }))
 }

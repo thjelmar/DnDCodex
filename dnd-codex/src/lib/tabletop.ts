@@ -191,7 +191,7 @@ export function playerVisibleTokens<T extends Pick<SceneToken, 'col' | 'row' | '
   tokens: T[], fog: { enabled: boolean; revealed: string[] } | null | undefined, sight?: Set<string> | null,
 ): T[] {
   const revealed = fog?.enabled ? new Set(fog.revealed) : null
-  return tokens.filter((t) => !t.hidden && (!revealed || (sight && isPartyToken(t)) || (tokenRevealed(t, revealed) && (!sight || tokenRevealed(t, sight)))))
+  return tokens.filter((t) => !t.hidden && ((sight && isPartyToken(t)) || ((!revealed || tokenRevealed(t, revealed)) && (!sight || tokenRevealed(t, sight)))))
 }
 
 /**

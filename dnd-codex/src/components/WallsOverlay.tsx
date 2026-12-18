@@ -52,7 +52,7 @@ export function WallsOverlay({ grid, walls, wallDoors, lights, onToggleDoor, onL
         const y = grid.offsetY + l.row * c
         const dim = (l.dimFt / 5) * c
         const bright = (l.brightFt / 5) * c
-        const color = l.color ?? LIGHT
+        const color = l.kind === 'darkness' ? SECRET : l.color ?? LIGHT
         const on = l.on === true
         return (
           <g key={l.id} pointerEvents="none" data-testid="overlay-light" data-on={on ? 'true' : 'false'}>
