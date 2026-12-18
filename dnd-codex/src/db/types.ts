@@ -548,6 +548,10 @@ export interface MyMap {
   height: number
   bytes: number
   grid: SceneGrid
+  /** The account it belongs to; null when made signed out (T-239). See myMapOwner. */
+  ownerId?: Id | null
+  /** The `updatedAt` last known to be in the cloud (T-239). */
+  cloudAt?: ISODate
   createdAt: ISODate
   updatedAt: ISODate
 }
@@ -1268,4 +1272,8 @@ export interface DatabaseSnapshot {
   genTables?: GenTable[]
   /** Global reusable entity templates (not campaign-scoped). */
   templates?: Template[]
+  /** Saved maps and their images, and pinned campaigns (T-240); older backups lack them. */
+  myMaps?: MyMap[]
+  myMapImages?: Pick<MyMapImage, 'id' | 'dataUrl' | 'thumbUrl'>[]
+  campaignPins?: CampaignPinsRecord[]
 }

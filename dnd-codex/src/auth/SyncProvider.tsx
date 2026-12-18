@@ -17,10 +17,12 @@ import { reconcileMemberships } from '../lib/membership'
 import { bootstrapGlobal, teardownGlobal, syncGlobal, repairGlobalSync } from '../lib/globalSync'
 import { syncMyMapImages } from '../lib/myMaps'
 import { isDemo } from '../lib/demo'
+import { logSyncError } from '../lib/errorLog'
 import { loadSyncedCampaigns } from '../lib/syncQueue'
 import {
   clearAllLocalData,
   clearSyncedCache,
+  evictCloudMyMaps,
   isAccountSwitch,
   takeChosenSignOut,
   setLastUserId,
@@ -42,6 +44,24 @@ export function useSync(): SyncContextValue {
   return useContext(SyncContext)
 }
 
+/** Shown instead of the app until the previous account's data is gone from this browser. */
+function AccountSwitchGate({ failed, onRetry, onSignOut }: { failed: boolean; onRetry: () => void; onSignOut: () => void }) {
+  if (!failed) return <div className="content" role="status">Setting up this account…</div>
+  return (
+    <div className="content" data-testid="account-switch-failed">
+      <div className="empty" role="alert">
+        <h2>This account can't open yet</h2>
+        <p>
+          Data from the account last used in this browser couldn't be cleared, so it's kept hidden and nothing is
+          synced. Try again. If it keeps failing, close other tabs of this site, or sign out.
+        </p>
+        <button className="btn primary" onClick={onRetry}>Try again</button>{' '}
+        <button className="btn" onClick={onSignOut}>Sign out</button>
+      </div>
+    </div>
+  )
+}
+
 /**
  * Wires the sync engine to auth: bootstraps on sign-in (pull owned campaigns +
  * back up local ones), auto-enables sync for campaigns created later, and
@@ -49,7 +69,7 @@ export function useSync(): SyncContextValue {
  * configured or nobody is signed in — the app stays fully local-first.
  */
 export function SyncProvider({ children }: { children: ReactNode }) {
-  const { user } = useAuth()
+  const { user, signOut } = useAuth()
   const [status, setStatus] = useState<SyncStatus>(getSyncStatus())
   const bootstrapped = useRef(false)
   const enabling = useRef<Set<string>>(new Set())
@@ -72,6 +92,14 @@ export function SyncProvider({ children }: { children: ReactNode }) {
   // sync ever bootstraps or pushes the throwaway demo data to the cloud.
   const userId = isDemo() ? null : (user?.id ?? null)
   const prevUserId = useRef<string | null>(null)
+
+  // T-199: while another account's cache is still here, fail closed. The app is not rendered
+  // (so nothing shows or uploads that data) and nothing syncs until the wipe has succeeded.
+  const [cleared, setCleared] = useState<string | null>(null)
+  const [wipeFailed, setWipeFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
+  const blocked = !!userId && cleared !== userId && isAccountSwitch(userId)
+
   useEffect(() => {
     const prev = prevUserId.current
     prevUserId.current = userId
@@ -84,19 +112,32 @@ export function SyncProvider({ children }: { children: ReactNode }) {
       // Only when the user chose Sign out (was signed in), never on the initial
       // pre-auth mount where userId starts null, and never when Supabase lost the
       // session on its own (an idle tab whose refresh failed): T-178.
-      if (prev && takeChosenSignOut()) clearSyncedCache().catch(() => {})
+      if (prev && takeChosenSignOut()) {
+        clearSyncedCache().catch(() => {})
+        evictCloudMyMaps(prev).catch(() => {}) // saved maps that are safely in the cloud (T-239)
+      }
       return
     }
 
     bootstrapped.current = false
     let cancelled = false
+    setWipeFailed(false)
     ;(async () => {
       if (isAccountSwitch(userId)) {
+        setActiveUser(null)
         teardown()
-        await clearAllLocalData()
+        teardownGlobal()
+        try {
+          await clearAllLocalData()
+        } catch (e) {
+          logSyncError(`account switch: could not clear the previous account's data: ${e instanceof Error ? e.message : String(e)}`)
+          if (!cancelled) setWipeFailed(true)
+          return
+        }
         if (cancelled) return
       }
       setLastUserId(userId)
+      setCleared(userId)
       setActiveUser(userId)
       await bootstrap(userId)
       // After the pull, so campaigns new to this device are checked too.
@@ -108,7 +149,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true
     }
-  }, [userId])
+  }, [userId, attempt])
 
   // Auto-enable sync for any campaign that appears after bootstrap (e.g. a new
   // campaign the user just created while signed in).
@@ -141,7 +182,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
 
   // Flush when the tab regains focus / comes back online, plus a gentle poll.
   useEffect(() => {
-    if (!userId) return
+    if (!userId || blocked) return
     const flush = () => {
       syncAll(userId).catch(() => {})
       reconcileMemberships(userId).catch(() => {})
@@ -158,13 +199,25 @@ export function SyncProvider({ children }: { children: ReactNode }) {
       document.removeEventListener('visibilitychange', onVisible)
       clearInterval(interval)
     }
-  }, [userId])
+  }, [userId, blocked])
 
   const repair = useCallback(async () => {
-    if (!userId) return 0
+    if (!userId || blocked) return 0
     await repairGlobalSync(userId).catch(() => {})
     return repairSyncedCampaigns(userId)
-  }, [userId])
+  }, [userId, blocked])
 
-  return <SyncContext.Provider value={{ status, repair }}>{children}</SyncContext.Provider>
+  return (
+    <SyncContext.Provider value={{ status, repair }}>
+      {blocked ? (
+        <AccountSwitchGate
+          failed={wipeFailed}
+          onRetry={() => setAttempt((n) => n + 1)}
+          onSignOut={() => void signOut()}
+        />
+      ) : (
+        children
+      )}
+    </SyncContext.Provider>
+  )
 }

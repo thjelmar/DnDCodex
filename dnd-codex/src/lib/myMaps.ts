@@ -1,6 +1,7 @@
 import { db } from '../db/db'
 import { createScene, deleteMyMap } from '../db/repo'
 import type { Id, MyMap, MyMapImage, Scene, SceneGrid } from '../db/types'
+import { canSeeMyMap } from './accountScope'
 import { isDemo } from './demo'
 import { makeThumbnail, processImageFile, type ProcessedImage } from './image'
 import { importMapImage } from './mapImport'
@@ -56,15 +57,18 @@ export function syncMyMapImages(userId: Id): Promise<void> {
 async function run(userId: Id): Promise<void> {
   const imageIds = await db.myMapImages.toCollection().primaryKeys()
   for (const id of imageIds) {
-    if (!(await db.myMaps.get(id))) {
+    const map = await db.myMaps.get(id)
+    if (!map) {
       await db.myMapImages.delete(id)
       continue
     }
+    if (!canSeeMyMap(map, userId)) continue // another account's (T-239)
     const img = await db.myMapImages.get(id)
     if (!img || img.uploadedFor === userId) continue
     try {
       await uploadMyMapImage(userId, id, img.dataUrl)
       await db.myMapImages.update(id, { uploadedFor: userId })
+      await db.myMaps.update(id, { ownerId: userId })
       // An entry made while signed out on a device that had synced before was never queued;
       // send it along with its image.
       await enqueueGlobalPut('myMaps', id)
@@ -72,7 +76,9 @@ async function run(userId: Id): Promise<void> {
       /* stays on this device; retried next time */
     }
   }
-  for (const map of await db.myMaps.toArray()) await loadMyMapImage(map.id, userId)
+  for (const map of await db.myMaps.toArray()) {
+    if (canSeeMyMap(map, userId)) await loadMyMapImage(map.id, userId)
+  }
 }
 
 /** This device's image for an entry, fetching it from the account when missing. */

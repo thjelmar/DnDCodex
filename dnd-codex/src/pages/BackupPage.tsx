@@ -9,10 +9,16 @@ import { downloadText, readFileAsText } from '../lib/download'
 import { sessionsToICS } from '../lib/calendar'
 import { todayISODate } from '../lib/format'
 import { useConfirm } from '../components/ConfirmDialog'
+import { useAuth } from '../auth/AuthProvider'
 import { useSync } from '../auth/SyncProvider'
+import { canSeeMyMap } from '../lib/accountScope'
 
 export function BackupPage() {
   const confirm = useConfirm()
+  const { user } = useAuth()
+  const userId = user?.id ?? null
+  // Saved maps of an account that isn't signed in: not backed up, so say so (T-240).
+  const hiddenMaps = useLiveQuery(() => db.myMaps.filter((m) => !canSeeMyMap(m, userId)).count(), [userId])
   const { status, repair } = useSync()
   const [toast, setToast] = useState<string | null>(null)
   const [importMode, setImportMode] = useState<'replace' | 'merge'>('merge')
@@ -63,8 +69,12 @@ export function BackupPage() {
   }
 
   async function handleExport() {
-    await downloadBackup()
-    flash('Backup downloaded.')
+    const missing = await downloadBackup(userId)
+    flash(
+      missing
+        ? `Backup downloaded, without the image for ${missing} saved map${missing === 1 ? '' : 's'} (not on this device).`
+        : 'Backup downloaded.',
+    )
   }
 
   async function handleImportFile(file: File) {
@@ -82,8 +92,9 @@ export function BackupPage() {
       ) {
         return
       }
-      await importSnapshot(snapshot, importMode)
-      flash(`Imported (${importMode}).`)
+      await importSnapshot(snapshot, importMode, userId)
+      const others = (snapshot.myMaps ?? []).some((m: { ownerId?: string | null }) => m.ownerId && m.ownerId !== userId)
+      flash(`Imported (${importMode}).${others ? ' Some maps belong to an account: sign in to it to see them.' : ''}`)
     } catch (err) {
       flash(err instanceof Error ? err.message : 'Import failed.')
     } finally {
@@ -168,9 +179,15 @@ export function BackupPage() {
       <div className="card" style={{ cursor: 'default', marginBottom: 16 }}>
         <h3>Export backup</h3>
         <p className="muted">
-          Download everything — including uploaded images — as a single JSON file. Keep it safe
-          or commit it to your repo. (Images make the file larger.)
+          Download everything — campaigns, uploaded images, My maps and pinned campaigns — as a
+          single JSON file. Keep it safe or commit it to your repo. (Images make the file larger,
+          and each saved map adds about a third more than its image's size.)
         </p>
+        {!!hiddenMaps && (
+          <p className="muted" data-testid="backup-hidden-maps">
+            Maps saved to an account you aren't signed in to aren't included. Sign in to back them up.
+          </p>
+        )}
         <button className="btn primary" onClick={handleExport}>
           <Icon name="download" size={14} style={{ verticalAlign: '-2px' }} /> Download JSON backup
         </button>

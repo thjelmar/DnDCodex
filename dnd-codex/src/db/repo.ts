@@ -9,6 +9,7 @@ import { LOCATION_TYPES } from './types'
 import { CARDS, LAYOUT_VERSION, OVERVIEW_LAYOUT_ID, type ResolvedLayout } from '../lib/overviewCards'
 import type { ShareableKind } from '../lib/reveal'
 import { CAMPAIGN_PINS_ID, togglePin, type PinSlot } from '../lib/campaignPins'
+import { canSeeMyMap, myMapOwner } from '../lib/accountScope'
 import type {
   Campaign,
   Session,
@@ -728,10 +729,11 @@ export async function setActiveCharacter(campaignId: Id, id: Id): Promise<void> 
 export async function createMyMap(
   input: Pick<MyMap, 'name' | 'mime' | 'width' | 'height' | 'bytes' | 'grid'>,
   image: Pick<MyMapImage, 'dataUrl' | 'thumbUrl'>,
+  ownerId: Id | null,
 ): Promise<MyMap> {
   blockDemoWrite()
   const ts = now()
-  const rec: MyMap = { ...input, id: newId(), name: input.name.trim() || 'Untitled map', createdAt: ts, updatedAt: ts }
+  const rec: MyMap = { ...input, id: newId(), name: input.name.trim() || 'Untitled map', ownerId, createdAt: ts, updatedAt: ts }
   await db.transaction('rw', [db.myMaps, db.myMapImages], async () => {
     await db.myMaps.add(rec)
     await db.myMapImages.put({ id: rec.id, ...image })
@@ -1324,7 +1326,7 @@ async function deleteEntity(kind: Exclude<EntityKind, never>, id: Id): Promise<v
 
 export const SNAPSHOT_VERSION = 10
 
-export async function exportSnapshot(): Promise<DatabaseSnapshot> {
+export async function exportSnapshot(userId: Id | null = null): Promise<DatabaseSnapshot> {
   const [campaigns, sessions, locations, npcs, items, notes, playerNotes, rollTables, images, links, encounters, scenes, worldMaps, plotThreads, timelineEvents, families, raceGroups, genTables, templates] =
     await Promise.all([
       db.campaigns.toArray(),
@@ -1347,9 +1349,21 @@ export async function exportSnapshot(): Promise<DatabaseSnapshot> {
       db.genTables.toArray(),
       db.templates.toArray(),
     ])
+  // Only this account's saved maps (and ownerless ones) go in the file, each marked with its
+  // owner so a restore never shows it to anyone else (T-239, T-240).
+  const myMaps = (await db.myMaps.toArray())
+    .filter((m) => canSeeMyMap(m, userId))
+    .map(({ cloudAt: _cloudAt, ...m }) => ({ ...m, ownerId: myMapOwner(m) }))
+  const myMapImages = (await db.myMapImages.bulkGet(myMaps.map((m) => m.id))).flatMap((i) =>
+    i ? [{ id: i.id, dataUrl: i.dataUrl, thumbUrl: i.thumbUrl }] : [],
+  )
+  const campaignPins = await db.campaignPins.toArray()
   return {
     version: SNAPSHOT_VERSION,
     exportedAt: now(),
+    myMaps,
+    myMapImages,
+    campaignPins,
     campaigns,
     sessions,
     locations,
@@ -1379,14 +1393,24 @@ export async function exportSnapshot(): Promise<DatabaseSnapshot> {
 export async function importSnapshot(
   snapshot: DatabaseSnapshot,
   mode: 'replace' | 'merge' = 'replace',
+  userId: Id | null = null,
 ): Promise<void> {
   if (typeof snapshot?.version !== 'number' || !Array.isArray(snapshot.campaigns)) {
     throw new Error(`This file does not look like a ${APP_NAME} backup.`)
   }
   await db.transaction(
     'rw',
-    [db.campaigns, db.sessions, db.locations, db.npcs, db.items, db.notes, db.rollTables, db.playerNotes, db.images, db.links, db.encounters, db.scenes, db.worldMaps, db.plotThreads, db.timelineEvents, db.families, db.raceGroups, db.genTables, db.templates],
+    [db.campaigns, db.sessions, db.locations, db.npcs, db.items, db.notes, db.rollTables, db.playerNotes, db.images, db.links, db.encounters, db.scenes, db.worldMaps, db.plotThreads, db.timelineEvents, db.families, db.raceGroups, db.genTables, db.templates, db.myMaps, db.myMapImages, db.campaignPins],
     async () => {
+      // A file without these (an older backup) leaves them alone. Replace never touches
+      // another account's saved maps, or an image the file has no copy of.
+      if (mode === 'replace' && snapshot.myMaps) {
+        const inFile = new Set(snapshot.myMaps.map((m) => m.id))
+        const mine = (await db.myMaps.toArray()).filter((m) => canSeeMyMap(m, userId)).map((m) => m.id)
+        await db.myMaps.bulkDelete(mine)
+        await db.myMapImages.bulkDelete(mine.filter((id) => !inFile.has(id)))
+      }
+      if (mode === 'replace' && snapshot.campaignPins) await db.campaignPins.clear()
       if (mode === 'replace') {
         await Promise.all([
           db.campaigns.clear(),
@@ -1430,6 +1454,9 @@ export async function importSnapshot(
         db.raceGroups.bulkPut(snapshot.raceGroups ?? []),
         db.genTables.bulkPut(snapshot.genTables ?? []),
         db.templates.bulkPut(snapshot.templates ?? []),
+        db.myMaps.bulkPut(snapshot.myMaps ?? []),
+        db.myMapImages.bulkPut(snapshot.myMapImages ?? []),
+        db.campaignPins.bulkPut(snapshot.campaignPins ?? []),
       ])
     },
   )

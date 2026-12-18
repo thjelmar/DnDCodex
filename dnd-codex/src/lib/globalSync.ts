@@ -2,9 +2,10 @@ import { db, now } from '../db/db'
 import { supabase } from './supabase'
 import { GLOBAL_SYNC_TABLES, GLOBAL_TABLE_KEY, kindForGlobalTable, tableForGlobalKind } from './globalSyncKinds'
 import { cloudIdFor } from './globalSyncId'
+import { canSeeMyMap } from './accountScope'
 import { logSyncError } from './errorLog'
-import { setGlobalSyncOwner, onGlobalChange } from './globalSyncQueue'
-import type { GlobalSyncTable } from '../db/types'
+import { setGlobalSyncOwner, onGlobalChange, enqueueGlobalPut } from './globalSyncQueue'
+import type { GlobalSyncTable, MyMap } from '../db/types'
 
 // ---------------------------------------------------------------------------
 // Global (account-level) sync. The twin of lib/sync.ts, but for data that
@@ -79,11 +80,22 @@ async function pushGlobal(ownerId: string): Promise<void> {
 
   const nowIso = now()
   const entries: { write: CloudWrite; key: string; outboxIds: number[] }[] = []
+  const sentMaps: { key: string; id: string; updatedAt: string }[] = []
   for (const c of latest.values()) {
     const kind = kindForGlobalTable(c.table)
     const keyField = GLOBAL_TABLE_KEY[c.table]
     const id = await cloudIdFor(kind, c.recordId)
     const tombstone = { id: c.recordId, [keyField]: c.recordId, updatedAt: nowIso }
+    const outboxIds = pend.filter((p) => p.table === c.table && p.recordId === c.recordId).map((p) => p.id!)
+    if (c.table === 'myMaps') {
+      const map = await db.myMaps.get(c.recordId)
+      // Never send another account's saved map (T-239): drop it from the queue instead.
+      if (map && !canSeeMyMap(map, ownerId)) {
+        await db.pendingGlobal.bulkDelete(outboxIds)
+        continue
+      }
+      if (map && c.op === 'put') sentMaps.push({ key: `${c.table}|${c.recordId}`, id: map.id, updatedAt: map.updatedAt })
+    }
     let write: CloudWrite
     if (c.op === 'del') {
       write = { owner_id: ownerId, kind, id, data: tombstone, deleted: true }
@@ -93,7 +105,6 @@ async function pushGlobal(ownerId: string): Promise<void> {
         ? { owner_id: ownerId, kind, id, data: rec, deleted: false }
         : { owner_id: ownerId, kind, id, data: tombstone, deleted: true }
     }
-    const outboxIds = pend.filter((p) => p.table === c.table && p.recordId === c.recordId).map((p) => p.id!)
     entries.push({ write, key: `${c.table}|${c.recordId}`, outboxIds })
   }
 
@@ -125,6 +136,10 @@ async function pushGlobal(ownerId: string): Promise<void> {
   // We deliberately do NOT advance the cursor past our own writes; the next pull
   // re-fetches them, but applyGlobalRows is idempotent, so there's no echo.
   if (flushed.length) await db.pendingGlobal.bulkDelete(flushed)
+  // Note which maps the account now holds, so Sign out knows what is safe to remove.
+  for (const m of sentMaps) {
+    if (!failed.includes(m.key)) await db.myMaps.update(m.id, { cloudAt: m.updatedAt })
+  }
   if (failed.length) throw new Error(`global sync: ${failed.length} record(s) rejected (${failed.join(', ')})`)
 }
 
@@ -155,7 +170,7 @@ async function pullGlobal(ownerId: string): Promise<void> {
     if (error) throw error
     const rows = data ?? []
     if (rows.length === 0) break
-    await applyGlobalRows(rows as CloudRow[])
+    await applyGlobalRows(rows as CloudRow[], ownerId)
     cursor = rows[rows.length - 1].updated_at as string
     await db.globalSyncState.update(ownerId, { pullCursor: cursor })
     if (rows.length < PAGE) break
@@ -175,7 +190,7 @@ function localKeyOf(table: GlobalSyncTable, row: CloudRow): string | null {
 }
 
 /** Applies pulled rows to Dexie via RAW writes (never through the outbox). */
-async function applyGlobalRows(rows: CloudRow[]): Promise<void> {
+async function applyGlobalRows(rows: CloudRow[], ownerId: string): Promise<void> {
   const pendingDeletes = new Set(
     (await db.pendingGlobal.filter((p) => p.op === 'del').toArray()).map((p) => `${p.table}|${p.recordId}`),
   )
@@ -192,7 +207,8 @@ async function applyGlobalRows(rows: CloudRow[]): Promise<void> {
     } else if (pendingDeletes.has(`${table}|${key}`)) {
       continue // a local delete is pending for this id — don't resurrect it
     } else if (!local || localAt <= remoteAt) {
-      await db.table(table).put(row.data)
+      // A saved map from the cloud belongs to this account and is safely there (T-239).
+      await db.table(table).put(table === 'myMaps' ? { ...row.data, ownerId, cloudAt: row.data.updatedAt } : row.data)
     }
   }
 }
@@ -202,10 +218,16 @@ async function applyGlobalRows(rows: CloudRow[]): Promise<void> {
 /** Kinds this client understands — lets reconcile ignore future/unknown kinds. */
 const KNOWN_KINDS = GLOBAL_SYNC_TABLES.map(kindForGlobalTable)
 
+/** This account's local records of a table: another account's saved maps don't count. */
+async function localGlobalRecords(table: GlobalSyncTable, ownerId: string): Promise<Record<string, unknown>[]> {
+  const recs = (await db.table(table).toArray()) as Record<string, unknown>[]
+  return table === 'myMaps' ? recs.filter((r) => canSeeMyMap(r as unknown as MyMap, ownerId)) : recs
+}
+
 /** Counts local global records across every synced table. */
-async function countLocalGlobalRecords(): Promise<number> {
+async function countLocalGlobalRecords(ownerId: string): Promise<number> {
   let n = 0
-  for (const table of GLOBAL_SYNC_TABLES) n += await db.table(table).count()
+  for (const table of GLOBAL_SYNC_TABLES) n += (await localGlobalRecords(table, ownerId)).length
   return n
 }
 
@@ -224,7 +246,7 @@ async function reconcileGlobal(ownerId: string): Promise<boolean> {
     .eq('deleted', false)
     .in('kind', KNOWN_KINDS)
   if (error || count == null) return false
-  const localCount = await countLocalGlobalRecords()
+  const localCount = await countLocalGlobalRecords(ownerId)
   if (count <= localCount) return false
   await db.globalSyncState.update(ownerId, { pullCursor: CURSOR_ZERO })
   await syncGlobal(ownerId)
@@ -247,15 +269,27 @@ export async function syncGlobal(ownerId: string): Promise<void> {
 }
 
 /** Marks every local global record as needing a push (first-time upload). */
-async function enqueueAllGlobal(): Promise<void> {
+async function enqueueAllGlobal(ownerId: string): Promise<void> {
   const rows: { table: GlobalSyncTable; recordId: string; op: 'put'; at: string }[] = []
   const ts = now()
   for (const table of GLOBAL_SYNC_TABLES) {
     const key = GLOBAL_TABLE_KEY[table]
-    const recs = (await db.table(table).toArray()) as Record<string, unknown>[]
+    const recs = await localGlobalRecords(table, ownerId)
     for (const r of recs) rows.push({ table, recordId: String(r[key]), op: 'put', at: ts })
   }
   if (rows.length) await db.pendingGlobal.bulkAdd(rows)
+}
+
+/**
+ * Saved maps made while signed out become this account's, and any of its maps the cloud
+ * isn't known to hold are queued, including ones kept through an account switch (T-239).
+ */
+async function claimMyMaps(ownerId: string): Promise<void> {
+  for (const map of await db.myMaps.toArray()) {
+    if (!canSeeMyMap(map, ownerId)) continue
+    if (map.ownerId !== ownerId) await db.myMaps.update(map.id, { ownerId })
+    if (map.cloudAt !== map.updatedAt) await enqueueGlobalPut('myMaps', map.id)
+  }
 }
 
 /**
@@ -266,12 +300,13 @@ async function enqueueAllGlobal(): Promise<void> {
 export async function bootstrapGlobal(ownerId: string): Promise<void> {
   if (!supabase) return
   setActiveGlobalUser(ownerId)
+  await claimMyMaps(ownerId)
   if (!(await db.globalSyncState.get(ownerId))) {
     await db.globalSyncState.put({ ownerId, pullCursor: CURSOR_ZERO, lastSyncedAt: null, lastError: null })
     // First time syncing on this device: push whatever is already local so it
     // reaches the cloud. (On a brand-new device there's nothing local yet; the
     // pull below creates the rows.)
-    await enqueueAllGlobal()
+    await enqueueAllGlobal(ownerId)
   }
   await syncGlobal(ownerId).catch(() => {})
   await reconcileGlobal(ownerId).catch(() => {})
@@ -284,7 +319,7 @@ export async function bootstrapGlobal(ownerId: string): Promise<void> {
  */
 export async function resyncGlobal(): Promise<void> {
   if (!activeOwner) return
-  await enqueueAllGlobal()
+  await enqueueAllGlobal(activeOwner)
   requestGlobalSync()
 }
 
