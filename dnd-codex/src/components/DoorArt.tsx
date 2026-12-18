@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { SceneGrid, SceneWallDoor } from '../db/types'
-import { DEFAULT_SWING_MS, doorLeaves, leafAngle, pictureMatrix, swingAt, type Swing } from '../lib/doorArt'
+import { DEFAULT_SWING_MS, doorLeaves, leafAngle, pictureEnds, pictureMatrix, swingAt, type Swing } from '../lib/doorArt'
 
 // Door art is map art (T-253). The picture of an animated door is drawn whenever the scene has it,
 // for the DM and for players, whether or not the wall markers are shown. This file holds the picture,
@@ -80,14 +80,34 @@ type AnimDoor = Pick<SceneWallDoor, 'id' | 'a' | 'b' | 'open'> & { anim: NonNull
 export function DoorPicture({ door, grid, progress }: { door: AnimDoor; grid: SceneGrid; progress: number }) {
   const anim = door.anim
   const m = pictureMatrix(anim, grid.cellPx, grid.offsetX, grid.offsetY)
+  const leaves = doorLeaves({ a: door.a, b: door.b, anim })
+  const [e0, e1] = pictureEnds(anim)
+  const mid: [number, number] = [(e0[0] + e1[0]) / 2, (e0[1] + e1[1]) / 2]
+  const lit = progress > 0.02
   return (
     <g pointerEvents="none" data-testid="door-picture" data-progress={progress.toFixed(2)}>
-      {doorLeaves({ a: door.a, b: door.b, anim }).map((leaf, i) => {
+      {lit && leaves.map((leaf, i) => {
+        // T-255: an open door shows where it swung. A dashed arc runs from the closed tip to the open tip.
+        const tipCells: [number, number] = anim.double ? mid : (Math.hypot(leaf.pivot[0] - e0[0], leaf.pivot[1] - e0[1]) < 1e-6 ? e1 : e0)
+        const px = grid.offsetX + leaf.pivot[0] * grid.cellPx
+        const py = grid.offsetY + leaf.pivot[1] * grid.cellPx
+        const tx = grid.offsetX + tipCells[0] * grid.cellPx
+        const ty = grid.offsetY + tipCells[1] * grid.cellPx
+        const r = Math.hypot(tx - px, ty - py)
+        const ang = (leafAngle(leaf, anim, progress) * Math.PI) / 180
+        const ox = px + (tx - px) * Math.cos(ang) - (ty - py) * Math.sin(ang)
+        const oy = py + (tx - px) * Math.sin(ang) + (ty - py) * Math.cos(ang)
+        return (
+          <path key={'arc' + i} data-testid="door-swing-arc" d={`M ${tx} ${ty} A ${r} ${r} 0 0 ${ang >= 0 ? 1 : 0} ${ox} ${oy}`}
+            fill="none" stroke="#ffd166" strokeWidth={2.5} strokeDasharray="6 5" strokeLinecap="round" vectorEffect="non-scaling-stroke" opacity={0.95} />
+        )
+      })}
+      {leaves.map((leaf, i) => {
         const pivot = { x: grid.offsetX + leaf.pivot[0] * grid.cellPx, y: grid.offsetY + leaf.pivot[1] * grid.cellPx }
         const clipId = `doorclip-${door.id}-${i}`
         const whole = leaf.clip[0] === 0 && leaf.clip[1] === 1
         return (
-          <g key={i} transform={`rotate(${leafAngle(leaf, anim, progress)} ${pivot.x} ${pivot.y})`}>
+          <g key={i} transform={`rotate(${leafAngle(leaf, anim, progress)} ${pivot.x} ${pivot.y})`} style={lit ? { filter: 'drop-shadow(0 0 3px #ffd166) drop-shadow(0 0 1px #000)' } : undefined}>
             {!whole && (
               <clipPath id={clipId}>
                 <rect x={leaf.clip[0]} y={0} width={leaf.clip[1] - leaf.clip[0]} height={1} />

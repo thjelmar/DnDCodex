@@ -179,6 +179,8 @@ test('in the wall editor the Open door button swings the picked door open and sh
   await toggle.click()
   await expect(pic).toHaveAttribute('data-progress', '1.00')
   await expect(toggle).toHaveText('Close door')
+  // T-255: an open door is easy to see: a dashed swing arc, gone again when it shuts.
+  await expect(page.getByTestId('door-swing-arc')).toHaveCount(1)
   await expect.poll(() => page.evaluate(async () => {
     const { db } = await import(/* @vite-ignore */ '/src/db/db.ts')
     return (await db.scenes.toArray())[0].wallDoors?.[0]?.open
@@ -187,4 +189,26 @@ test('in the wall editor the Open door button swings the picked door open and sh
   await toggle.click()
   await expect(pic).toHaveAttribute('data-progress', '0.00')
   await expect(toggle).toHaveText('Open door')
+  await expect(page.getByTestId('door-swing-arc')).toHaveCount(0)
+})
+
+// T-255: the wall editor panel can cover the doors, so it can move to the bottom of the board.
+test('the wall editor panel moves to the bottom so it does not cover the doors', async ({ page }) => {
+  const cid = await newCampaign(page)
+  await page.goto(`/#/campaign/${cid}/battlemap`)
+  await page.getByTestId('dd2vtt-open').click()
+  await pick(page, 'Animated.dd2vtt', dd2vtt())
+  await page.getByTestId('dd2vtt-go').click()
+  await expect(page.getByTestId('door-picture')).toHaveCount(1)
+  await page.getByRole('button', { name: 'More actions' }).click()
+  await page.getByTestId('walls-edit-menu').click()
+  const panel = page.locator('.bm-flyout')
+  await expect(panel).not.toHaveClass(/bm-flyout-down/)
+  await page.getByTestId('we-dock').click()
+  await expect(panel).toHaveClass(/bm-flyout-down/)
+  const box = await panel.boundingBox()
+  const art = await page.getByTestId('door-art').first().boundingBox()
+  expect(box!.y).toBeGreaterThan(art!.y)
+  await page.getByTestId('we-dock').click()
+  await expect(panel).not.toHaveClass(/bm-flyout-down/)
 })
