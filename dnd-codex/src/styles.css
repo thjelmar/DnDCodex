@@ -430,26 +430,12 @@ button {
   color: var(--text-faint);
   margin: 16px 8px 4px;
 }
-/* A collapsible section heading (App / DM / Player). */
-.sidebar-heading-btn {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  width: 100%;
-  background: none;
-  border: none;
-  cursor: pointer;
-}
-.sidebar-heading-btn:hover { color: var(--text-dim); }
 .sidebar-caret {
   flex: 0 0 auto;
   opacity: 0.75;
   transition: transform 0.15s ease;
 }
 .sidebar-caret.open { transform: rotate(90deg); }
-/* The Tools row's caret sits at the end of a nav-link, not a heading. */
-.nav-link .sidebar-caret { margin-left: auto; }
 
 .sidebar-spacer {
   flex: 1;
@@ -479,10 +465,9 @@ button {
 .topbar { display: none; }
 .nav-scrim { display: none; }
 
-/* ---------- Desktop collapsible sidebar (T-3) ----------
-   A toggle in the sidebar header collapses it to reclaim page width; a left-edge
-   handle then clicks to re-dock or hovers to peek the sidebar as an overlay. On
-   mobile the off-canvas drawer already serves this, so these are desktop-only. */
+/* ---------- Desktop collapsible sidebar (T-3, T-269) ----------
+   Collapsed, the menu is a narrow strip of icons. The phone keeps the full menu in its
+   drawer. */
 .sidebar-collapse-btn {
   margin-left: auto;
   display: inline-flex;
@@ -498,53 +483,11 @@ button {
   flex: none;
 }
 .sidebar-collapse-btn:hover { background: var(--bg-elev-2); color: var(--text); }
-.sidebar-edge { display: none; }
 
+/* Never set on a phone (App passes it only to the drawer-less layout). */
 @media (min-width: 821px) and (not ((pointer: coarse) and (max-height: 500px))) {
-  .app[data-collapsed='true'] { grid-template-columns: 1fr; }
-  .app[data-collapsed='true'] .sidebar {
-    position: fixed;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    width: 220px;
-    z-index: 50;
-    transform: translateX(-100%);
-    transition: transform 0.18s ease;
-    box-shadow: 4px 0 28px rgba(0, 0, 0, 0.38);
-  }
-  .app[data-demo][data-collapsed='true'] .sidebar { top: 40px; }
-  /* Peek: hovering the edge handle or the revealed sidebar slides it in. */
-  .app[data-collapsed='true'] .sidebar-edge:hover ~ .sidebar,
-  .app[data-collapsed='true'] .sidebar:hover { transform: none; }
-  /* The always-visible edge handle: click to re-dock, hover to peek. It sits
-     ABOVE the peeked sidebar (z-index 55 > the sidebar's 50): hovering the
-     handle slides the sidebar in, and without this the sidebar would cover the
-     handle, so the click to re-dock landed on the sidebar instead and the nav
-     could never be brought back. The handle is a thin 15px strip centred
-     vertically, so it doesn't block the sidebar's own nav items. */
-  .app[data-collapsed='true'] .sidebar-edge {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    position: fixed;
-    left: 0;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 15px;
-    height: 80px;
-    z-index: 55;
-    padding: 0;
-    background: var(--bg-elev);
-    color: var(--text-faint);
-    border: 1px solid var(--border);
-    border-left: none;
-    border-radius: 0 9px 9px 0;
-    cursor: pointer;
-  }
-  .app[data-collapsed='true'] .sidebar-edge:hover { background: var(--bg-elev-2); color: var(--text); }
+  .app[data-collapsed='true'] { grid-template-columns: calc(82px + var(--sal)) 1fr; }
 }
-
 @media (max-width: 820px), (pointer: coarse) and (max-height: 500px) {
   .app {
     grid-template-columns: 1fr;
@@ -1376,121 +1319,33 @@ button.tag.backlink:hover {
   margin-bottom: 16px;
 }
 
-.subnav {
-  display: flex;
-  gap: 4px;
-  flex-wrap: wrap;
-  border-bottom: 1px solid var(--border);
-  margin-bottom: 22px;
-}
-.subnav a {
-  padding: 9px 14px;
-  color: var(--text-dim);
-  border-bottom: 2px solid transparent;
-  font-weight: 500;
-}
-.subnav a:hover {
-  color: var(--text);
-  text-decoration: none;
-}
-.subnav a.active {
-  color: var(--text);
-  border-bottom-color: var(--accent);
-}
-
-/* The player tab bar has four short tabs; on phones, tighten the padding so
-   they stay on one line down to 375 px (T-145). Wider fallbacks still wrap. */
+/* ---------- Subtabs: the pages of one place in the side menu (T-269) ---------- */
+.subtabs { display: flex; flex-wrap: wrap; gap: 0 2px; border-bottom: 1px solid var(--border); margin-bottom: 18px; }
+/* The subtab row takes height from the World Map, so the map still ends at the screen edge. */
+.app:has(.subtabs) .wm-stage { --wm-tabs: 52px; }
+.content-wide > .subtabs { margin-bottom: 10px; }
+.subtabs a { padding: 8px 12px; color: var(--text-dim); border-bottom: 2px solid transparent; font-weight: 500; white-space: nowrap; }
+.subtabs a:hover { color: var(--text); text-decoration: none; }
+.subtabs a.active { color: var(--text); border-bottom-color: var(--accent); }
+.subtabs a.subtabs-extra { margin-left: auto; color: var(--link); font-size: 13px; align-self: center; }
+.subpills { display: flex; flex-wrap: wrap; gap: 6px; margin: -6px 0 14px; }
+.subpills a { padding: 3px 14px; border: 1px solid var(--border); border-radius: 99px; color: var(--text-dim); font-size: 13px; }
+.subpills a:hover { color: var(--text); text-decoration: none; }
+.subpills a.active { color: var(--text); background: var(--bg-elev-2); border-color: var(--accent); }
 @media (max-width: 640px) {
-  .subnav-player {
-    gap: 2px;
-  }
-  .subnav-player > a,
-  .subnav-player .navgroup-btn {
-    padding-left: 7px;
-    padding-right: 7px;
-    white-space: nowrap;
-  }
-  /* Shared now sits at the right edge: open its menu leftward, on screen. */
-  .subnav-player .navgroup:last-child .navmenu {
-    left: auto;
-    right: 0;
-  }
+  .subtabs a { padding: 8px; font-size: 14px; }
 }
-
-/* Dropdown groups in the campaign tab bar. */
-.navgroup {
-  position: relative;
-  display: inline-flex;
+@media (pointer: coarse) {
+  .subpills a { min-height: 32px; display: inline-flex; align-items: center; }
 }
-.navgroup-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 9px 12px;
-  background: none;
-  border: none;
-  border-bottom: 2px solid transparent;
-  color: var(--text-dim);
-  font-weight: 500;
-  font-size: inherit;
-  font-family: inherit;
-  cursor: pointer;
-}
-.navgroup-btn:hover,
-.navgroup-btn.open {
-  color: var(--text);
-}
-.navgroup-btn.active {
-  color: var(--text);
-  border-bottom-color: var(--accent);
-}
-.navgroup-btn svg {
-  opacity: 0.7;
-  transition: transform 0.12s ease;
-}
-.navgroup-btn.open svg {
-  transform: rotate(180deg);
-}
-.navmenu {
-  position: absolute;
-  top: calc(100% + 4px);
-  left: 0;
-  z-index: 40;
-  min-width: 164px;
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  padding: 6px;
-  background: var(--bg-elev-2);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  box-shadow: var(--shadow);
-}
-/* Transparent bridge over the 4px gap so moving from the label to the menu
-   never leaves the group and closes it. */
-.navmenu::before {
-  content: '';
-  position: absolute;
-  top: -6px;
-  left: 0;
-  right: 0;
-  height: 6px;
-}
-.navmenu a {
-  padding: 7px 10px;
-  border-radius: 6px;
-  color: var(--text-dim);
-  font-weight: 500;
-  white-space: nowrap;
-}
-.navmenu a:hover {
-  background: var(--bg-elev);
-  color: var(--text);
-  text-decoration: none;
-}
-.navmenu a.active {
-  background: var(--accent-strong);
-  color: #fff;
+.content.tools-tabs { padding-top: 20px; padding-bottom: 0; }
+.tools-tabs + .content { padding-top: 0; }
+.tools-tabs .subtabs { margin-bottom: 14px; }
+/* The battle map studio takes the space under the subtabs. A phone held sideways has no
+   room for the row; "Maps" in the menu goes back to the World Map. */
+.content:has(.bm-studio) .subtabs { margin: 0; padding: 0 8px; flex: none; }
+@media (pointer: coarse) and (max-height: 500px) and (orientation: landscape) {
+  .content:has(.bm-studio) .subtabs { display: none; }
 }
 
 /* Session-status indicator (shared: DM scheduler + player header). */
@@ -3376,6 +3231,9 @@ kbd {
 .dice-panel.compact .die-label { font-size: 16px; }
 
 /* Generators (tavern names, plot hooks) */
+.gen-layout { display: grid; grid-template-columns: 240px 1fr; gap: 20px; align-items: start; }
+/* Phones: the list sits above the chosen list, so nothing scrolls sideways. */
+@media (max-width: 640px) { .gen-layout { grid-template-columns: minmax(0, 1fr); } }
 .gen-tools { display: flex; flex-direction: column; gap: 14px; }
 .gen-tool { padding: 14px 16px; }
 .gen-result {
@@ -4410,71 +4268,7 @@ button.duel-die:focus-visible { outline: 2px solid var(--accent); outline-offset
   .duel *, .duel *::after { animation: none !important; transition: none !important; }
 }
 
-/* ---------------------------------------------------------------------------
-   Campaign shell: sidebar tree + slim header + Overview layout.
-   Navigation for a campaign lives in the sidebar (components/CampaignTree.tsx);
-   the old tab bar only returns when the desktop sidebar is collapsed. All colors
-   come from the theme tokens, so the per-user accent and light theme apply.
-   --------------------------------------------------------------------------- */
-.ctree {
-  margin: 8px 0 6px;
-  padding: 6px 0 8px;
-  border-top: 1px solid var(--border);
-  border-bottom: 1px solid var(--border);
-}
-.ctree-head { font-family: var(--serif); font-weight: 600; color: var(--text); }
-.ctree-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-.ctree-group { margin: 10px 8px 2px; }
-/* The group holding the current page is marked even while collapsed. --link
-   (not --accent) so it keeps contrast on the white light-theme surface. */
-.ctree-group.has-active { color: var(--link); }
-.ctree-group.has-active::before {
-  content: '';
-  width: 6px;
-  height: 6px;
-  margin-right: 6px;
-  border-radius: 50%;
-  background: var(--link);
-  flex: 0 0 auto;
-}
-.ctree-group.has-active > span { margin-right: auto; }
-/* Open/close: animate the row height 0fr to 1fr over the same short timing the
-   dialogs use. visibility flips after the close so closed links leave the tab
-   order. Reduced motion switches instantly. */
-.ctree-panel {
-  display: grid;
-  grid-template-rows: 0fr;
-  visibility: hidden;
-  transition:
-    grid-template-rows var(--dialog-out-duration) var(--dialog-ease-in),
-    visibility 0s linear var(--dialog-out-duration);
-}
-.ctree-panel[data-open='true'] {
-  grid-template-rows: 1fr;
-  visibility: visible;
-  transition:
-    grid-template-rows var(--dialog-in-duration) var(--dialog-ease-out),
-    visibility 0s;
-}
-.ctree-panel-inner { min-height: 0; overflow: hidden; }
-@media (prefers-reduced-motion: reduce) {
-  .ctree-panel, .ctree-panel[data-open='true'] { transition: none; }
-  .sidebar-caret { transition: none; }
-}
-.ctree-link {
-  padding: 6px 10px 6px 22px;
-  font-size: 13.5px;
-  justify-content: space-between;
-}
-.ctree-count {
-  font-size: 11.5px;
-  line-height: 18px;
-  color: var(--text-faint);
-  background: var(--bg-elev-2);
-  border-radius: 9px;
-  padding: 0 7px;
-}
-
+/* ---------- Campaign shell: slim header + Overview layout ---------- */
 .camp-head {
   display: flex;
   align-items: center;
@@ -4499,20 +4293,6 @@ button.duel-die:focus-visible { outline: 2px solid var(--accent); outline-offset
 .camp-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; display: inline-block; }
 .camp-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 
-/* The Invite players popover hangs under its button. On a phone the button can sit
-   anywhere in the wrapped row, so there it spans the row instead of running off screen. */
-.invite-wrap { position: relative; }
-.invite-pop { position: absolute; top: calc(100% + 6px); right: 0; width: 272px; }
-@media (max-width: 820px) {
-  .camp-actions { position: relative; }
-  .invite-wrap { position: static; }
-  .invite-pop { left: 0; width: auto; }
-}
-
-.camp-tabbar-fallback { display: none; }
-@media (min-width: 821px) {
-  .app[data-collapsed='true'] .camp-tabbar-fallback { display: block; }
-}
 
 /* Overview is a wider dashboard column than the reading-width pages. */
 .content.content-overview { max-width: 1180px; }
@@ -5314,8 +5094,8 @@ body.ov-dragging * { cursor: inherit !important; }
 .wm-stage {
   position: relative;
   width: 100%;
-  height: calc(100vh - 230px);
-  height: calc(100dvh - 230px);
+  height: calc(100vh - 230px - var(--wm-tabs, 0px));
+  height: calc(100dvh - 230px - var(--wm-tabs, 0px));
   min-height: 420px;
   overflow: hidden;
   border-radius: 12px;
@@ -5341,7 +5121,7 @@ body.ov-dragging * { cursor: inherit !important; }
   .wm-back .wm-back-label { max-width: 160px; opacity: 1; margin-left: 4px; transition: none; }
 }
 @media (prefers-reduced-motion: reduce) { .wm-back-label { transition: none; } }
-.wm-wrap.has-bar .wm-stage { height: calc(100vh - 278px); height: calc(100dvh - 278px); min-height: 380px; }
+.wm-wrap.has-bar .wm-stage { height: calc(100vh - 278px - var(--wm-tabs, 0px)); height: calc(100dvh - 278px - var(--wm-tabs, 0px)); min-height: 380px; }
 .bm-zoom { position: relative; min-width: 0; width: 100%; flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .battlemap-editor.expanded .battlemap-body > .pl-zoom { height: 100%; }
 .bm-trail {
@@ -5365,8 +5145,8 @@ body.ov-dragging * { cursor: inherit !important; }
 .worldmap-pin.has-detail { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); }
 .wm-detail-field .row { gap: 6px; flex-wrap: wrap; margin-top: 6px; }
 @media (max-width: 900px) {
-  .wm-stage { height: calc(100vh - 260px); height: calc(100dvh - 260px); }
-  .wm-wrap.has-bar .wm-stage { height: calc(100vh - 308px); height: calc(100dvh - 308px); }
+  .wm-stage { height: calc(100vh - 260px - var(--wm-tabs, 0px)); height: calc(100dvh - 260px - var(--wm-tabs, 0px)); }
+  .wm-wrap.has-bar .wm-stage { height: calc(100vh - 308px - var(--wm-tabs, 0px)); height: calc(100dvh - 308px - var(--wm-tabs, 0px)); }
   .bm-leave, .wm-back { min-height: 44px; min-width: 44px; }
   .worldmap-pin { min-height: 38px; padding: 4px 10px 4px 6px; }
 }
@@ -5385,18 +5165,12 @@ html { background: var(--bg); }
 .app[data-demo] { height: calc(100% - var(--demo-h)); margin-top: var(--demo-h); }
 .demo-toast, .toast { bottom: calc(20px + var(--sab)); }
 
-/* Docked sidebar (and the phone drawer) clear the left inset; the collapsed
-   desktop sidebar and its edge handle do too. */
+/* The docked sidebar, the icon strip and the phone drawer clear the left inset. */
 .sidebar { padding-left: calc(14px + var(--sal)); }
-.app[data-demo][data-collapsed='true'] .sidebar { top: var(--demo-h); }
-@media (min-width: 821px) and (not ((pointer: coarse) and (max-height: 500px))) {
-  .app[data-collapsed='true'] .sidebar-edge { width: calc(15px + var(--sal)); padding-left: var(--sal); }
-}
 
 /* Page content keeps its padding clear of the notch. The sidebar already
    covers the left inset while it is docked. */
 .content { padding-right: calc(32px + var(--sar)); padding-bottom: calc(80px + var(--sab)); }
-.app[data-collapsed='true'] .content { padding-left: calc(32px + var(--sal)); }
 .sidepanel { padding-right: var(--sar); box-sizing: border-box; }
 
 @media (max-width: 820px), (pointer: coarse) and (max-height: 500px) {
@@ -5585,7 +5359,7 @@ html[data-bm-fs] .app[data-demo='true'] .bm-studio.expanded { top: 0; }
 /* Run mode hides the app sidebar on desktop and tablet. Exit run mode brings it back. */
 @media (min-width: 821px) and (not ((pointer: coarse) and (max-height: 500px))) {
   .app:has(.run-studio) { grid-template-columns: 1fr; }
-  .app:has(.run-studio) .sidebar, .app:has(.run-studio) .sidebar-edge { display: none; }
+  .app:has(.run-studio) .sidebar { display: none; }
 }
 .bm-top-run .run-dot { width: 10px; height: 10px; }
 .bm-top-run .run-title { font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 22vw; }
@@ -5654,7 +5428,7 @@ html[data-bm-fs] .app[data-demo='true'] .bm-studio.expanded { top: 0; }
     transition: transform 0.2s ease;
   }
   .app:not([data-demo]) .topbar { padding-top: calc(1px + var(--sat)); }
-  .topbar-brand { font-size: 16px; }
+  .topbar-brand { font-size: 16px; min-height: 38px; }
   /* The drawer is fixed to the viewport, so with a banner it starts below banner and bar. */
   .sidebar { top: calc(var(--demo-h) + var(--tb-h)); }
   .app:not([data-demo]) .sidebar { top: var(--tb-h); }
@@ -5667,12 +5441,8 @@ html[data-bm-fs] .app[data-demo='true'] .bm-studio.expanded { top: 0; }
   .camp-head { gap: 4px 10px; margin-bottom: 8px; min-height: 38px; flex-wrap: wrap; }
   .camp-crumb { gap: 6px; }
   .camp-crumb-link { min-height: 38px; }
-  .camp-crumb-all { min-width: 38px; justify-content: center; }
-  .camp-crumb-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .camp-actions { gap: 8px; }
   .camp-actions .btn { min-height: 38px; }
-  /* The sidebar tab bar fallback is for a collapsed desktop sidebar only. */
-  .camp-tabbar-fallback { display: none !important; }
 }
 /* Overview in landscape, from 600px wide: two columns. A card saved at two thirds or full
    width (span 8 or 12) spans both; narrower cards share a row. The saved spans do not change,
@@ -6641,34 +6411,16 @@ a.player-character-card { text-decoration: none; color: inherit; }
 /* T-225: the door zoom animates only the board; keep it inside its own frame. */
 .tabletop.door-clip { clip-path: inset(0); }
 
-/* Pinned campaigns (T-230): stacked trees share one dividing line. */
-.ctree-pinned + .ctree { margin-top: -6px; border-top: none; }
-/* One row, one highlight (T-236): the row carries the hover and current-page look, and the
-   name link and buttons inside it stay bare. The name starts at the same place and wraps the
-   same way (two lines at most, then cut off) whether the row shows a dot or a chevron. */
-.ctree-pin-row { display: flex; align-items: center; border-radius: var(--radius-sm); }
-.ctree-pin-row:hover { background: var(--bg-elev-2); }
-.ctree-pin-row:has(> .ctree-head.active) { background: var(--bg-elev-2); box-shadow: inset 3px 0 0 var(--accent); }
-.ctree-pin-row .ctree-head { flex: 1; min-width: 0; gap: 6px; padding-left: 6px; padding-right: 2px; background: none; box-shadow: none; }
-.ctree-pin-row .ctree-head .ico { width: 12px; }
-.ctree-pin-row .ctree-name { white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-.ctree-fold-btn, .ctree-pin-btn { flex: 0 0 auto; align-self: stretch; min-height: 32px; display: inline-flex; align-items: center; justify-content: center; padding: 0; background: none; border: none; border-radius: var(--radius-sm); cursor: pointer; }
-.ctree-fold-btn { width: 24px; }
-.ctree-fold-btn + .ctree-head { padding-left: 0; }
-.ctree-pin-btn { width: 26px; color: var(--text-faint); }
+/* A campaign's pin in the side menu and the switcher. A pinned one is filled, in the color of
+   its role; --link keeps contrast in light. */
+.ctree-pin-btn { flex: 0 0 auto; align-self: stretch; width: 28px; min-height: 32px; display: inline-flex; align-items: center; justify-content: center; padding: 0; background: none; border: none; border-radius: var(--radius-sm); color: var(--text-faint); cursor: pointer; }
 .ctree-pin-btn:hover { color: var(--text); }
-/* A pinned campaign's pin is filled, in its Home badge color (.home-badge); --link keeps contrast in light. */
 .ctree-pin-btn.pinned svg { fill: currentColor; }
 .ctree-pin-btn.pinned.pin-dm { color: var(--link); }
 .ctree-pin-btn.pinned.pin-player { color: var(--text-dim); }
 .ctree-pin-btn.pinned:hover { color: var(--text); }
-/* Bigger targets for fingers; the phone drawer is wider than the docked sidebar. */
 @media (pointer: coarse) {
-  .ctree-fold-btn { width: 32px; min-height: 44px; }
-  .ctree-pin-row .ctree-head { padding-left: 10px; }
-  .ctree-pin-row .ctree-fold-btn + .ctree-head { padding-left: 0; }
-  .ctree-pin-row .ctree-head .ico { width: 16px; }
-  .ctree-pin-btn { width: 36px; min-height: 44px; }
+  .ctree-pin-btn { width: 36px; min-height: 40px; }
 }
 /* Pop-up on the selected pin with a detail map (T-241): sits just under the pin's chip. */
 .worldmap-pin-popup {
@@ -6698,3 +6450,75 @@ a.player-character-card { text-decoration: none; color: inherit; }
 .roll-toast-total { font-family: var(--serif); font-size: 24px; color: var(--accent); }
 .roll-toast-text { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; min-width: 0; overflow-wrap: anywhere; }
 @media (max-height: 500px) { .roll-toasts { top: calc(8px + var(--sat)); } }
+
+/* ---------- The side menu (T-269) ----------
+   It has to fit a 1366x768 laptop and a 375x812 phone without scrolling, so its rows are
+   tighter than .nav-link's own; a touch screen keeps 40px targets. */
+.sidebar { gap: 4px; padding-bottom: 10px; }
+.sidebar > * { flex-shrink: 0; }
+.sidebar .brand { margin-bottom: 6px; }
+.brand-home { display: flex; align-items: center; gap: 9px; color: var(--text); border-radius: var(--radius-sm); }
+.brand-home:hover { text-decoration: none; background: var(--bg-elev-2); }
+.sidebar .sidebar-search { padding-top: 5px; padding-bottom: 5px; }
+.sidebar .sidebar-icons { margin: 0; gap: 2px; }
+.sidebar .nav-link { padding-top: 5px; padding-bottom: 5px; }
+.sidebar button.nav-link { background: none; border: none; width: 100%; cursor: pointer; text-align: left; }
+.sidebar button.nav-link:hover { background: var(--bg-elev-2); }
+
+.camp-menu { display: flex; flex-direction: column; gap: 3px; padding: 6px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.camp-block { border: 1px solid transparent; border-radius: var(--radius-sm); }
+.camp-block.here { border-color: var(--camp); border-left-width: 4px; background: color-mix(in srgb, var(--camp) 10%, transparent); }
+.camp-row { display: flex; align-items: center; gap: 2px; }
+.camp-fold { flex: none; width: 22px; align-self: stretch; display: inline-flex; align-items: center; justify-content: center; padding: 0; background: none; border: none; color: var(--camp); cursor: pointer; }
+.camp-name { flex: 1; min-width: 0; padding: 3px 2px; border-radius: var(--radius-sm); color: var(--text); font-family: var(--serif); font-weight: 600; font-size: 14px; line-height: 1.25; }
+.camp-name:hover { text-decoration: none; background: var(--bg-elev-2); }
+.camp-title { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.camp-name small { display: block; font-family: var(--font); font-weight: 400; font-size: 11.5px; color: var(--text-dim); }
+.sidebar .camp-page { padding-left: 24px; font-size: 13.5px; }
+.camp-count { margin-left: auto; font-size: 11.5px; line-height: 18px; color: var(--text-faint); background: var(--bg-elev-2); border-radius: 9px; padding: 0 7px; }
+
+.menu-tools { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; }
+.sidebar .menu-tools .nav-link { flex-direction: column; justify-content: flex-start; gap: 2px; padding: 5px 0; font-size: 11px; line-height: 1.2; text-align: center; min-width: 0; }
+.menu-foot { border-top: 1px solid var(--border); padding-top: 4px; }
+
+.sidebar.strip { padding: 8px 6px 8px calc(6px + var(--sal)); gap: 3px; }
+.strip-home { align-self: center; display: inline-flex; padding: 4px; border-radius: var(--radius-sm); }
+.strip-home:hover { background: var(--bg-elev-2); }
+.sidebar.strip .nav-link { flex-direction: column; justify-content: center; gap: 1px; padding: 3px 2px; font-size: 11px; line-height: 1.2; text-align: center; }
+.sidebar.strip .sidebar-icons { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; padding: 0; }
+.sidebar.strip .icon-btn { width: 100%; height: 30px; }
+.sidebar.strip .notif-wrap { display: flex; }
+.sidebar.strip .icon-btn[data-tip]::after { display: none; }
+.sidebar.strip .camp-menu { align-items: stretch; gap: 1px; padding: 4px 0; }
+.sidebar.strip .camp-page .camp-count { display: none; }
+.sidebar.strip .menu-tools { grid-auto-flow: row; }
+.camp-tile { align-self: center; display: flex; flex-direction: column; align-items: center; gap: 1px; width: 64px; padding: 2px 0; background: none; border: none; border-radius: var(--radius-sm); color: var(--text-dim); font-size: 10.5px; cursor: pointer; }
+.camp-tile:hover { background: var(--bg-elev-2); }
+.camp-tile b { display: grid; place-items: center; width: 34px; height: 28px; border: 2px solid var(--camp, var(--border)); border-radius: 8px; color: var(--text); font-size: 13px; }
+
+@media (pointer: coarse) {
+  .sidebar .nav-link, .camp-row { min-height: 40px; }
+  .camp-fold { width: 30px; }
+}
+
+.switcher h3 { margin: 12px 0 6px; }
+.switcher section:first-child h3 { margin-top: 0; }
+.switch-row { display: flex; align-items: center; gap: 6px; border: 1px solid var(--border); border-radius: var(--radius-sm); padding-right: 6px; margin-bottom: 6px; }
+.switch-row.here { border-color: var(--camp); border-left-width: 4px; }
+.switch-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: none; border: none; text-align: left; cursor: pointer; }
+.switch-open b, .switch-open small { display: block; overflow-wrap: anywhere; }
+.switch-open small { color: var(--text-dim); }
+.switch-actions { gap: 8px; margin-top: 12px; }
+.role-chip { flex: none; font-size: 11.5px; font-weight: 600; border-radius: 99px; padding: 0 8px; border: 1px solid rgba(167,139,250,0.4); background: rgba(167,139,250,0.14); white-space: nowrap; color: var(--text); }
+.home-new { margin-top: 14px; }
+.invite-card { max-width: 440px; }
+.switcher { max-height: min(70vh, 560px); overflow-y: auto; }
+.home-campaigns { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+.sidebar:not(.strip) .menu-tools .nav-link.active { box-shadow: inset 0 -2px 0 var(--accent); }
+@media (max-width: 420px) {
+  .subtabs a { padding: 8px 5px; font-size: 13px; }
+}
+/* In the demo the drawer starts under the banner as well as the top bar. */
+@media (max-width: 820px) and (orientation: portrait) {
+  .app[data-demo] .sidebar { top: calc(54px + var(--demo-h)); }
+}

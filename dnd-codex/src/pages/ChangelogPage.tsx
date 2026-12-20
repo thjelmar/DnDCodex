@@ -48,7 +48,7 @@ export function ChangelogPage() {
       </div>
 
       <div className="faint" style={{ fontSize: 12, marginTop: 24 }}>
-        Have an idea or found a bug? Use “Report something” in the sidebar, and see what’s on the way under “Roadmap”. <Link to="/credits">Credits</Link>
+        Have an idea or found a bug? Use “Report something” in the side menu, and see what’s on the way under “Roadmap”. <Link to="/credits">Credits</Link>
       </div>
     </div>
   )

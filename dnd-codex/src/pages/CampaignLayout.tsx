@@ -1,15 +1,14 @@
 import { useParams, Outlet, useOutletContext, useLocation, Link } from 'react-router-dom'
+import { SubTabs } from '../components/SubTabs'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db/db'
 import { SyncToggle } from '../auth/SyncToggle'
-import { InvitePlayers } from '../auth/InvitePlayers'
 import { PushChangesPanel } from '../components/PushChangesPanel'
-import { CampaignNav } from '../components/CampaignNav'
 import { Icon } from '../components/Icon'
 import { CampaignMissing } from '../auth/CampaignMissing'
 import { LiveSceneKeeper } from './LiveSceneKeeper'
 import { LiveCombatKeeper } from './LiveCombatKeeper'
-import { campaignPageLabel } from '../lib/campaignNav'
+import { campaignPageLabel, placeFor, GM_PLACES, PEOPLE_PAGES, ROLE_CHIP, TAGS_PAGE } from '../lib/menu'
 import type { Campaign } from '../db/types'
 
 interface CampaignContext {
@@ -27,6 +26,7 @@ export function CampaignLayout() {
   // fills the screen; the reading-width tabs keep the default .content width.
   const path = useLocation().pathname
   const wideTab = path.endsWith('/battlemap') || path.endsWith('/worldmap')
+  // The battle map studio fills the screen under the subtabs, without the page padding.
   const campaign = useLiveQuery(
     // `?? null` so a missing campaign reads as "not found", not "still loading".
     async () => (campaignId ? ((await db.campaigns.get(campaignId)) ?? null) : null),
@@ -43,21 +43,19 @@ export function CampaignLayout() {
   const base = `/campaign/${campaign.id}`
   const sub = path.startsWith(base) ? path.slice(base.length).replace(/^\/+/, '') : ''
   const pageLabel = sub === '' ? null : campaignPageLabel(sub)
+  const place = placeFor(GM_PLACES, sub)
 
   return (
     <div className={`content${wideTab ? ' content-wide' : ''}${sub === '' ? ' content-overview' : ''}`}>
       <div className="camp-head">
-        {/* Breadcrumb: where you are. The page's own navigation is the sidebar
-            tree (components/CampaignTree.tsx); the Overview shows the big title. */}
+        {/* Breadcrumb: where you are. The side menu picks the place, the subtabs the
+            page; the Overview shows the big title. */}
         <nav className="camp-crumb" aria-label="Breadcrumb">
-          <Link to="/" className="camp-crumb-link camp-crumb-all" aria-label="All campaigns">
-            <Icon name="arrow-left" size={13} /> <span className="camp-crumb-label">All campaigns</span>
-          </Link>
-          <span className="camp-crumb-sep" aria-hidden>/</span>
           <span aria-hidden className="camp-dot" style={{ background: campaign.color }} />
           <Link to={base} className="camp-crumb-link camp-crumb-name">
             {campaign.name}
           </Link>
+          <span className="role-chip role-dm">{ROLE_CHIP.dm}</span>
           {pageLabel && (
             <>
               <span className="camp-crumb-sep" aria-hidden>/</span>
@@ -70,16 +68,19 @@ export function CampaignLayout() {
             <Icon name="play" size={12} color="inherit" /> Run session
           </Link>
           <PushChangesPanel campaignId={campaign.id} />
-          <InvitePlayers campaign={{ id: campaign.id, name: campaign.name }} />
           <SyncToggle campaign={{ id: campaign.id, name: campaign.name }} />
         </div>
       </div>
 
-      {/* The tab bar only returns when the desktop sidebar is collapsed (the
-          tree is hidden then); CSS decides, see .camp-tabbar-fallback. */}
-      <div className="camp-tabbar-fallback">
-        <CampaignNav />
-      </div>
+      {place && place.tabs.length > 1 && (
+        <SubTabs
+          base={base}
+          tabs={place.tabs}
+          label={`${place.label} pages`}
+          extra={place.key === 'world' ? { ...TAGS_PAGE, label: 'Manage tags' } : undefined}
+        />
+      )}
+      {PEOPLE_PAGES.some((t) => t.to === sub) && <SubTabs base={base} tabs={PEOPLE_PAGES} label="People pages" pills />}
 
       <Outlet context={{ campaign } satisfies CampaignContext} />
       {/* Keeps a live battle map in sync when its editor isn't open. */}

@@ -70,7 +70,6 @@ test.describe('pinned campaigns on desktop', () => {
     // Pinning didn't open the card.
     await expect(page).toHaveURL(/#\/$/)
 
-    await page.goto('/#/campaigns')
     await page.getByRole('button', { name: 'Pin Beta Vale' }).click()
     await expect(dm).toContainText('Beta Vale')
     await expect(dm).not.toContainText('Alpha Keep')
@@ -80,20 +79,24 @@ test.describe('pinned campaigns on desktop', () => {
     await expect(dm).toContainText('Beta Vale')
     await expect(player).toContainText('Gamma Road')
 
-    // One click from a pinned block to a page; the open campaign isn't shown twice.
+    // Pinned pages stay closed until you're in that campaign; the arrow peeks, one at a time.
+    await expect(dm.getByRole('link', { name: 'World' })).toHaveCount(0)
+    await expect(player.getByRole('link', { name: 'My sheet' })).toHaveCount(0)
+    await dm.getByRole('button', { name: 'Show Beta Vale pages' }).click()
+    await expect(dm.getByRole('link', { name: 'World' })).toBeVisible()
+    await player.getByRole('button', { name: 'Show Gamma Road pages' }).click()
+    await expect(dm.getByRole('link', { name: 'World' })).toHaveCount(0)
     await player.getByRole('link', { name: 'Story so far' }).click()
     await expect(page).toHaveURL(/#\/player\/[^/]+\/story$/)
-    await dm.getByRole('button', { name: 'World' }).click()
-    await dm.getByRole('link', { name: 'NPCs' }).click()
-    await expect(page).toHaveURL(/#\/campaign\/[^/]+\/npcs$/)
-    await expect(sidebar.locator('.ctree-head', { hasText: 'Beta Vale' })).toHaveCount(1)
-
-    // Collapsing hides the pages and is remembered.
+    // In the player campaign: the player's pages only, without Connections.
+    await expect(player.getByRole('link', { name: 'My sheet' })).toBeVisible()
+    await expect(sidebar.getByRole('link', { name: 'World' })).toHaveCount(0)
+    await dm.getByRole('button', { name: 'Show Beta Vale pages' }).click()
+    await dm.getByRole('link', { name: 'World' }).click()
+    await expect(page).toHaveURL(/#\/campaign\/[^/]+\/notes$/)
+    await expect(sidebar.locator('.camp-name', { hasText: 'Beta Vale' })).toHaveCount(1)
+    await expect(player.getByRole('link', { name: 'My sheet' })).toHaveCount(0)
     await page.goto('/#/')
-    await dm.getByRole('button', { name: 'Hide Beta Vale pages' }).click()
-    await expect(dm.getByRole('button', { name: 'World' })).toBeHidden()
-    await page.reload()
-    await expect(dm.getByRole('button', { name: 'Show Beta Vale pages' })).toBeVisible()
 
     // Archived drops off; deleted drops off; unpin removes.
     await page.evaluate(async () => {
@@ -130,9 +133,9 @@ test.describe('pinned campaigns on a phone', () => {
     await page.getByRole('button', { name: 'Pin Alpha Keep' }).click()
     await page.getByRole('button', { name: 'Open menu' }).click()
     const dm = page.getByTestId('pinned-dm')
-    await dm.getByRole('button', { name: 'World' }).click()
-    await dm.getByRole('link', { name: 'NPCs' }).click()
-    await expect(page).toHaveURL(/#\/campaign\/[^/]+\/npcs$/)
+    await dm.getByRole('button', { name: 'Show Alpha Keep pages' }).click()
+    await dm.getByRole('link', { name: 'World' }).click()
+    await expect(page).toHaveURL(/#\/campaign\/[^/]+\/notes$/)
     // The tap closed the menu.
     await expect(page.locator('.app')).not.toHaveAttribute('data-nav-open', 'true')
   })
@@ -160,7 +163,7 @@ for (const phone of [false, true]) {
 
         await pin.click()
         await expect(block).toContainText(name)
-        await expect(sidebar.locator('.ctree-head', { hasText: name })).toHaveCount(1)
+        await expect(sidebar.locator('.camp-name', { hasText: name })).toHaveCount(1)
         // Just the icon on the campaign's row: no "Pinned" heading.
         await expect(sidebar.locator('.sidebar-heading', { hasText: /pinned/i })).toHaveCount(0)
 
@@ -175,6 +178,43 @@ for (const phone of [false, true]) {
   })
 }
 
+test.describe('switching campaigns', () => {
+  test('groups what you run and play, and Home matches', async ({ page }) => {
+    await seed(page)
+    await page.getByRole('button', { name: 'Switch campaign' }).click()
+    const picker = page.getByRole('dialog', { name: 'Switch campaign' })
+    await expect(picker.getByRole('heading', { level: 3 })).toHaveText(['You run', 'You play in'])
+    await picker.getByRole('button', { name: 'Pin Alpha Keep as your DM campaign' }).click()
+    await expect(picker.locator('.switch-row').first()).toContainText('Alpha Keep')
+    await picker.getByRole('button', { name: /^Gamma Road/ }).click()
+    await expect(page).toHaveURL(/#\/player\/[^/]+$/)
+    await expect(page.getByTestId('current-campaign')).toContainText('You play in this')
+    await page.goto('/#/')
+    await expect(page.locator('.home-seclbl').filter({ hasText: /^You (run|play in)$/ })).toHaveText(['You run', 'You play in'])
+    // Nothing but the pinned one is left in the menu: there is no recent list.
+    await expect(page.locator('.sidebar .camp-block')).toHaveCount(1)
+  })
+
+  test('someone who only plays gets no Game Master tools', async ({ page }) => {
+    await page.addInitScript(() => {
+      window.__load = (p: string) => import(/* @vite-ignore */ p)
+    })
+    await page.goto('/#/')
+    const sidebar = page.locator('.sidebar')
+    await expect(sidebar.getByRole('link', { name: 'Tools' })).toBeVisible()
+    await page.evaluate(async () => {
+      const repo = await window.__load('/src/db/repo.ts')
+      await repo.createCampaign({ name: 'Gamma Road', role: 'player' })
+    })
+    await expect(sidebar.getByRole('link', { name: 'Tools' })).toHaveCount(0)
+    await expect(sidebar.getByRole('link', { name: 'My characters' })).toBeVisible()
+    await expect(sidebar.getByRole('button', { name: 'Dice roller' })).toBeVisible()
+    // Only the menu changes: the tools page still opens.
+    await page.goto('/#/tools/generators')
+    await expect(page.getByRole('navigation', { name: 'Tools pages' })).toBeVisible()
+  })
+})
+
 test.describe('pinned campaigns in the demo', () => {
   test('a demo pin works and lasts only until a reload', async ({ page, supabaseRequests }) => {
     await page.goto('/#/')
@@ -182,10 +222,10 @@ test.describe('pinned campaigns in the demo', () => {
     const pin = page.getByRole('button', { name: /^Pin / }).first()
     await expect(pin).toBeVisible()
     await pin.click()
-    await expect(page.locator('.ctree-pinned')).toHaveCount(1)
+    await expect(page.locator('[data-testid^="pinned-"]')).toHaveCount(1)
     await page.reload()
     await expect(page.getByRole('button', { name: /^Pin / }).first()).toBeVisible()
-    await expect(page.locator('.ctree-pinned')).toHaveCount(0)
+    await expect(page.locator('[data-testid^="pinned-"]')).toHaveCount(0)
     expect(supabaseRequests).toEqual([])
   })
 })

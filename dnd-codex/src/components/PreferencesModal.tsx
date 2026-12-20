@@ -4,7 +4,7 @@ import { db } from '../db/db'
 import { resetOverviewLayout, saveOverviewLayout } from '../db/repo'
 import { OVERVIEW_LAYOUT_ID, reconcile } from '../lib/overviewCards'
 import type { OverviewLayoutRecord } from '../db/types'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, Link } from 'react-router-dom'
 import { Modal } from './Modal'
 import { usePingsPref } from '../lib/usePings'
 import { Icon } from './Icon'
@@ -333,6 +333,14 @@ export function PreferencesModal({ onClose }: { onClose: () => void }) {
       </div>
 
       <CalendarSubscriptionsPref />
+
+      <div className="prefs-section">
+        <div className="prefs-section-title">About</div>
+        <div className="faint" style={{ fontSize: 12 }}>
+          Your work is stored locally in your browser.{' '}
+          <Link to="/credits" onClick={onClose}>Credits</Link>
+        </div>
+      </div>
 
       <div className="prefs-section">
         <div className="prefs-section-title">Confirmation prompts</div>

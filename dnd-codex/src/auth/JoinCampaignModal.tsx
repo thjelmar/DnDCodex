@@ -110,7 +110,7 @@ export function JoinCampaignModal({ onClose }: { onClose: () => void }) {
       ) : (
         <>
           <p className="faint" style={{ marginTop: 0 }}>
-            Enter the join code your DM gave you (from their campaign's <strong>Invite players</strong>),
+            Enter the join code your DM gave you (from their campaign's <strong>Players</strong> page),
             or open the invite link they shared.
           </p>
           <input

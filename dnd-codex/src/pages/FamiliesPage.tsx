@@ -46,7 +46,7 @@ export function FamiliesPage() {
         </button>
       </div>
       <p className="muted" style={{ marginTop: 0 }}>
-        Group NPCs into houses, clans, or crews. Assign an NPC to a family on its sheet; the Map tab
+        Group NPCs into houses, clans, or crews. Assign an NPC to a family on its sheet; the Connections tab
         then clusters and colors each family’s members together.
       </p>
 

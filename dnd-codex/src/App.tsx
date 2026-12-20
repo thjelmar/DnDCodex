@@ -1,21 +1,17 @@
 import { APP_NAME } from './lib/appName'
 import { LogoMark } from './components/LogoMark'
 import { useEffect, useRef, useState, Suspense, Component, type ReactNode, type ErrorInfo } from 'react'
-import { HashRouter, Routes, Route, NavLink, Link, Navigate, useParams, useLocation, useNavigate } from 'react-router-dom'
-import { useLiveQuery } from 'dexie-react-hooks'
-import { db } from './db/db'
+import { HashRouter, Routes, Route, Link, Navigate, useParams, useLocation, useNavigate } from 'react-router-dom'
 import { SearchPalette } from './components/SearchPalette'
 import { DiceRoller } from './components/DiceRoller'
 import { ConfirmProvider } from './components/ConfirmDialog'
 import { AuthProvider, DemoPlayerAuth, useAuth } from './auth/AuthProvider'
 import { SyncProvider } from './auth/SyncProvider'
-import { AccountArea, TopbarSignIn } from './auth/AccountArea'
+import { TopbarSignIn } from './auth/AccountArea'
 import { Icon } from './components/Icon'
-import { CampaignTree } from './components/CampaignTree'
-import { PinnedCampaigns } from './components/PinnedCampaigns'
-import { useNavCollapsed } from './lib/useNavCollapsed'
-import { NotificationBell } from './components/NotificationBell'
-import { JoinCampaignModal } from './auth/JoinCampaignModal'
+import { SideMenu } from './components/SideMenu'
+import { CampaignSwitcher } from './components/CampaignSwitcher'
+import { ToolsLayout } from './pages/ToolsLayout'
 import { AddPlayerCampaignModal } from './components/AddPlayerCampaignModal'
 import { PreferencesModal } from './components/PreferencesModal'
 import { BugReportModal } from './components/BugReportModal'
@@ -28,21 +24,17 @@ import { HomePage } from './pages/HomePage'
 import { useTopbarAutoHide } from './lib/useTopbarAutoHide'
 import { isLegacyOrigin } from './lib/legacyOrigin'
 import { DemoBanner, DemoBlockedToast, OldOriginNotice } from './components/DemoChrome'
-import { libraryAvailable } from './lib/battleLibrary'
-import { myMapsAvailable } from './lib/myMaps'
 import { isDemo } from './lib/demo'
 import { StorageGuard } from './components/StorageGuard'
 import { purgeBlankDrafts, abandonOwnDrafts, resumeOwnDrafts, ownDraftIds } from './lib/drafts'
-import type { Campaign } from './db/types'
-import { useChangelogUnseen } from './lib/useChangelog'
-import { useIsAdmin } from './lib/useIsAdmin'
+import { useIsPhone } from './lib/usePhone'
 
 // Route pages are code-split: each loads on first navigation, keeping the
 // initial bundle (landing + app shell) small. The heavy deps (TipTap, the
 // battle-map renderer, the bundled SRD monsters) ride along with the routes
 // that use them instead of the first paint. Landing (HomePage) stays eager.
 // Named exports are mapped to the default export React.lazy expects.
-const CampaignsPage = lazyWithRetry(() => import('./pages/CampaignsPage').then((m) => ({ default: m.CampaignsPage })))
+const PlayersPage = lazyWithRetry(() => import('./pages/PlayersPage').then((m) => ({ default: m.PlayersPage })))
 const BackupPage = lazyWithRetry(() => import('./pages/BackupPage').then((m) => ({ default: m.BackupPage })))
 const TemplatesPage = lazyWithRetry(() => import('./pages/TemplatesPage').then((m) => ({ default: m.TemplatesPage })))
 const BattleLibraryPage = lazyWithRetry(() => import('./pages/BattleLibraryPage').then((m) => ({ default: m.BattleLibraryPage })))
@@ -147,319 +139,6 @@ class RouteBoundary extends Component<{ children: ReactNode }, { failed: boolean
     }
     return this.props.children
   }
-}
-
-const isMac = typeof navigator !== 'undefined' && /Mac|iPod|iPhone|iPad/.test(navigator.platform)
-
-const ellipsis: React.CSSProperties = {
-  overflow: 'hidden',
-  textOverflow: 'ellipsis',
-  whiteSpace: 'nowrap',
-}
-
-/** A collapsible sidebar section with a heading toggle and a rotating caret. */
-function SidebarSection({
-  label,
-  sectionKey,
-  defaultOpen = true,
-  children,
-}: {
-  label: string
-  sectionKey: string
-  defaultOpen?: boolean
-  children: ReactNode
-}) {
-  const [open, toggle] = useNavCollapsed(sectionKey, defaultOpen)
-  return (
-    <>
-      <button className="sidebar-heading sidebar-heading-btn" onClick={toggle} aria-expanded={open}>
-        <span>{label}</span>
-        <Icon name="chevron-right" size={12} color="currentColor" className={`sidebar-caret${open ? ' open' : ''}`} />
-      </button>
-      {open && children}
-    </>
-  )
-}
-
-function Sidebar({
-  collapsed,
-  onToggleCollapse,
-  onOpenSearch,
-  onOpenDice,
-  onAddPlayerCampaign,
-  onOpenPrefs,
-  onOpenBug,
-  onNavigate,
-}: {
-  collapsed: boolean
-  onNavigate: () => void
-  onToggleCollapse: () => void
-  onOpenSearch: () => void
-  onOpenDice: () => void
-  onAddPlayerCampaign: () => void
-  onOpenPrefs: () => void
-  onOpenBug: () => void
-}) {
-  const { session } = useAuth()
-  const changelogUnseen = useChangelogUnseen()
-  // Only the maintainer sees the Tickets queue link (the queue itself is
-  // server-protected; this just hides the nav entry). The server decides: see
-  // useIsAdmin. No owner email is baked into the bundle.
-  const isOwner = useIsAdmin(session?.access_token)
-  // Most-recently-updated DM campaigns for quick access under the DM section.
-  const recent = useLiveQuery(
-    () =>
-      db.campaigns
-        .orderBy('updatedAt')
-        .reverse()
-        .filter((c) => !c.archived && c.role !== 'player')
-        .limit(6)
-        .toArray(),
-    [],
-  )
-
-  return (
-    // A tap on any link closes the mobile drawer, even when it points at the
-    // page you're already on (no route change, so NavAutoClose wouldn't fire).
-    // Section headers are buttons, not links, so they keep expanding in place (T-56).
-    <nav className="sidebar" onClick={(e) => { if ((e.target as HTMLElement).closest('a')) onNavigate() }}>
-      <div className="brand">
-        <span className="glyph"><LogoMark size={27} /></span>
-        <span>{APP_NAME}</span>
-        <button
-          className="sidebar-collapse-btn"
-          onClick={onToggleCollapse}
-          aria-label={collapsed ? 'Dock sidebar' : 'Collapse sidebar'}
-          title={collapsed ? 'Dock sidebar' : 'Collapse sidebar'}
-        >
-          <Icon name={collapsed ? 'chevron-right' : 'chevron-left'} size={16} color="currentColor" />
-        </button>
-      </div>
-
-      {/* Search: a pill with a darker fill; the shortcut hint shows on hover. */}
-      <button className="sidebar-search" onClick={onOpenSearch} aria-label="Search">
-        <span className="ico"><Icon name="search" /></span>
-        <span>Search</span>
-        <span className="sidebar-search-kbd" aria-hidden>
-          <kbd>{isMac ? '⌘' : 'Ctrl'}</kbd>
-          <kbd>K</kbd>
-        </span>
-      </button>
-
-      {/* App: settings, updates, roadmap, (owner-only) tickets, and report — a
-          compact icon row; each has a tooltip + label for screen readers. */}
-      <div className="sidebar-icons" role="group" aria-label="App">
-        <NotificationBell />
-        <button className="icon-btn" onClick={onOpenPrefs} data-tip="Preferences" aria-label="Preferences">
-          <Icon name="settings" />
-        </button>
-        <NavLink to="/changelog" className={({ isActive }) => `icon-btn${isActive ? ' active' : ''}`} data-tip="What’s New" aria-label="What’s New">
-          <Icon name="sparkles" />
-          {changelogUnseen && <span className="nav-dot" aria-label="new updates" />}
-        </NavLink>
-        <NavLink to="/roadmap" className={({ isActive }) => `icon-btn${isActive ? ' active' : ''}`} data-tip="Roadmap" aria-label="Roadmap">
-          <Icon name="map" />
-        </NavLink>
-        {isOwner && (
-          <NavLink to="/tickets" className={({ isActive }) => `icon-btn${isActive ? ' active' : ''}`} data-tip="Tickets" aria-label="Tickets">
-            <Icon name="inbox" />
-          </NavLink>
-        )}
-        <button className="icon-btn" onClick={onOpenBug} data-tip="Report something" aria-label="Report something">
-          <Icon name="bug" />
-        </button>
-      </div>
-
-      <NavLink to="/" end className="nav-link" style={{ marginBottom: 2 }}>
-        <span className="ico"><Icon name="home" /></span> Home
-      </NavLink>
-
-      {/* Daily Duel: public + local-only, so it's hidden in the demo. */}
-      {!isDemo() && (
-        <NavLink to="/daily" className="nav-link" style={{ marginBottom: 2 }}>
-          <span className="ico"><Icon name="swords" /></span> Daily Duel
-        </NavLink>
-      )}
-
-      {/* Pinned campaigns (T-230): at most one DM and one player campaign. */}
-      <PinnedCampaigns />
-
-      {/* The open campaign's pages (Prep / Run / World / Reference); renders
-          only on /campaign/:id routes, and not for a pinned one. */}
-      <CampaignTree />
-
-      {/* DM: campaign creation & management */}
-      <SidebarSection label="DM" sectionKey="dm">
-        <CampaignsMenu recent={recent} />
-        <ToolsMenu onOpenDice={onOpenDice} />
-      </SidebarSection>
-
-      {/* Player: campaigns you're playing in, each a notes home */}
-      <SidebarSection label="Player" sectionKey="player">
-        <PlayerNotesNav onAddPlayerCampaign={onAddPlayerCampaign} />
-      </SidebarSection>
-
-      <div className="sidebar-spacer" />
-      <AccountArea />
-      <div className="faint" style={{ fontSize: 11, padding: '0 8px' }}>
-        Stored locally in your browser.
-      </div>
-      <div style={{ fontSize: 11, padding: '0 8px' }}>
-        <NavLink to="/credits" className="faint">Credits</NavLink>
-      </div>
-    </nav>
-  )
-}
-
-/** Collapsible DM "Campaigns" sub-menu: the all-campaigns page, new-campaign,
- *  and quick links to recent campaigns — tucked away so the nav stays tidy now
- *  that the Home page is the main launch point. Collapsed + remembered. */
-function CampaignsMenu({ recent }: { recent: Campaign[] | undefined }) {
-  const [open, toggle] = useNavCollapsed('campaigns', false)
-  return (
-    <>
-      <button
-        className="nav-link"
-        onClick={toggle}
-        aria-expanded={open}
-        style={{ background: 'none', border: 'none', width: '100%', cursor: 'pointer', textAlign: 'left' }}
-      >
-        <span className="ico"><Icon name="book" /></span>
-        <span>Campaigns</span>
-        <Icon name="chevron-right" size={13} color="currentColor" className={`sidebar-caret${open ? ' open' : ''}`} />
-      </button>
-      {open && (
-        <>
-          <NavLink to="/campaigns" end className="nav-link" style={{ paddingLeft: 22, fontSize: 13.5 }}>
-            <span className="ico"><Icon name="book" size={15} /></span> All campaigns
-          </NavLink>
-          <Link to="/campaigns?new=1" className="nav-link" style={{ paddingLeft: 22, fontSize: 13.5 }}>
-            <span className="ico"><Icon name="plus" size={15} /></span> New campaign
-          </Link>
-          {recent?.map((c) => (
-            <NavLink key={c.id} to={`/campaign/${c.id}`} className="nav-link" style={{ paddingLeft: 22, fontSize: 13.5 }}>
-              <span className="ico" style={{ color: c.color }} aria-hidden>●</span>
-              <span style={ellipsis}>{c.name}</span>
-            </NavLink>
-          ))}
-        </>
-      )}
-    </>
-  )
-}
-
-/** Collapsible DM "Tools" sub-menu: campaign-independent utilities.
- *  Collapsed by default (remembered per browser); the chevron signals it opens. */
-function ToolsMenu({ onOpenDice }: { onOpenDice: () => void }) {
-  const [open, toggle] = useNavCollapsed('tools', false)
-  return (
-    <>
-      <button
-        className="nav-link"
-        onClick={toggle}
-        aria-expanded={open}
-        style={{ background: 'none', border: 'none', width: '100%', cursor: 'pointer', textAlign: 'left' }}
-      >
-        <span className="ico"><Icon name="tools" /></span>
-        <span>Tools</span>
-        <Icon name="chevron-right" size={13} color="currentColor" className={`sidebar-caret${open ? ' open' : ''}`} />
-      </button>
-      {open && (
-        <>
-          <button className="nav-link" style={{ background: 'none', border: 'none', width: '100%', cursor: 'pointer', textAlign: 'left', paddingLeft: 22, fontSize: 13.5 }} onClick={onOpenDice}>
-            <span className="ico"><Icon name="dice" size={15} /></span> Dice Roller
-          </button>
-          <NavLink to="/tools/generators" className="nav-link" style={{ paddingLeft: 22, fontSize: 13.5 }}>
-            <span className="ico"><Icon name="sparkles" size={15} /></span> Generators
-          </NavLink>
-          <NavLink to="/tools/templates" className="nav-link" style={{ paddingLeft: 22, fontSize: 13.5 }}>
-            <span className="ico"><Icon name="copy" size={15} /></span> Templates
-          </NavLink>
-          {libraryAvailable() && (
-            <NavLink to="/tools/battlemaps" className="nav-link" style={{ paddingLeft: 22, fontSize: 13.5 }}>
-              <span className="ico"><Icon name="map" size={15} /></span> Battle map library
-            </NavLink>
-          )}
-          {myMapsAvailable() && (
-            <NavLink to="/tools/mymaps" className="nav-link" style={{ paddingLeft: 22, fontSize: 13.5 }}>
-              <span className="ico"><Icon name="image" size={15} /></span> My maps
-            </NavLink>
-          )}
-          <NavLink to="/tools/encounters" className="nav-link" style={{ paddingLeft: 22, fontSize: 13.5 }}>
-            <span className="ico"><Icon name="tools" size={15} /></span> Encounter Builder
-          </NavLink>
-          <NavLink to="/tools/combat" className="nav-link" style={{ paddingLeft: 22, fontSize: 13.5 }}>
-            <span className="ico"><Icon name="swords" size={15} /></span> Combat Tracker
-          </NavLink>
-        </>
-      )}
-    </>
-  )
-}
-
-/** Lists the campaigns the player is playing in, plus add/join actions. */
-function PlayerNotesNav({ onAddPlayerCampaign }: { onAddPlayerCampaign: () => void }) {
-  const { user } = useAuth()
-  const [joinOpen, setJoinOpen] = useState(false)
-  const [open, toggle] = useNavCollapsed('playerCampaigns', false)
-  const campaigns = useLiveQuery(
-    () => db.campaigns.orderBy('name').filter((c) => !c.archived && c.role === 'player').toArray(),
-    [],
-  )
-  const hasCampaigns = !!campaigns && campaigns.length > 0
-
-  return (
-    <>
-      <NavLink to="/characters" className="nav-link" data-testid="nav-characters">
-        <span className="ico"><Icon name="user" /></span>
-        <span>My characters</span>
-      </NavLink>
-      {hasCampaigns && (
-        <>
-          <button
-            className="nav-link"
-            onClick={toggle}
-            aria-expanded={open}
-            style={{ background: 'none', border: 'none', width: '100%', cursor: 'pointer', textAlign: 'left' }}
-          >
-            <span className="ico"><Icon name="book" /></span>
-            <span>Campaigns</span>
-            <Icon name="chevron-right" size={13} color="currentColor" className={`sidebar-caret${open ? ' open' : ''}`} />
-          </button>
-          {open && campaigns!.map((c) => (
-            <NavLink
-              key={c.id}
-              to={`/player/${c.id}`}
-              className="nav-link"
-              style={{ paddingLeft: 22, fontSize: 13.5 }}
-            >
-              <span className="ico" style={{ color: c.color }} aria-hidden>
-                ●
-              </span>
-              <span style={ellipsis}>{c.name}</span>
-            </NavLink>
-          ))}
-        </>
-      )}
-      <button
-        className="nav-link"
-        style={{ background: 'none', border: 'none', width: '100%', cursor: 'pointer', textAlign: 'left', color: 'var(--text-dim)' }}
-        onClick={onAddPlayerCampaign}
-      >
-        <span className="ico"><Icon name="plus" /></span> Add a campaign
-      </button>
-      {user && (
-        <button
-          className="nav-link"
-          style={{ background: 'none', border: 'none', width: '100%', cursor: 'pointer', textAlign: 'left', color: 'var(--text-dim)' }}
-          onClick={() => setJoinOpen(true)}
-        >
-          <span className="ico"><Icon name="key" /></span> Join a campaign
-        </button>
-      )}
-      {joinOpen && <JoinCampaignModal onClose={() => setJoinOpen(false)} />}
-    </>
-  )
 }
 
 const PURGE_DELAY_MS = 1500
@@ -616,6 +295,9 @@ export function App() {
   const mainRef = useRef<HTMLElement>(null)
   useTopbarAutoHide(appRef, mainRef, navOpen)
 
+  // The icon strip is for a computer; the phone's drawer always shows the whole menu.
+  const phone = useIsPhone()
+  const [switcherOpen, setSwitcherOpen] = useState(false)
   const [addPlayerOpen, setAddPlayerOpen] = useState(false)
   const [prefsOpen, setPrefsOpen] = useState(false)
   const [bugOpen, setBugOpen] = useState(false)
@@ -637,6 +319,9 @@ export function App() {
         <PendingJoinResume />
         <SearchPalette open={searchOpen} onClose={() => setSearchOpen(false)} />
         <DiceRoller open={diceOpen} onClose={() => setDiceOpen(false)} />
+        {switcherOpen && (
+          <CampaignSwitcher onClose={() => setSwitcherOpen(false)} onAddPlayerCampaign={() => setAddPlayerOpen(true)} />
+        )}
         <AddPlayerCampaignModal open={addPlayerOpen} onClose={() => setAddPlayerOpen(false)} />
         {prefsOpen && <PreferencesModal onClose={() => setPrefsOpen(false)} />}
         {bugOpen && <BugReportModal onClose={() => setBugOpen(false)} />}
@@ -661,7 +346,7 @@ export function App() {
             >
               <Icon name={navOpen ? 'x' : 'menu'} color="currentColor" />
             </button>
-            <Link to="/" className="topbar-brand" onClick={closeNav}>
+            <Link to="/" className="topbar-brand" aria-label={`${APP_NAME}, go to Home`} onClick={closeNav}>
               <span className="glyph" aria-hidden><LogoMark size={23} /></span>
               <span>{APP_NAME}</span>
             </Link>
@@ -670,24 +355,14 @@ export function App() {
               <Icon name="search" color="currentColor" />
             </button>
           </header>
-          {/* Collapsed-sidebar edge handle (desktop only): click to re-dock,
-              hover to peek the sidebar as an overlay. Hidden unless collapsed. */}
-          <button
-            className="sidebar-edge"
-            onClick={() => setCollapsed(false)}
-            aria-label="Expand sidebar"
-            title="Expand sidebar"
-          >
-            <Icon name="chevron-right" size={14} color="currentColor" />
-          </button>
-          <Sidebar
-            collapsed={collapsed}
+          <SideMenu
+            strip={collapsed && !phone}
             onToggleCollapse={() => setCollapsed((c) => !c)}
             onOpenSearch={withClose(() => setSearchOpen(true))}
             onOpenDice={withClose(() => setDiceOpen(true))}
-            onAddPlayerCampaign={withClose(() => setAddPlayerOpen(true))}
             onOpenPrefs={withClose(() => setPrefsOpen(true))}
             onOpenBug={withClose(() => setBugOpen(true))}
+            onSwitchCampaign={withClose(() => setSwitcherOpen(true))}
             onNavigate={closeNav}
           />
           <div className="nav-scrim" onClick={closeNav} aria-hidden />
@@ -698,7 +373,8 @@ export function App() {
           <Suspense fallback={<RouteFallback />}>
           <Routes>
             <Route path="/" element={<HomePage />} />
-            <Route path="/campaigns" element={<CampaignsPage />} />
+            {/* Home lists every campaign now (T-269); old links land there. */}
+            <Route path="/campaigns" element={<CampaignsRedirect />} />
             <Route path="/backup" element={<BackupPage />} />
             <Route path="/changelog" element={<ChangelogPage />} />
             <Route path="/characters" element={<CharacterLibraryPage />} />
@@ -708,13 +384,16 @@ export function App() {
             <Route path="/daily" element={<DailyDuelPage />} />
             <Route path="/roadmap" element={<RoadmapPage onReport={() => setBugOpen(true)} />} />
             <Route path="/join/:code" element={<JoinLandingPage />} />
-            <Route path="/tools/encounters" element={<EncountersPage />} />
-            <Route path="/tools/generators" element={<GeneratorTablesPage />} />
-            <Route path="/tools/templates" element={<TemplatesPage />} />
-            <Route path="/tools/battlemaps" element={<BattleLibraryPage />} />
-            <Route path="/tools/battlemaps/manage" element={<BattleLibraryManagePage />} />
-            <Route path="/tools/mymaps" element={<MyMapsPage />} />
-            <Route path="/tools/combat" element={<CombatTrackerPage />} />
+            <Route path="/tools" element={<ToolsLayout />}>
+              <Route index element={<Navigate to="/tools/generators" replace />} />
+              <Route path="encounters" element={<EncountersPage />} />
+              <Route path="generators" element={<GeneratorTablesPage />} />
+              <Route path="templates" element={<TemplatesPage />} />
+              <Route path="battlemaps" element={<BattleLibraryPage />} />
+              <Route path="battlemaps/manage" element={<BattleLibraryManagePage />} />
+              <Route path="mymaps" element={<MyMapsPage />} />
+              <Route path="combat" element={<CombatTrackerPage />} />
+            </Route>
             <Route path="/run/:campaignId" element={<RunPage />} />
             <Route path="/player/:campaignId" element={<PlayerNotesPage />} />
             <Route path="/player/:campaignId/characters" element={<PlayerCharactersPage />} />
@@ -743,6 +422,7 @@ export function App() {
               <Route path="handouts" element={<HandoutsPage />} />
               <Route path="loot" element={<LootPage />} />
               <Route path="tags" element={<TagsPage />} />
+              <Route path="players" element={<PlayersPage />} />
               <Route path="notes" element={<NotesPage />} />
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />
@@ -756,6 +436,12 @@ export function App() {
     </SyncProvider>
     </AuthProvider>
   )
+}
+
+/** /campaigns, keeping ?new=1 (which opens the new-campaign dialog). */
+function CampaignsRedirect() {
+  const { search } = useLocation()
+  return <Navigate to={{ pathname: '/', search }} replace />
 }
 
 /** /player/:id/battlemap (from before maps moved into live sessions). */

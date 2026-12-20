@@ -33,7 +33,7 @@ export function MapPage() {
   return (
     <div>
       <div className="row between" style={{ marginBottom: 4 }}>
-        <h2 className="mb-0">Thought Map</h2>
+        <h2 className="mb-0">Connections</h2>
       </div>
       <p className="muted" style={{ marginTop: 0, marginBottom: 14 }}>
         Every character, place, item, note and session in this world, wired together by their connections. Trace who

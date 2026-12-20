@@ -36,7 +36,7 @@ export function GeneratorTablesPage() {
   const [sel, setSel] = useState<Selection>('roller')
 
   return (
-    <div>
+    <div className="content">
       <div className="row between" style={{ alignItems: 'baseline', marginBottom: 4 }}>
         <h1 className="mb-0">Generators</h1>
       </div>
@@ -45,7 +45,7 @@ export function GeneratorTablesPage() {
         campaigns. Edit a list to change what rolls everywhere. Stored on this device.
       </p>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '240px 1fr', gap: 20, alignItems: 'start' }}>
+      <div className="gen-layout">
         <div>
           <div
             className="list-row"
