@@ -89,12 +89,12 @@ const tabs = (page: Page) => page.getByRole('tab')
 test.describe('player session shell', () => {
   test.use({ viewport: { width: 1280, height: 900 } })
 
-  test('the docked panel has four tabs, and no combat shows an empty state, not nothing', async ({ page }) => {
+  test('the docked panel has five tabs, and no combat shows an empty state, not nothing', async ({ page }) => {
     const mock: Mock = { rows: [], calls: [] }
     await seedPlayer(page)
     await mockCombat(page, mock, false)
     await page.goto(`/#/player/${LOCAL}/session`)
-    await expect(tabs(page)).toHaveText(['Initiative', 'Me', 'Notes', 'Handouts'])
+    await expect(tabs(page)).toHaveText(['Initiative', 'Dice', 'Me', 'Notes', 'Handouts'])
     await page.getByRole('tab', { name: 'Initiative' }).click()
     await expect(page.getByTestId('initiative-empty')).toContainText('No combat yet')
     await expect(page.getByTestId('your-turn')).toHaveCount(0)

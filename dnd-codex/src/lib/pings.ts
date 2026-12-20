@@ -1,3 +1,5 @@
+import { parseRollMsg, type RollMsg } from './diceMsg'
+
 // Map pings and colored cursors (T-102): pure helpers with no DOM or network.
 // The transport lives in usePings.ts; the gesture recognizer in
 // components/useBoardPings.ts. Design: docs/design-exploration/map-pings.md.
@@ -48,6 +50,8 @@ export type PingMsg =
   /** Old DM clients sent an "allow players" switch; nothing gates on it now (T-181). */
   | { t: 'ctl'; allow: boolean }
   | { t: 'hello' }
+  /** A shared dice roll (T-266) rides the same channel. */
+  | RollMsg
 
 /** The private Broadcast channel for a campaign (all clients share one name). */
 export const pingTopic = (campaignId: string) => `pings:${campaignId}`
@@ -104,6 +108,7 @@ export function parseMsg(raw: unknown): PingMsg | null {
   if (!raw || typeof raw !== 'object') return null
   const m = raw as Record<string, unknown>
   if (m.t === 'hello') return { t: 'hello' }
+  if (m.t === 'r') return parseRollMsg(m)
   if (m.t === 'ctl') return typeof m.allow === 'boolean' ? { t: 'ctl', allow: m.allow } : null
   if (m.t === 'g') {
     if (typeof m.k !== 'string' || typeof m.id !== 'string' || !finite(m.x) || !finite(m.y)) return null
@@ -155,7 +160,7 @@ export interface RecvCtx {
  * are the table moving, not chatter.
  */
 export function shouldShow(m: PingMsg, c: RecvCtx): boolean {
-  if (m.t === 'ctl' || m.t === 'hello') return false
+  if (m.t === 'ctl' || m.t === 'hello' || m.t === 'r') return false
   if (m.k === c.me) return false
   if (m.s && m.s !== c.sk) return false
   if (m.t === 'g') return true

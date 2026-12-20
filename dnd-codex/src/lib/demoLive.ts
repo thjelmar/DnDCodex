@@ -437,6 +437,13 @@ export const demoDm = {
     set({}, 'Pinged the map as the DM.')
   },
 
+  /** A roll by the DM, shared with the table (T-266). */
+  roll() {
+    const face = 1 + Math.floor(Math.random() * 20)
+    emitDemoPing({ t: 'r', id: `demo-roll-${Math.random().toString(36).slice(2, 10)}`, k: 'demo-dm', n: 'Demo DM', d: true, x: 'd20+4', l: '', total: face + 4, g: [{ l: '1d20', r: [face] }] })
+    set({}, `Rolled ${face + 4} as the DM.`)
+  },
+
   /** Add a wolf to the fight (and the map) with a random initiative. */
   addCombatant() {
     const id = `demo-tok-wolf-${Math.random().toString(36).slice(2, 6)}`

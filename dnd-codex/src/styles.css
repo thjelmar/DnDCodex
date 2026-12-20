@@ -6449,9 +6449,11 @@ html[data-bm-fs] .app[data-demo='true'] .player-live-board.expanded.pl-fs-rail.p
 
 /* T-124: on a phone the player panel names every tab, so Notes is easy to find. */
 @media (max-width: 640px) {
-  .pl-panel .bm-tabs { overflow-x: auto; scrollbar-width: none; }
+  .session-map, .session-map > * { min-width: 0; max-width: 100%; }
+  .pl-panel .bm-insp-hd { min-width: 0; padding-left: 6px; padding-right: 6px; }
+  .pl-panel .bm-tabs { overflow-x: auto; scrollbar-width: none; justify-content: space-between; }
   .pl-panel .bm-tabs::-webkit-scrollbar { display: none; }
-  .pl-panel .bm-tabs button.has-icon { flex: none; gap: 5px; padding: 6px 8px; white-space: nowrap; }
+  .pl-panel .bm-tabs button.has-icon { flex: none; gap: 4px; padding: 6px 4px; white-space: nowrap; }
   .pl-panel .bm-tabs button.has-icon:not(.on) .bm-tab-label { display: inline; }
 }
 
@@ -6679,3 +6681,20 @@ a.player-character-card { text-decoration: none; color: inherit; }
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
   white-space: nowrap;
 }
+
+/* ---------- Shared dice (T-266) ---------- */
+.roll-share { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-bottom: 10px; font-size: 12px; }
+.roll-private { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; font-size: 13px; font-weight: 600; cursor: pointer; }
+.roll-log { margin-top: 16px; }
+.roll-log ul { list-style: none; margin: 0; padding: 0; }
+.roll-log li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 2px; border-bottom: 1px solid var(--border); font-size: 13px; }
+.roll-log-empty { margin: 0; font-size: 13px; }
+.roll-who { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; min-width: 0; overflow-wrap: anywhere; }
+.roll-log li strong { font-size: 17px; font-family: var(--serif); }
+.roll-tag { padding: 0 5px; border: 1px solid var(--border); border-radius: 999px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-dim); }
+.roll-tag.warn { color: var(--danger); border-color: var(--danger); }
+.roll-toasts { position: fixed; top: calc(64px + var(--sat)); left: 50%; transform: translateX(-50%); z-index: 950; display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; width: max-content; max-width: calc(100vw - 24px - var(--sal) - var(--sar)); }
+.roll-toast { display: flex; align-items: center; gap: 10px; max-width: 100%; padding: 6px 16px; background: var(--bg-elev-2); border: 1px solid var(--accent); border-radius: 999px; box-shadow: var(--shadow); font-size: 13px; }
+.roll-toast-total { font-family: var(--serif); font-size: 24px; color: var(--accent); }
+.roll-toast-text { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; min-width: 0; overflow-wrap: anywhere; }
+@media (max-height: 500px) { .roll-toasts { top: calc(8px + var(--sat)); } }

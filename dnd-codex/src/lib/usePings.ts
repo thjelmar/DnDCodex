@@ -140,7 +140,8 @@ const demoClient: ClientLike = {
   },
 }
 
-const registry = createPingRegistry(() => (isDemo() ? demoClient : (supabase as unknown as ClientLike | null)))
+/** Shared with useTableDice.ts: a campaign has one channel. */
+export const pingRegistry = createPingRegistry(() => (isDemo() ? demoClient : (supabase as unknown as ClientLike | null)))
 
 function accent(): string {
   try {
@@ -210,7 +211,7 @@ export function usePings({ campaignId, sceneId, userId, name, savedColor, isDm }
   const dragSend = useRef<{ at: number; timer: number; pending: PingMsg | null }>({ at: 0, timer: 0, pending: null })
 
   const sendRaw = useCallback((msg: PingMsg) => {
-    registry.send(sharedRef.current, msg)
+    pingRegistry.send(sharedRef.current, msg)
   }, [])
 
   // Join the channel.
@@ -224,7 +225,7 @@ export function usePings({ campaignId, sceneId, userId, name, savedColor, isDm }
     } catch {
       /* the session token is applied on the next refresh */
     }
-    const s = registry.acquire(topic)
+    const s = pingRegistry.acquire(topic)
     if (!s) return
     sharedRef.current = s
     const onStatus = (isOn: boolean) => {
@@ -243,7 +244,7 @@ export function usePings({ campaignId, sceneId, userId, name, savedColor, isDm }
       s.onStatus.delete(onStatus)
       s.onMsg.delete(onMsg)
       sharedRef.current = null
-      registry.release(topic)
+      pingRegistry.release(topic)
       setOnline(false)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps

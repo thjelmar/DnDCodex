@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Modal } from './Modal'
 import { quickRoll, rollExpression, type RollMode, type RollResult } from '../lib/dice'
+import { setPrivateRolls, shareRoll } from '../lib/tableDice'
+import { useTableDice } from '../lib/useTableDice'
 
 const DICE = [4, 6, 8, 10, 12, 20, 100]
 export const HISTORY_KEY = 'dnd-codex-dice-history'
@@ -47,9 +49,13 @@ export function DicePanel({ compact = false }: { compact?: boolean }) {
   }, [history])
 
   const latest = history[0]
+  // During a live session the shared list replaces this device's own log (T-266).
+  const table = useTableDice()
 
   function record(result: RollResult | null) {
-    if (result) setHistory((h) => [result, ...h].slice(0, MAX_HISTORY))
+    if (!result) return
+    setHistory((h) => [result, ...h].slice(0, MAX_HISTORY))
+    shareRoll(result)
   }
 
   function rollDie(sides: number) {
@@ -69,6 +75,20 @@ export function DicePanel({ compact = false }: { compact?: boolean }) {
 
   return (
     <div className={`dice-panel${compact ? ' compact' : ''}`}>
+      {table.connected && (
+        <div className="roll-share">
+          {table.isDm && (
+            <label className="roll-private">
+              <input type="checkbox" checked={table.privateRolls} onChange={(e) => setPrivateRolls(e.target.checked)} />
+              Private rolls
+            </label>
+          )}
+          <span className="faint">
+            {table.isDm && table.privateRolls ? 'Only you see your rolls.' : 'Everyone in the session sees your rolls.'}
+          </span>
+        </div>
+      )}
+
       {/* Latest result */}
       <div className="card dice-latest">
         {latest ? (
@@ -174,8 +194,10 @@ export function DicePanel({ compact = false }: { compact?: boolean }) {
         </button>
       </div>
 
+      {table.connected && <TableLog />}
+
       {/* History */}
-      {history.length > 1 && (
+      {!table.connected && history.length > 1 && (
         <div style={{ marginTop: 18 }}>
           <div className="row between" style={{ alignItems: 'center', marginBottom: 6 }}>
             <div className="sidebar-heading" style={{ margin: 0 }}>
@@ -201,6 +223,35 @@ export function DicePanel({ compact = false }: { compact?: boolean }) {
           </div>
         </div>
       )}
+    </div>
+  )
+}
+
+function TableLog() {
+  const { rolls } = useTableDice()
+  return (
+    <div className="roll-log" data-testid="table-rolls">
+      <div className="sidebar-heading" style={{ margin: '0 0 6px' }}>
+        Table rolls
+      </div>
+      {rolls.length === 0 && <p className="faint roll-log-empty">No rolls yet this session.</p>}
+      <ul>
+        {rolls.map((r) => (
+          <li key={r.id} data-testid="table-roll">
+            <span className="roll-who">
+              <b>{r.mine ? 'You' : r.n}</b>
+              {r.d && !r.mine && r.n !== 'DM' && <span className="roll-tag">DM</span>}
+              {r.state === 'private' && <span className="roll-tag">Private</span>}
+              {r.state === 'unsent' && <span className="roll-tag warn">Not sent</span>}
+              <span className="faint">
+                {r.l ? `${r.l} · ` : ''}
+                {r.x} {r.g.map((g) => `[${g.r.map((f, i) => (g.i !== undefined && g.i !== i ? `(${f})` : f)).join(', ')}${g.m ? ', …' : ''}]`).join(' ')}
+              </span>
+            </span>
+            <strong>{r.total}</strong>
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }
