@@ -37,6 +37,7 @@ export function DemoLiveControls() {
             <button type="button" className="btn small" data-testid="demo-add" onClick={demoDm.addCombatant}>Add a wolf</button>
             <button type="button" className="btn small" data-testid="demo-end" onClick={demoDm.endCombat} disabled={!c}>End combat</button>
             <button type="button" className="btn small" data-testid="demo-ping" onClick={demoDm.ping}>Ping the map</button>
+            <button type="button" className="btn small" data-testid="demo-roll" onClick={demoDm.roll}>Roll as the DM</button>
             <button type="button" className="btn small ghost" data-testid="demo-reset" onClick={demoDm.reset}>Reset demo</button>
           </div>
           <div className="demo-ctl-row" data-testid="demo-maps">

@@ -16,6 +16,8 @@ import type { Editor } from '@tiptap/react'
 import { SidePanel } from '../components/SidePanel'
 import { StatBlockView } from '../components/StatBlockEditor'
 import { DicePanel } from '../components/DiceRoller'
+import { TableRollToasts } from '../components/TableRollToasts'
+import { useTableDiceHost } from '../lib/useTableDice'
 import { Icon, type IconName } from '../components/Icon'
 import { BmIcon } from '../components/battlemap/BmIcon'
 import { BmMenu } from '../components/battlemap/BmMenu'
@@ -179,6 +181,17 @@ export function RunPage() {
     }, { draft: true })
     setParams({ session: s.id }, { replace: true })
   }
+
+  // Shared dice while a live session runs: your rolls go to the players, and theirs come to you (T-266).
+  const { user, profile } = useAuth()
+  const liveNow = useLiveSessionState(campaignId).live
+  useTableDiceHost({
+    campaignId: liveNow ? campaignId : null,
+    startedAt: liveNow?.startedAt,
+    userId: user?.id,
+    name: profile?.display_name || 'DM',
+    isDm: true,
+  })
 
   if (campaign === undefined || sessions === undefined) {
     return <div className="content faint">Loading…</div>
@@ -367,6 +380,7 @@ export function RunPage() {
           desktop={deskKit}
         />
         {peekPanel}
+        <TableRollToasts />
       </div>
     )
   }
@@ -474,6 +488,7 @@ export function RunPage() {
       </div>
 
       {peekPanel}
+      <TableRollToasts />
     </div>
   )
 }

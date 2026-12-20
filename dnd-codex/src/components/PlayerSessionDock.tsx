@@ -6,6 +6,7 @@ import { CharacterAvatar } from './CharacterAvatar'
 import { pickActiveCharacter, sortCharacters } from '../lib/characters'
 import { createPortal } from 'react-dom'
 import { Icon } from './Icon'
+import { DicePanel } from './DiceRoller'
 import { Inspector, type ExtraInspectorTab } from './battlemap/Inspector'
 import type { PanelPlacement } from '../lib/usePanelPlacement'
 import { SharedHandouts } from './SharedHandouts'
@@ -16,12 +17,12 @@ import { conditionMeta } from '../lib/combat'
 import { PlayerConditions } from './PlayerConditions'
 import { canSetConditions } from '../lib/playerConditions'
 
-// The player's docked panel for the live session (T-104): Initiative, Me, Notes and
-// Handouts in one tabbed column, the way Run Mode docks the DM's tools. It reads the
+// The player's docked panel for the live session (T-104): Initiative, Dice, Me, Notes
+// and Handouts in one tabbed column, the way Run Mode docks the DM's tools. It reads the
 // same privacy-filtered combat the strip does and adds nothing the DM did not share.
 // Like the strip, this file never imports the DM's reveal guard.
 
-export type DockTab = 'initiative' | 'me' | 'notes' | 'handouts'
+export type DockTab = 'initiative' | 'dice' | 'me' | 'notes' | 'handouts'
 
 /** The rows of this combat the signed-in player controls that are acting right now. */
 export function myActiveRows(combat: LiveCombat | null, userId: string | null): LiveCombatRow[] {
@@ -68,6 +69,7 @@ export function PlayerSessionDock({
   const asking = needsInitiative(combat, userId)
   const tabs: ExtraInspectorTab[] = [
     { id: 'initiative', label: 'Initiative', icon: 'swords', badge: asking ? { testId: 'initiative-badge', label: 'Join the initiative order' } : undefined },
+    { id: 'dice', label: 'Dice', icon: 'dice' },
     { id: 'me', label: 'Me', icon: 'heart' },
     { id: 'notes', label: 'Notes', icon: 'notes' },
     { id: 'handouts', label: 'Handouts', icon: 'image' },
@@ -92,6 +94,7 @@ export function PlayerSessionDock({
     >
       <div className="pl-dock-body" id="pl-dock-body" role="tabpanel" data-testid="player-dock">
         {tab === 'initiative' && <PlayerInitiativePanel combat={combat} cloudCampaignId={cloudCampaignId} localCampaignId={localCampaignId} userId={userId} />}
+        {tab === 'dice' && <DicePanel compact />}
         {tab === 'me' && <MeTab combat={combat} cloudCampaignId={cloudCampaignId} localCampaignId={localCampaignId} userId={userId} />}
         {tab === 'notes' && notes}
         {tab === 'handouts' && (

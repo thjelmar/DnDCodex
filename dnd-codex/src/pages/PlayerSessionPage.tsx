@@ -24,6 +24,8 @@ import { useAuth } from '../auth/AuthProvider'
 import { PlayerTurnStrip } from '../components/PlayerTurnStrip'
 import { formatDate } from '../lib/format'
 import { DemoLiveControls } from '../components/DemoLiveControls'
+import { TableRollToasts } from '../components/TableRollToasts'
+import { useTableDiceHost } from '../lib/useTableDice'
 
 /**
  * The player's live-session workspace. Reachable only while the DM has a live
@@ -47,7 +49,15 @@ export function PlayerSessionPage() {
   const mapLive = !!liveMap.scene
   // The shared initiative order and the player's own characters in it (T-100).
   const liveCombat = useLiveCombat(campaign?.linkedCampaignId)
-  const { user } = useAuth()
+  const { user, profile } = useAuth()
+  // Shared dice: your rolls go to the table, and theirs come to you (T-266).
+  useTableDiceHost({
+    campaignId: live ? campaign?.linkedCampaignId : null,
+    startedAt: live?.startedAt,
+    userId: user?.id,
+    name: profile?.display_name || 'Player',
+    isDm: false,
+  })
   // The docked panel opens on Initiative (it has its own empty state), until the player picks.
   const [pickedTab, setPickedTab] = useState<DockTab | null>(null)
   // The session note's live editor, so the capture bar can add cards to it (T-124).
@@ -193,6 +203,7 @@ export function PlayerSessionPage() {
       </div>
 
       <VoiceRoster campaignId={linkedId} channelId={voice?.channelId} />
+      <TableRollToasts />
 
       <div className={`session-grid${mapLive ? ' map-live' : ''}${place.mode === 'docked' ? '' : ' no-dock'}`}>
         <section className="session-map" ref={mapRef}>
