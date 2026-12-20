@@ -51,23 +51,23 @@ for (const theme of ['dark', 'light'] as const) {
     test('desktop: open cards in a row match; a collapsed card is only its title bar (T-92)', async ({ page }) => {
       await openDemo(page, theme, 1400)
       await setOpen(page, 'Prep', true)
-      await setOpen(page, 'Run', true)
+      await setOpen(page, 'At the table', true)
       // Two open cards in one row are the same height, and expanding again restores that.
       const matched = await height(page, 'Prep')
-      expect(await height(page, 'Run')).toBeCloseTo(matched, 0)
+      expect(await height(page, 'At the table')).toBeCloseTo(matched, 0)
       // Collapse Prep: it is only its title bar, and Run drops to its own content height.
       await setOpen(page, 'Prep', false)
       const head = (await panel(page, 'Prep').locator('.ov-panel-head').boundingBox())!
       expect(await height(page, 'Prep')).toBeLessThanOrEqual(head.height + 32)
-      expect(await height(page, 'Run')).toBeCloseTo(await naturalHeight(page, 'Run'), 0)
+      expect(await height(page, 'At the table')).toBeCloseTo(await naturalHeight(page, 'At the table'), 0)
       // Collapse Run too and open Prep: now Run is the short one and Prep keeps its own height.
       await setOpen(page, 'Prep', true)
-      await setOpen(page, 'Run', false)
+      await setOpen(page, 'At the table', false)
       expect(await height(page, 'Prep')).toBeCloseTo(await naturalHeight(page, 'Prep'), 0)
-      expect(await height(page, 'Run')).toBeLessThanOrEqual(head.height + 32)
-      await setOpen(page, 'Run', true)
+      expect(await height(page, 'At the table')).toBeLessThanOrEqual(head.height + 32)
+      await setOpen(page, 'At the table', true)
       expect(await height(page, 'Prep')).toBeCloseTo(matched, 0)
-      expect(await height(page, 'Run')).toBeCloseTo(matched, 0)
+      expect(await height(page, 'At the table')).toBeCloseTo(matched, 0)
     })
 
     test('desktop: the second row matches too, and two collapsed cards share a short row', async ({ page }) => {
@@ -98,7 +98,7 @@ for (const theme of ['dark', 'light'] as const) {
 
     test('desktop: every collapsible card shrinks to its title bar', async ({ page }) => {
       await openDemo(page, theme, 1400)
-      for (const name of ['Prep', 'Run', 'World & Lore', 'Reference', 'World overview']) {
+      for (const name of ['Prep', 'At the table', 'World & Lore', 'Reference', 'World overview']) {
         await setOpen(page, name, true)
         const open = await height(page, name)
         await setOpen(page, name, false)
@@ -111,7 +111,7 @@ for (const theme of ['dark', 'light'] as const) {
 
     test('phone: a collapsed card is its title bar and nothing scrolls sideways', async ({ page }) => {
       await openDemo(page, theme, 375)
-      for (const name of ['Prep', 'Run', 'World & Lore', 'Reference', 'World overview']) {
+      for (const name of ['Prep', 'At the table', 'World & Lore', 'Reference', 'World overview']) {
         await setOpen(page, name, true)
         await setOpen(page, name, false)
         const head = (await panel(page, name).locator('.ov-panel-head').boundingBox())!

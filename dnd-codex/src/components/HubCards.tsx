@@ -145,13 +145,13 @@ export function RunCard({ campaign, data }: CardProps) {
   const { run } = deriveHub(campaign, data)
   return (
   <CollapsePanel
-    title="Run"
+    title="At the table"
     className="ov-hubcard"
     defaultOpenPhone
     actions={run.ready ? <Pill ok>Ready to launch</Pill> : undefined}
   >
     <Link to={`/run/${campaign.id}`} className="btn primary small ov-hub-cta">
-      <Icon name="play" size={12} color="inherit" /> Start Run Mode
+      <Icon name="play" size={12} color="inherit" /> Run session
     </Link>
     <BattleMapThumb scene={run.latestScene} />
     <div className="ov-tiles">
