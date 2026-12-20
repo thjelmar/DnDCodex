@@ -73,7 +73,7 @@ test.describe('saved Overview layout', () => {
     await expect(page.locator('.ov-bento > .ov-cell')).toHaveCount(4)
 
     const cards = await onPage(page)
-    expect(cards.map((c) => c.title)).toEqual(['Recent sessions', 'Run', 'Prep', 'World overview'])
+    expect(cards.map((c) => c.title)).toEqual(['Recent sessions', 'At the table', 'Prep', 'World overview'])
     expect(cards.map((c) => c.span)).toEqual(['span 12', 'span 4', 'span 8', 'span 6'])
 
     // Row-major flow: each card starts below, or to the right of, the one before it.
@@ -99,7 +99,7 @@ test.describe('saved Overview layout', () => {
       })
       if (t && !seen.includes(t)) seen.push(t)
     }
-    expect(seen).toEqual(['Recent sessions', 'Run', 'Prep', 'World overview'])
+    expect(seen).toEqual(['Recent sessions', 'At the table', 'Prep', 'World overview'])
 
     // Signed out: the record is local, and nothing is queued for sync or sent to Supabase.
     const s = await stored(page)
@@ -146,7 +146,7 @@ test.describe('saved Overview layout', () => {
     await expect(page.locator('.ov-bento > .ov-cell').first()).toBeVisible()
     const cards = await onPage(page)
     const titles = cards.map((c) => c.title)
-    expect(titles).not.toContain('Run') // hidden by the user
+    expect(titles).not.toContain('At the table') // hidden by the user
     expect(titles.filter((t) => t === 'World overview')).toHaveLength(1)
     expect(cards[0]).toMatchObject({ title: 'World overview', span: 'span 12' }) // 99 snapped to the default
     expect(titles).toContain('Links') // new since the record was saved: shown

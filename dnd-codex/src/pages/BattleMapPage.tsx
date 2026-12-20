@@ -2531,7 +2531,7 @@ export function SceneEditor({
         aria-label={live.otherShowing ? 'Show this map instead' : 'Show to players'}
         title={
           !live.sessionLive
-            ? 'Players see battle maps during a live session. Start one from Run mode.'
+            ? 'Players see battle maps during a live session. Start one with the Run session button.'
             : live.otherShowing
               ? `Players are seeing “${live.otherName}”. This swaps it for this map.`
               : 'Show this map in your players’ live session'
@@ -3264,7 +3264,7 @@ export function SceneEditor({
                 </button>
               ) : (
                 // Players only see maps inside a live session (Run mode).
-                <span className="battlemap-needs-session" title="Players see battle maps during a live session. Start one from Run mode.">
+                <span className="battlemap-needs-session" title="Players see battle maps during a live session. Start one with the Run session button.">
                   <button className="btn small" disabled>
                     <Icon name="eye" size={14} /> Show to players
                   </button>

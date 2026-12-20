@@ -304,7 +304,7 @@ test.describe('hub card pictures, populated demo (desktop)', () => {
     await expect(world.locator('.ov-npc', { hasText: 'Mordrek' })).toBeVisible()
 
     // The battle map is a blank grid: a placeholder with a screen-reader name, four token avatars, a caption.
-    const run = card(page, 'Run')
+    const run = card(page, 'At the table')
     await expect(run.locator('.ov-battle img')).toHaveCount(0)
     await expect(run.locator('.ov-battle')).toContainText('Battle map: The Gilded Stag — Brawl')
     await expect(run.locator('.ov-avatars .ov-token')).toHaveCount(4)
@@ -353,7 +353,7 @@ test.describe('hub card pictures, real and broken images (desktop)', () => {
     await expect(world.locator('.ov-npc', { hasText: 'King' }).locator('img')).toHaveCount(0)
 
     // The large battle map is shrunk: the displayed image is far smaller than the stored one.
-    const battle = card(page, 'Run').locator('.ov-battle img')
+    const battle = card(page, 'At the table').locator('.ov-battle img')
     await expect(battle).toBeVisible()
     await expect.poll(() => battle.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true)
     const shown = await battle.evaluate((i: HTMLImageElement) => ({ w: i.naturalWidth, h: i.naturalHeight, chars: i.src.length }))
@@ -386,7 +386,7 @@ test.describe('hub card pictures, real and broken images (desktop)', () => {
       })
     })
     await page.reload()
-    const run = card(page, 'Run')
+    const run = card(page, 'At the table')
     await expect(run.locator('.ov-battle')).toContainText('Map image not available on this device')
     await expect(run.locator('.ov-battle img')).toHaveCount(0)
     expect(supabaseRequests).toEqual([])
@@ -398,7 +398,7 @@ test.describe('hub card pictures, real and broken images (desktop)', () => {
     await resetLog(page)
     await page.reload()
     await expectCards(page)
-    await expect(card(page, 'Run').locator('.ov-battle img')).toBeVisible()
+    await expect(card(page, 'At the table').locator('.ov-battle img')).toBeVisible()
     await expect(card(page, 'World & Lore').locator('.ov-npc', { hasText: 'Bram' }).locator('img')).toBeVisible()
 
     const log = await readLog(page)
@@ -416,7 +416,7 @@ test.describe('hub card pictures, real and broken images (desktop)', () => {
 test.describe('hub card pictures at 375px', () => {
   test.use({ viewport: { width: 375, height: 812 } })
 
-  test('a collapsed card fetches no images; opening it fetches them; the Run card (open) loads its map', async ({ page }) => {
+  test('a collapsed card fetches no images; opening it fetches them; the At the table card (open) loads its map', async ({ page }) => {
     await openDemo(page)
     await injectImages(page)
     await resetLog(page)
@@ -432,8 +432,8 @@ test.describe('hub card pictures at 375px', () => {
     expect(before.gets).not.toContain('inj-missing')
     expect(before.scans).toEqual([])
 
-    await card(page, 'Run').scrollIntoViewIfNeeded()
-    await expect(card(page, 'Run').locator('.ov-battle img')).toBeVisible()
+    await card(page, 'At the table').scrollIntoViewIfNeeded()
+    await expect(card(page, 'At the table').locator('.ov-battle img')).toBeVisible()
     expect(await readLog(page).then((l) => l.gets)).toContain('inj-bigmap')
 
     await page.locator('.ov-bento').getByRole('button', { name: 'World & Lore', exact: true }).click()
@@ -473,7 +473,7 @@ test.describe('hub card pictures, empty campaign', () => {
       if (size.width < 500) await page.locator('.ov-bento').getByRole('button', { name: 'World & Lore', exact: true }).click()
 
       await expect(card(page, 'World & Lore')).toContainText('No world map yet')
-      await expect(card(page, 'Run')).toContainText('No battle map yet')
+      await expect(card(page, 'At the table')).toContainText('No battle map yet')
       await expect(page.locator('.ov-hubcard img')).toHaveCount(0)
       await expect(page.locator('.ov-npc')).toHaveCount(0)
       const log = await readLog(page)
@@ -611,7 +611,7 @@ const goAwayAndBack = async (page: Page) => {
   await expectCards(page)
 }
 
-const battleImg = (page: Page) => card(page, 'Run').locator('.ov-battle img')
+const battleImg = (page: Page) => card(page, 'At the table').locator('.ov-battle img')
 const battleSrc = (page: Page) => battleImg(page).evaluate((i: HTMLImageElement) => i.src)
 
 test.describe('images that change while the page is open (desktop)', () => {
@@ -620,7 +620,7 @@ test.describe('images that change while the page is open (desktop)', () => {
   test('a cloud-only map shows the placeholder, then the image once it is in the local record', async ({ page }) => {
     await openDemo(page)
     await putRows(page, { images: [imgRow('late-1', '', 800, 600, { storagePath: 'battlemaps/late.png' })], sceneImageId: 'late-1' })
-    await expect(card(page, 'Run').locator('.ov-battle')).toContainText('Map image not available on this device')
+    await expect(card(page, 'At the table').locator('.ov-battle')).toContainText('Map image not available on this device')
     await expect(battleImg(page)).toHaveCount(0)
 
     // The Battle Map page downloads the file into the same record (a Dexie write).
@@ -628,7 +628,7 @@ test.describe('images that change while the page is open (desktop)', () => {
     await withAppDb(page, `await db.images.update('late-1', { dataUrl: ${JSON.stringify(png)} })`)
     await goAwayAndBack(page) // the card remounts; the earlier "missing" was not remembered
     await expect(battleImg(page)).toBeVisible()
-    await expect(card(page, 'Run').locator('.ov-battle')).not.toContainText('not available')
+    await expect(card(page, 'At the table').locator('.ov-battle')).not.toContainText('not available')
     expect(await battleSrc(page)).toBe(png)
   })
 
@@ -690,7 +690,7 @@ test.describe('images that change while the page is open (desktop)', () => {
     // To an id with no record: the picture is gone at once and the placeholder shows.
     await withAppDb(page, `await db.scenes.update('demo-scene-stag', { imageId: 'swap-nope' })`)
     await expect(battleImg(page)).toHaveCount(0)
-    await expect(card(page, 'Run').locator('.ov-battle')).toContainText('Map image not available on this device')
+    await expect(card(page, 'At the table').locator('.ov-battle')).toContainText('Map image not available on this device')
   })
 
   test('a large SVG is shown as it is (not shrunk, not a placeholder)', async ({ page }) => {
@@ -725,7 +725,7 @@ test.describe('avatar fallbacks and the icon chunk (desktop)', () => {
     await page.reload()
     await expectCards(page)
     await expect(card(page, 'World & Lore').locator('.ov-npc img')).toHaveCount(4)
-    await expect(card(page, 'Run').locator('.ov-token img')).toHaveCount(4)
+    await expect(card(page, 'At the table').locator('.ov-token img')).toHaveCount(4)
     await page.waitForTimeout(800)
     expect(requested.filter((u) => /tokenIconPaths/.test(u))).toEqual([])
     await expect(page.locator('.ov-hubcard .ov-avatar-face svg')).toHaveCount(0)

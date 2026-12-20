@@ -210,8 +210,8 @@ test.describe('hub cards, populated (demo)', () => {
     await expect(prep.getByTestId('prep-previous')).toContainText('Session 3 — The Sunken Vault')
     await expect(prep.locator('.ov-tile', { hasText: 'Sessions' })).toContainText('3')
 
-    const run = card(page, 'Run')
-    await expect(run.getByRole('link', { name: 'Start Run Mode' })).toHaveAttribute('href', /\/run\/demo-campaign-0001$/)
+    const run = card(page, 'At the table')
+    await expect(run.getByRole('link', { name: 'Run session' })).toHaveAttribute('href', /\/run\/demo-campaign-0001$/)
     await expect(run.locator('.ov-tile', { hasText: 'Battle maps' })).not.toContainText('—')
     await expect(run.locator('.ov-tile', { hasText: 'Grid' })).toContainText('×')
 
@@ -236,7 +236,7 @@ test.describe('hub cards, populated (demo)', () => {
     await openDemo(page)
     await expect(page.locator('.ov-stats')).toHaveCount(0)
     const prep = (await card(page, 'Prep').boundingBox())!
-    const run = (await card(page, 'Run').boundingBox())!
+    const run = (await card(page, 'At the table').boundingBox())!
     const world = (await card(page, 'World & Lore').boundingBox())!
     expect(run.x).toBeGreaterThan(prep.x + prep.width - 1) // two columns
     expect(world.y).toBeGreaterThan(prep.y + prep.height - 1) // second row
@@ -278,10 +278,10 @@ test.describe('hub cards, empty campaign', () => {
     await expect(card(page, 'Prep').getByRole('link', { name: 'Log your first session' })).toBeVisible()
     await expect(card(page, 'Prep')).toContainText('3 pending')
 
-    await expect(card(page, 'Run')).toContainText('No battle map yet')
-    await expect(card(page, 'Run').getByRole('link', { name: 'Start Run Mode' })).toBeVisible()
-    await expect(card(page, 'Run').locator('.ov-tile', { hasText: 'Grid' })).toContainText('—')
-    await expect(card(page, 'Run')).not.toContainText('Ready to launch')
+    await expect(card(page, 'At the table')).toContainText('No battle map yet')
+    await expect(card(page, 'At the table').getByRole('link', { name: 'Run session' })).toBeVisible()
+    await expect(card(page, 'At the table').locator('.ov-tile', { hasText: 'Grid' })).toContainText('—')
+    await expect(card(page, 'At the table')).not.toContainText('Ready to launch')
 
     await expect(card(page, 'World & Lore')).toContainText('Your world is empty')
     await expect(card(page, 'World & Lore').locator('.ov-tile', { hasText: 'NPCs' })).toContainText('0')
@@ -336,7 +336,7 @@ test.describe('hub cards at 375px', () => {
 
     const toggle = (name: string) => page.locator('.ov-bento').getByRole('button', { name, exact: true })
     await expect(toggle('Prep')).toHaveAttribute('aria-expanded', 'true')
-    await expect(toggle('Run')).toHaveAttribute('aria-expanded', 'true')
+    await expect(toggle('At the table')).toHaveAttribute('aria-expanded', 'true')
     await expect(toggle('World & Lore')).toHaveAttribute('aria-expanded', 'false')
     await expect(toggle('Reference')).toHaveAttribute('aria-expanded', 'false')
 
@@ -345,7 +345,7 @@ test.describe('hub cards at 375px', () => {
 
     // One column: every card spans the same width and each sits below the previous one.
     const boxes = []
-    for (const n of ['Prep', 'Run', 'World & Lore', 'Reference']) boxes.push((await card(page, n).boundingBox())!)
+    for (const n of ['Prep', 'At the table', 'World & Lore', 'Reference']) boxes.push((await card(page, n).boundingBox())!)
     for (let i = 1; i < boxes.length; i++) {
       expect(boxes[i].x).toBeCloseTo(boxes[0].x, 0)
       expect(boxes[i].width).toBeCloseTo(boxes[0].width, 0)
@@ -353,7 +353,7 @@ test.describe('hub cards at 375px', () => {
     }
 
     // Cards stay inside the screen and the page does not scroll sideways.
-    for (const n of ['Prep', 'Run', 'World & Lore', 'Reference']) {
+    for (const n of ['Prep', 'At the table', 'World & Lore', 'Reference']) {
       const b = (await card(page, n).boundingBox())!
       expect(b.x).toBeGreaterThanOrEqual(0)
       expect(b.x + b.width).toBeLessThanOrEqual(376)

@@ -27,23 +27,23 @@ const span = (page: Page, name: string) => cellOf(page, name).evaluate((e) => ge
 
 test('WebKit: drag a card to the top, saved through a reload', async ({ page }) => {
   await setup(page)
-  const from = await centre(page.getByRole('button', { name: /^Drag Run to a new place/ }))
+  const from = await centre(page.getByRole('button', { name: /^Drag At the table to a new place/ }))
   const world = (await cellOf(page, 'World overview').boundingBox())!
   await page.mouse.move(from.x, from.y)
   await page.mouse.down()
   await page.mouse.move(world.x + 200, world.y + 10, { steps: 10 })
   await expect(page.locator('.ov-drop-indicator')).toBeVisible()
   await page.mouse.up()
-  await expect.poll(async () => (await titles(page))[0]).toBe('Run')
+  await expect.poll(async () => (await titles(page))[0]).toBe('At the table')
   await page.reload()
   await expect(page.locator('.ov-hubcard')).toHaveCount(4)
   const first = await page.locator('.ov-bento > .ov-cell').first().locator('h3').first().textContent()
-  expect(first?.trim()).toBe('Run')
+  expect(first?.trim()).toBe('At the table')
 })
 
 test('WebKit: Escape cancels a drag, and the resize handle snaps and saves', async ({ page }) => {
   await setup(page)
-  const from = await centre(page.getByRole('button', { name: /^Drag Run to a new place/ }))
+  const from = await centre(page.getByRole('button', { name: /^Drag At the table to a new place/ }))
   const world = (await cellOf(page, 'World overview').boundingBox())!
   await page.mouse.move(from.x, from.y)
   await page.mouse.down()
@@ -52,7 +52,7 @@ test('WebKit: Escape cancels a drag, and the resize handle snaps and saves', asy
   await page.keyboard.press('Escape')
   await expect(page.locator('.ov-drag-ghost')).toHaveCount(0)
   await page.mouse.up()
-  expect((await titles(page))[3]).toBe('Run')
+  expect((await titles(page))[3]).toBe('At the table')
 
   const h = await centre(page.getByRole('button', { name: /^Resize Recent sessions,/ }))
   const grid = (await page.locator('.ov-bento').boundingBox())!

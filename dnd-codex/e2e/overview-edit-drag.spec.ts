@@ -14,7 +14,7 @@ declare global {
   }
 }
 
-const DEFAULT_ORDER = ['World overview', 'Next session', 'Prep', 'Run', 'World & Lore', 'Reference', 'Recent sessions', 'Links and Voice', 'Prep checklist', 'Recently edited']
+const DEFAULT_ORDER = ['World overview', 'Next session', 'Prep', 'At the table', 'World & Lore', 'Reference', 'Recent sessions', 'Links and Voice', 'Prep checklist', 'Recently edited']
 
 test.describe('drag and snap maths (pure)', () => {
   const cell = (id: string, x: number, y: number, w: number, h = 100): CellRect => ({ id, x, y, w, h })
@@ -144,12 +144,12 @@ test.describe('pointer drag (desktop)', () => {
     await edit(page)
     // Drag World & Lore onto the left half of Run: the rows become Prep + Lore, then Run + Reference.
     const from = await centre(grip(page, 'World & Lore'))
-    const run = (await cellOf(page, 'Run').boundingBox())!
+    const run = (await cellOf(page, 'At the table').boundingBox())!
     await page.mouse.move(from.x, from.y)
     await page.mouse.down()
     await page.mouse.move(run.x + 30, run.y + run.height / 2, { steps: 12 })
     await page.mouse.up()
-    expect((await titles(page)).slice(2, 6)).toEqual(['Prep', 'World & Lore', 'Run', 'Reference'])
+    expect((await titles(page)).slice(2, 6)).toEqual(['Prep', 'World & Lore', 'At the table', 'Reference'])
     // Prep and Lore now share a row at equal height: the rows reflowed without a jump or a collapse.
     const a = (await cellOf(page, 'Prep').boundingBox())!
     const b = (await cellOf(page, 'World & Lore').boundingBox())!
@@ -370,7 +370,7 @@ test.describe('release before the last animation frame', () => {
   test('a move drop uses the release point', async ({ page }) => {
     await createCampaign(page)
     await edit(page)
-    const from = await centre(grip(page, 'Run'))
+    const from = await centre(grip(page, 'At the table'))
     const world = (await cellOf(page, 'World overview').boundingBox())!
     await page.mouse.move(from.x, from.y)
     await page.mouse.down()
@@ -380,6 +380,6 @@ test.describe('release before the last animation frame', () => {
     })
     await page.mouse.move(world.x + 200, world.y + 10, { steps: 6 })
     await page.mouse.up()
-    await expect.poll(async () => (await titles(page))[0]).toBe('Run')
+    await expect.poll(async () => (await titles(page))[0]).toBe('At the table')
   })
 })

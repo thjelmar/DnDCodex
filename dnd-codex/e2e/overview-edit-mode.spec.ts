@@ -13,7 +13,7 @@ declare global {
   }
 }
 
-const DEFAULT_ORDER = ['World overview', 'Next session', 'Prep', 'Run', 'World & Lore', 'Reference', 'Recent sessions', 'Links and Voice', 'Prep checklist', 'Recently edited']
+const DEFAULT_ORDER = ['World overview', 'Next session', 'Prep', 'At the table', 'World & Lore', 'Reference', 'Recent sessions', 'Links and Voice', 'Prep checklist', 'Recently edited']
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
@@ -95,7 +95,7 @@ test.describe('Overview edit mode (desktop)', () => {
     const later = page.getByRole('button', { name: /^Move Prep later/ })
     await later.focus()
     await page.keyboard.press('ArrowRight')
-    expect((await toolbarNames(page)).slice(2, 5)).toEqual(['Run', 'Prep', 'World & Lore'])
+    expect((await toolbarNames(page)).slice(2, 5)).toEqual(['At the table', 'Prep', 'World & Lore'])
     await expect(live(page)).toContainText('Prep moved to position 4 of 10')
     await expect(page.getByRole('button', { name: /^Move Prep later/ })).toBeFocused()
     await page.keyboard.press('End')
@@ -149,7 +149,7 @@ test.describe('Overview edit mode (desktop)', () => {
     expect(await toolbarNames(page)).not.toContain('Prep')
     await expect(live(page)).toContainText('Prep hidden')
     // Focus moved to the next card's controls, not lost.
-    await expect(page.getByRole('button', { name: /^Move Run earlier/ })).toBeFocused()
+    await expect(page.getByRole('button', { name: /^Move At the table earlier/ })).toBeFocused()
     await expect.poll(async () => (await storedIds(page))?.hidden).toEqual(['counts', 'prep'])
 
     await page.getByRole('button', { name: /^Add card \(2\)/ }).click()
@@ -194,7 +194,7 @@ test.describe('Overview edit mode (desktop)', () => {
   test('Tab order equals visual order after edits, in edit mode and after Done', async ({ page }) => {
     await createCampaign(page)
     await startEditing(page)
-    await page.getByRole('button', { name: /^Make Run wider/ }).click() // 12: Run now has its own row
+    await page.getByRole('button', { name: /^Make At the table wider/ }).click() // 12: Run now has its own row
     await page.getByRole('button', { name: /^Move Recent sessions earlier/ }).click()
     await page.getByRole('button', { name: /^Move Recent sessions earlier/ }).click()
     const expected = await toolbarNames(page)
@@ -247,9 +247,9 @@ test.describe('Overview edit mode (phone and tablet)', () => {
       expect(box.height).toBeGreaterThanOrEqual(43.5)
       expect(box.width).toBeGreaterThanOrEqual(43.5)
       await page.getByRole('button', { name: /^Move Prep later/ }).click()
-      expect((await toolbarNames(page)).slice(2, 4)).toEqual(['Run', 'Prep'])
-      await page.getByRole('button', { name: 'Hide Run', exact: true }).click()
-      expect(await toolbarNames(page)).not.toContain('Run')
+      expect((await toolbarNames(page)).slice(2, 4)).toEqual(['At the table', 'Prep'])
+      await page.getByRole('button', { name: 'Hide At the table', exact: true }).click()
+      expect(await toolbarNames(page)).not.toContain('At the table')
       const overflow = await page.evaluate(() => { const el = document.querySelector('.main') as HTMLElement; return el.scrollWidth - el.clientWidth })
       expect(overflow).toBeLessThanOrEqual(0)
       // Tab order in edit mode equals the DOM (and, on one column, the visual) order.
@@ -273,7 +273,7 @@ test.describe('Overview edit mode (demo)', () => {
     await page.goto('/#/campaign/demo-campaign-0001')
     await expect(page.locator('.ov-hubcard')).toHaveCount(4)
     await startEditing(page)
-    await page.getByRole('button', { name: 'Hide Run', exact: true }).click()
+    await page.getByRole('button', { name: 'Hide At the table', exact: true }).click()
     await page.getByRole('button', { name: 'Done' }).click()
     await expect(page.locator('.ov-hubcard')).toHaveCount(3)
     expect(await storedIds(page)).toBeNull() // nothing saved

@@ -425,7 +425,7 @@ export function useDmLiveScene(
   async function show() {
     if (!user) return
     if (!sessionLive) {
-      setError('Start a live session in Run mode first — players see battle maps during a session.')
+      setError('Start a live session first, using the Run session button — players see battle maps during a session.')
       return
     }
     setBusy(true)

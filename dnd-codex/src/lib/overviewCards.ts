@@ -40,7 +40,7 @@ export const CARDS: CardDef[] = [
   { id: 'next', title: 'Next session', blurb: "The next session's date, time and RSVP summary.", defaultSpan: 12, minSpan: 6 },
   { id: 'counts', title: 'Counts', blurb: 'Sessions, world notes, NPCs, locations, items and roll tables at a glance.', defaultSpan: 12, minSpan: 6, defaultHidden: true },
   { id: 'prep', title: 'Prep', blurb: 'Last session recap, planning, and prep counts.', defaultSpan: 6, minSpan: 4 },
-  { id: 'run', title: 'Run', blurb: 'Start Run Mode and see the latest battle map.', defaultSpan: 6, minSpan: 4 },
+  { id: 'run', title: 'At the table', blurb: 'Start your session and see the latest battle map.', defaultSpan: 6, minSpan: 4 },
   { id: 'lore', title: 'World & Lore', blurb: 'NPCs, locations, world notes and families.', defaultSpan: 6, minSpan: 4 },
   { id: 'reference', title: 'Reference', blurb: 'Newest items, roll tables and tags.', defaultSpan: 6, minSpan: 4 },
   { id: 'recent-sessions', title: 'Recent sessions', blurb: 'The last few sessions you logged.', defaultSpan: 8, minSpan: 4 },
