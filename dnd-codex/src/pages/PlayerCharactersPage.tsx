@@ -67,7 +67,7 @@ export function PlayerCharactersPage() {
   return (
     <div className="content player-page">
       <PlayerNav campaignId={campaign.id} />
-      <h1 className="mb-0">Characters</h1>
+      <h1 className="mb-0">My sheet</h1>
       <div className="subtitle" style={{ marginBottom: 16 }}>
         Your characters in {campaign.name}. The one marked active shows in live sessions.{' '}
         <Link to="/characters">All your characters</Link>

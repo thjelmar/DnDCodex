@@ -97,8 +97,7 @@ async function openInvite(page: Page, userId: string, ownerId: string) {
   await signIn(page, userId)
   await page.goto('/')
   await seed(page, 'campaigns', campaignRow({}))
-  await page.goto(`/#/campaign/${CAMP}`)
-  await page.getByRole('button', { name: 'Invite players' }).click()
+  await page.goto(`/#/campaign/${CAMP}/players`)
   await expect(page.getByText('Robin')).toBeVisible()
   return cloud
 }

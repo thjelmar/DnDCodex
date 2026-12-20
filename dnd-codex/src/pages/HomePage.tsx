@@ -10,6 +10,9 @@ import { useAuth } from '../auth/AuthProvider'
 import { JoinCampaignModal } from '../auth/JoinCampaignModal'
 import { AddPlayerCampaignModal } from '../components/AddPlayerCampaignModal'
 import { todayISODate } from '../lib/format'
+import { ROLE_CHIP, ROLE_GROUP, campaignBase, groupByRole } from '../lib/menu'
+import { pinSlot } from '../lib/campaignPins'
+import { useCampaignPins } from '../lib/useCampaignPins'
 import { enterDemo, isDemo, demoGuard, DEMO_PLAYER_CAMPAIGN_ID } from '../lib/demo'
 import { isPreviewSite } from '../lib/previewSite'
 import type { Campaign } from '../db/types'
@@ -27,7 +30,7 @@ const FEATURES: { icon: IconName; title: string; text: string }[] = [
 ]
 
 const isPlayer = (c: Campaign) => c.role === 'player'
-const routeFor = (c: Campaign) => (isPlayer(c) ? `/player/${c.id}` : `/campaign/${c.id}`)
+const routeFor = campaignBase
 
 /** "Friday, Oct 17 at 7:00 PM" (date only when no time is set). */
 function formatWhen(date: string, time?: string | null): string {
@@ -60,6 +63,8 @@ export function HomePage() {
   const { profile, user, configured, signIn } = useAuth()
   const all = useLiveQuery(() => db.campaigns.orderBy('updatedAt').reverse().toArray(), [])
 
+  const pins = useCampaignPins()
+
   const [creating, setCreating] = useState(false)
   const [joinOpen, setJoinOpen] = useState(false)
   const [addOpen, setAddOpen] = useState(false)
@@ -69,7 +74,7 @@ export function HomePage() {
   const [summary, setSummary] = useState('')
   const [color, setColor] = useState(COLORS[0])
 
-  // The "New Campaign" sidebar link routes here with ?new=1 to open the dialog.
+  // The switcher's "New campaign" routes here with ?new=1 to open the dialog.
   const [searchParams, setSearchParams] = useSearchParams()
   useEffect(() => {
     if (searchParams.get('new') === '1') {
@@ -179,7 +184,7 @@ export function HomePage() {
 
   // ---- Empty state: the universal welcome hero (no campaigns at all) ----
   // A campaign the player was removed from keeps their notes, so it must stay reachable.
-  if (active.length === 0 && !archived.some((c) => c.removedFromCampaignId)) {
+  if (active.length === 0 && archived.length === 0) {
     return (
       <div className="content home">
         <div className="home-hero">
@@ -260,15 +265,17 @@ export function HomePage() {
         </button>
       )}
 
-      <div className="home-seclbl">Your campaigns</div>
+      {groupByRole(active, pins).map((g) => (
+      <section key={g.slot}>
+      <div className="home-seclbl">{ROLE_GROUP[g.slot]}</div>
       <div className="home-campaigns">
-        {active.map((c) => (
+        {g.campaigns.map((c) => (
           // The pin sits beside the card, not inside it: a button can't hold a button.
           <div key={c.id} className="home-ccard-wrap">
           <button className="home-ccard" onClick={() => navigate(routeFor(c))}>
             <div className="home-ccard-top">
               <span className="home-dot" style={{ background: c.color }} />
-              <span className={`home-badge ${isPlayer(c) ? 'pl' : 'dm'}`}>{isPlayer(c) ? 'Player' : 'DM'}</span>
+              <span className={`home-badge ${isPlayer(c) ? 'pl' : 'dm'}`}>{ROLE_CHIP[pinSlot(c)]}</span>
             </div>
             <h3>{c.name}</h3>
             <div className="home-ccard-meta">
@@ -283,6 +290,11 @@ export function HomePage() {
           <PinButton campaign={c} />
           </div>
         ))}
+      </div>
+      </section>
+      ))}
+
+      <div className="home-campaigns home-new">
         <button className="home-ccard add" onClick={demoGuard(() => setCreating(true))}>
           <Icon name="plus" size={24} color="inherit" />
           <span>New or join a campaign</span>
@@ -304,7 +316,7 @@ export function HomePage() {
               <button key={c.id} className="home-ccard" style={{ opacity: 0.6 }} onClick={() => navigate(routeFor(c))}>
                 <div className="home-ccard-top">
                   <span className="home-dot" style={{ background: c.color }} />
-                  <span className={`home-badge ${isPlayer(c) ? 'pl' : 'dm'}`}>{isPlayer(c) ? 'Player' : 'DM'}</span>
+                  <span className={`home-badge ${isPlayer(c) ? 'pl' : 'dm'}`}>{ROLE_CHIP[pinSlot(c)]}</span>
                 </div>
                 <h3>{c.name}</h3>
                 <div className="home-ccard-meta">

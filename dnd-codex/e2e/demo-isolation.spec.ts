@@ -16,6 +16,7 @@ function surfaces(id: string): { name: string; hash: string }[] {
     { name: 'NPCs', hash: `#/campaign/${id}/npcs` },
     { name: 'locations', hash: `#/campaign/${id}/locations` },
     { name: 'battle map', hash: `#/campaign/${id}/battlemap` },
+    { name: 'joined players', hash: `#/campaign/${id}/players` },
     { name: 'run mode', hash: `#/run/${id}` },
     { name: 'player notes', hash: `#/player/${id}` },
     { name: 'player session', hash: `#/player/${id}/session` },

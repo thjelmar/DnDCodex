@@ -37,10 +37,12 @@ for (const size of LANDSCAPE) {
     test('the campaign header is one 38px row with every destination reachable', async ({ page }) => {
       await openDemo(page, size, `campaign/${CAMPAIGN}/npcs`)
       expect(await headHeight(page)).toBeLessThanOrEqual(40)
-      const all = page.getByRole('link', { name: 'All campaigns' })
+      // The way home is the logo in the top bar (T-269).
+      const all = page.locator('.topbar-brand')
       const b = (await all.boundingBox())!
       expect(b.width).toBeGreaterThanOrEqual(37.5)
       expect(b.height).toBeGreaterThanOrEqual(37.5)
+      await page.locator('.main').evaluate((el) => el.scrollTo(0, 0))
       await expect(page.locator('.camp-crumb-name')).toBeVisible()
       await expect(page.locator('.camp-crumb-page')).toHaveText('NPCs')
       const run = (await page.getByRole('link', { name: /Run session/ }).boundingBox())!
@@ -110,7 +112,7 @@ test('portrait phone and a touch tablet keep one Overview column and the old hea
   await openDemo(page, { width: 390, height: 844 }, `campaign/${CAMPAIGN}`)
   await expect(page.locator('.ov-cell').first()).toBeVisible()
   expect(await columnCount(page)).toBe(1)
-  await expect(page.locator('.camp-crumb-label')).toBeVisible()
+  await expect(page.locator('.camp-crumb')).toBeVisible()
   await noSideScroll(page)
   await page.setViewportSize({ width: 820, height: 1180 })
   expect(await columnCount(page)).toBe(1)
@@ -118,7 +120,7 @@ test('portrait phone and a touch tablet keep one Overview column and the old hea
 
 test.describe('desktop', () => {
   test.use({ isMobile: false, hasTouch: false })
-  test('keeps the span layout and the text back link', async ({ page }) => {
+  test('keeps the span layout', async ({ page }) => {
     await openDemo(page, { width: 1024, height: 768 }, `campaign/${CAMPAIGN}`)
     await expect(page.locator('.ov-cell').first()).toBeVisible()
     const w = await page.evaluate(() => {
@@ -126,6 +128,5 @@ test.describe('desktop', () => {
       return Array.from(document.querySelectorAll('.ov-cell')).map((c) => c.getBoundingClientRect().width / g)
     })
     expect(w.some((x) => x < 0.9)).toBe(true) // a card narrower than the full width, as the spans say
-    await expect(page.locator('.camp-crumb-label')).toBeVisible()
   })
 })

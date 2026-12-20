@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useAuth } from './AuthProvider'
 import {
   enableCampaignSharing,
@@ -13,11 +13,10 @@ import { Icon } from '../components/Icon'
 import { relativeTime, formatDate } from '../lib/format'
 
 /**
- * DM-side control for the campaign header: a compact "Invite players" button that
- * opens a small popover to generate / show / copy the join code. Only appears
- * when signed in (sharing needs accounts).
+ * DM side of Players › Joined: generate / show / copy the join code, and the list of
+ * players who joined. Sharing needs accounts, so signed out it only says so.
  */
-export function InvitePlayers({ campaign }: { campaign: { id: string; name: string } }) {
+export function PlayersPanel({ campaign }: { campaign: { id: string; name: string } }) {
   const { configured, user } = useAuth()
   const [code, setCode] = useState<string | null>(null)
   const [ownerId, setOwnerId] = useState<string | null>(null)
@@ -25,8 +24,6 @@ export function InvitePlayers({ campaign }: { campaign: { id: string; name: stri
   const [copied, setCopied] = useState(false)
   const [linkCopied, setLinkCopied] = useState(false)
   const [error, setError] = useState('')
-  const [open, setOpen] = useState(false)
-  const wrapRef = useRef<HTMLDivElement>(null)
   const confirm = useConfirm()
 
   // If this campaign is already registered, know its code straight away.
@@ -45,26 +42,13 @@ export function InvitePlayers({ campaign }: { campaign: { id: string; name: stri
     }
   }, [campaign.id, user])
 
-  // Close the popover on outside click / Escape.
-  useEffect(() => {
-    if (!open) return
-    // A confirmation dialog opened from here renders into <body>: using it
-    // mustn't count as leaving the popover.
-    const onDown = (e: MouseEvent) => {
-      if ((e.target as Element).closest?.('.modal-backdrop')) return
-      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(false)
-    }
-    const onKey = (e: KeyboardEvent) =>
-      e.key === 'Escape' && !document.querySelector('.modal-backdrop') && setOpen(false)
-    document.addEventListener('mousedown', onDown)
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('mousedown', onDown)
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [open])
-
-  if (!configured || !user) return null
+  if (!configured || !user) {
+    return (
+      <p className="muted" data-testid="players-signed-out">
+        {configured ? 'Sign in to invite players and see who has joined.' : 'Inviting players needs an account, which this copy of the app doesn’t have set up.'}
+      </p>
+    )
+  }
 
   const isOwner = ownerId === user.id
 
@@ -139,29 +123,8 @@ export function InvitePlayers({ campaign }: { campaign: { id: string; name: stri
   }
 
   return (
-    <div ref={wrapRef} className="invite-wrap">
-      <button
-        className="btn small"
-        onClick={() => setOpen((o) => !o)}
-        title="Generate a join code so players can link their accounts to this campaign."
-      >
-        <Icon name="key" size={14} /> Invite players
-      </button>
-
-      {open && (
-        <div
-          className="card invite-pop"
-          style={{
-            zIndex: 50,
-            padding: 12,
-            cursor: 'default',
-            textAlign: 'left',
-            boxShadow: '0 8px 24px rgba(0,0,0,0.35)',
-          }}
-        >
-          <div className="sidebar-heading" style={{ margin: '0 0 8px' }}>
-            Invite players
-          </div>
+    <div className="card invite-card">
+          <h3 style={{ marginTop: 0 }}>Invite players</h3>
           {code ? (
             <>
               <p className="faint" style={{ fontSize: 12, marginTop: 0, marginBottom: 8 }}>
@@ -220,8 +183,6 @@ export function InvitePlayers({ campaign }: { campaign: { id: string; name: stri
               {error}
             </div>
           )}
-        </div>
-      )}
     </div>
   )
 }
@@ -229,7 +190,7 @@ export function InvitePlayers({ campaign }: { campaign: { id: string; name: stri
 /**
  * The roster of players who've linked their account to this campaign, newest
  * last, each with when they joined — so the DM can see who's in and chase anyone
- * who was invited but hasn't joined yet. Fetched each time the popover opens, so
+ * who was invited but hasn't joined yet. Fetched each time the page opens, so
  * it reflects the current roster. The DM's own 'dm' membership is left out; this
  * is the players' list.
  */
@@ -298,7 +259,7 @@ function MemberList({
       ) : players.length === 0 ? (
         <p className="faint mb-0" style={{ fontSize: 12 }}>No players have joined yet.</p>
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 220, overflowY: 'auto' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           {players.map((m) => (
             <div key={m.userId} className="row" style={{ gap: 8, alignItems: 'center', minWidth: 0 }}>
               {m.avatarUrl ? (
