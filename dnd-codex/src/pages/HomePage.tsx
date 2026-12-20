@@ -11,6 +11,7 @@ import { JoinCampaignModal } from '../auth/JoinCampaignModal'
 import { AddPlayerCampaignModal } from '../components/AddPlayerCampaignModal'
 import { todayISODate } from '../lib/format'
 import { enterDemo, isDemo, demoGuard, DEMO_PLAYER_CAMPAIGN_ID } from '../lib/demo'
+import { isPreviewSite } from '../lib/previewSite'
 import type { Campaign } from '../db/types'
 
 const COLORS = ['#7c3aed', '#db2777', '#0891b2', '#ca8a04', '#16a34a', '#dc2626', '#2563eb']
@@ -241,6 +242,19 @@ export function HomePage() {
             <div className="home-next-lbl">Demo</div>
             <div className="home-next-line">Try the player side in a faux live session</div>
             <div className="faint" style={{ fontSize: 13 }}>Open the session as a player and use the Demo controls to play the DM.</div>
+          </div>
+          <span className="home-next-go"><Icon name="chevron-right" size={18} color="inherit" /></span>
+        </button>
+      )}
+
+      {/* Dev site and previews only: the welcome screen's demo button is gone once
+          campaigns are saved. The demo uses its own database, so they stay as they are. */}
+      {isPreviewSite() && !isDemo() && (
+        <button className="home-next" data-testid="preview-demo-entry" onClick={() => enterDemo()}>
+          <div>
+            <div className="home-next-lbl">Dev site</div>
+            <div className="home-next-line">Try the live demo</div>
+            <div className="faint" style={{ fontSize: 13 }}>Sample data. Your saved campaigns stay as they are.</div>
           </div>
           <span className="home-next-go"><Icon name="chevron-right" size={18} color="inherit" /></span>
         </button>
