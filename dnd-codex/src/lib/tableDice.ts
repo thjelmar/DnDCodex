@@ -34,14 +34,14 @@ export interface TableHost {
 export interface TableState {
   connected: boolean
   isDm: boolean
-  /** The DM's private-roll switch. Off by default. */
+  /** The DM's private-roll switch. On by default; it only ever applies to the DM. */
   privateRolls: boolean
   rolls: TableRoll[]
 }
 
 let host: TableHost | null = null
 let sessionKey: string | null = null
-let state: TableState = { connected: false, isDm: false, privateRolls: false, rolls: [] }
+let state: TableState = { connected: false, isDm: false, privateRolls: true, rolls: [] }
 const listeners = new Set<() => void>()
 const sendLog: number[] = []
 const recvLog = new Map<string, number[]>()
@@ -66,7 +66,7 @@ export function connectTable(next: TableHost): () => void {
     recvLog.clear()
   }
   host = next
-  set({ connected: true, isDm: next.isDm, ...(fresh ? { rolls: [], privateRolls: false } : {}) })
+  set({ connected: true, isDm: next.isDm, ...(fresh ? { rolls: [], privateRolls: true } : {}) })
   return () => {
     if (host !== next) return
     host = null

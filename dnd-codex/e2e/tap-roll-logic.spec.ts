@@ -106,6 +106,7 @@ test.describe('rolling', () => {
 
   test('in a live session a tap is shared with its label, and a private roll is not sent', () => {
     const sent = connect(true)
+    setPrivateRolls(false)
     Math.random = () => 0.5
     rollD20('DEX save', 5)
     rollDamage('Rapier damage', '1d8+3')

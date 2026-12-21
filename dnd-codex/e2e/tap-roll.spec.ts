@@ -229,6 +229,9 @@ test('a stat block rolled in a live session reaches the table, and a private rol
     await dm.getByTitle('Peek').first().click()
     await expect(dm.locator('.sb')).toBeVisible()
   }
+  // A new DM session starts private; turn it off so this roll reaches the table.
+  await expect(dm.getByLabel('Private rolls')).toBeChecked()
+  await dm.getByLabel('Private rolls').uncheck()
   await peek()
   await tap(dm, 'Goblin Boss: Scimitar hit', 4)
   await expect(player.getByTestId('table-roll').first()).toContainText('Goblin Boss: Scimitar hit')

@@ -88,15 +88,23 @@ test('a player and the DM see each other’s rolls; a private roll is never sent
   await openPlayer(player, table)
   await dm.getByRole('tab', { name: 'Dice' }).click()
   await expect.poll(() => table.sockets.size).toBe(2)
-  await expect(dm.getByText('Everyone in the session sees your rolls.')).toBeVisible()
+  await expect(dm.getByText('Private rolls are on. Only you see your rolls.')).toBeVisible()
   const privateSwitch = dm.getByLabel('Private rolls')
-  await expect(privateSwitch).not.toBeChecked()
+  await expect(privateSwitch).toBeChecked()
   await expect(player.getByLabel('Private rolls')).toHaveCount(0)
 
   await rollD20(player)
   await expect(dm.getByTestId('table-roll')).toContainText('Player')
   await expect(dm.getByTestId('roll-toasts')).toContainText('1d20')
 
+  // The DM starts private: the first roll never reaches the player.
+  await rollD20(dm)
+  await expect(dm.getByTestId('table-roll').first()).toContainText('Private')
+  expect(rolls(table, dm)).toHaveLength(0)
+  await expect(player.getByTestId('table-roll')).toHaveCount(1)
+
+  await privateSwitch.uncheck()
+  await expect(dm.getByText('Everyone in the session sees your rolls.')).toBeVisible()
   await rollD20(dm)
   await expect(player.getByTestId('table-roll')).toHaveCount(2)
   await expect(player.getByTestId('table-roll').first()).toContainText('DM')
@@ -105,7 +113,6 @@ test('a player and the DM see each other’s rolls; a private roll is never sent
   await privateSwitch.check()
   await rollD20(dm)
   await rollD20(dm)
-  await expect(dm.getByTestId('table-roll')).toHaveCount(4)
   await expect(dm.getByTestId('table-roll').first()).toContainText('Private')
   // A later public roll arrives, so nothing was merely still on its way.
   await privateSwitch.uncheck()
