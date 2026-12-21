@@ -6563,3 +6563,38 @@ a.player-character-card { text-decoration: none; color: inherit; }
 @media (max-width: 820px) and (orientation: portrait) {
   .app[data-demo] .sidebar { top: calc(54px + var(--demo-h)); }
 }
+
+/* ── Tap to roll from sheets and stat blocks (T-267) ─────────────────────────── */
+.tap-roll-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.tap-roll-bar-label { font-size: 12px; color: var(--text-dim); white-space: nowrap; }
+.tap-roll-bar .dice-mode { flex: 1; max-width: 280px; }
+.tap-roll-bar .dice-mode button { min-height: 44px; }
+.tap-roll { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 0 8px; background: transparent; border: 1px solid var(--border); border-radius: 8px; color: var(--accent); font: inherit; font-weight: 700; font-variant-numeric: tabular-nums; cursor: pointer; touch-action: manipulation; }
+.tap-roll:hover { background: var(--bg-elev-2); border-color: var(--accent); }
+.tap-roll:active { background: var(--accent-strong); color: white; }
+.char-ability-mod.tap-roll { font-size: 16px; }
+.char-skill-bonus.tap-roll { text-align: center; }
+.t2-atk { grid-template-columns: minmax(0, 1.6fr) 56px minmax(0, 1.4fr) minmax(0, 1.6fr); align-items: center; }
+button.t2-atk-dmg { justify-content: flex-start; text-align: left; font-weight: 400; color: var(--text); overflow-wrap: anywhere; }
+button.t2-atk-hit { min-width: 0; }
+.cv-abilities { gap: 4px; }
+.cv-ability { padding: 6px 2px; gap: 3px; }
+.cv-ability .tap-roll { width: 100%; min-width: 0; padding: 0 2px; }
+.cv-ab-mod.tap-roll { font-size: 14px; color: var(--text); }
+.cv-ab-save.tap-roll { font-size: 11px; color: var(--accent); font-weight: 600; }
+.cv-skill-chips, .sb-skill-chips { display: inline-flex; flex-wrap: wrap; gap: 6px; vertical-align: middle; margin-top: 4px; }
+.cv-skill.tap-roll, .sb-skill.tap-roll { font-weight: 500; font-size: 13px; color: var(--text); }
+.sb-abilities { gap: 2px; }
+.sb-ability { padding: 6px 0; }
+.sb-ab-mods { flex-direction: column; gap: 4px; }
+.sb-roll.tap-roll { width: 100%; min-width: 0; padding: 0 2px; font-size: 13px; color: var(--text); font-weight: 500; }
+.sb-roll.tap-roll.sb-save-prof { color: var(--accent); font-weight: 700; }
+.sb-entry-main { flex: 1; min-width: 0; }
+.sb-entry-rolls { display: flex; flex-wrap: wrap; gap: 8px; margin: 2px 0 8px; }
+.sb-entry-roll.tap-roll { font-size: 13px; }
+.tap-roll-toast { position: fixed; left: 50%; bottom: calc(20px + var(--sab)); transform: translateX(-50%); z-index: 1300; display: flex; align-items: center; gap: 10px; max-width: calc(100vw - 24px - var(--sal) - var(--sar)); padding: 8px 18px; background: var(--bg-elev-2); border: 1px solid var(--accent); border-radius: 22px; box-shadow: var(--shadow); font-size: 13px; cursor: pointer; }
+.tap-roll-total { font-family: var(--serif); font-size: 28px; line-height: 1; color: var(--accent); }
+.tap-roll-text { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; min-width: 0; overflow-wrap: anywhere; }
+.tap-roll-kept { font-weight: 700; color: var(--text); }
+.tap-roll-dropped { opacity: 0.45; text-decoration: line-through; }
+@media (max-width: 640px) { .t2-atk { grid-template-columns: 1fr 56px minmax(0, 1fr); } }

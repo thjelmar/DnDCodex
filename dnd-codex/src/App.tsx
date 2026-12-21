@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, Suspense, Component, type ReactNode, type 
 import { HashRouter, Routes, Route, Link, Navigate, useParams, useLocation, useNavigate } from 'react-router-dom'
 import { SearchPalette } from './components/SearchPalette'
 import { DiceRoller } from './components/DiceRoller'
+import { TapRollToast } from './components/TapRoll'
 import { ConfirmProvider } from './components/ConfirmDialog'
 import { AuthProvider, DemoPlayerAuth, useAuth } from './auth/AuthProvider'
 import { SyncProvider } from './auth/SyncProvider'
@@ -319,6 +320,7 @@ export function App() {
         <PendingJoinResume />
         <SearchPalette open={searchOpen} onClose={() => setSearchOpen(false)} />
         <DiceRoller open={diceOpen} onClose={() => setDiceOpen(false)} />
+        <TapRollToast />
         {switcherOpen && (
           <CampaignSwitcher onClose={() => setSwitcherOpen(false)} onAddPlayerCampaign={() => setAddPlayerOpen(true)} />
         )}
