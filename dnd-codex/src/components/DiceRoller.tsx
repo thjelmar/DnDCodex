@@ -102,7 +102,7 @@ export function DicePanel({ compact = false }: { compact?: boolean }) {
             </label>
           )}
           <span className="faint">
-            {table.isDm && table.privateRolls ? 'Only you see your rolls.' : 'Everyone in the session sees your rolls.'}
+            {table.isDm && table.privateRolls ? 'Private rolls are on. Only you see your rolls.' : 'Everyone in the session sees your rolls.'}
           </span>
         </div>
       )}

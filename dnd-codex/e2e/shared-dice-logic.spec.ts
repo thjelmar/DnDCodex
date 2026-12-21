@@ -68,8 +68,7 @@ test.describe('the table', () => {
 
   test('never sends a private DM roll', () => {
     const sent = connect({ isDm: true })
-    expect(getTable().privateRolls).toBe(false)
-    setPrivateRolls(true)
+    expect(getTable().privateRolls).toBe(true)
     shareRoll(roll())
     expect(sent).toHaveLength(0)
     expect(getTable().rolls[0].state).toBe('private')
@@ -80,15 +79,25 @@ test.describe('the table', () => {
 
   test('keeps the private switch and the rolls for the same session, and resets them for a new one', () => {
     connect({ isDm: true, key: 'k1' })
-    setPrivateRolls(true)
+    setPrivateRolls(false)
     shareRoll(roll())
     stops.splice(0).forEach((s) => s())
     expect(getTable().connected).toBe(false)
     connect({ isDm: true, key: 'k1' })
-    expect(getTable()).toMatchObject({ privateRolls: true })
+    expect(getTable()).toMatchObject({ privateRolls: false })
     expect(getTable().rolls).toHaveLength(1)
     connect({ isDm: true, key: 'k2' })
-    expect(getTable()).toMatchObject({ privateRolls: false, rolls: [] })
+    expect(getTable()).toMatchObject({ privateRolls: true, rolls: [] })
+  })
+
+  test('a new DM session starts private, and a player roll is always shared', () => {
+    const dmSent = connect({ isDm: true, key: 'fresh' })
+    expect(getTable().privateRolls).toBe(true)
+    shareRoll(roll())
+    expect(dmSent).toHaveLength(0)
+    const playerSent = connect({ isDm: false, key: 'player' })
+    shareRoll(roll())
+    expect(playerSent).toHaveLength(1)
   })
 
   test('does nothing with no live session', () => {
