@@ -11,6 +11,9 @@ import {
 import { useConfirm } from '../components/ConfirmDialog'
 import { Icon } from '../components/Icon'
 import { relativeTime, formatDate } from '../lib/format'
+import { getSharedCharacters } from './sharedCharacters'
+import { sharedClassLine, type SharedCharacter } from '../lib/sharedCharacter'
+import { SharedCharacterDialog } from '../components/SharedCharacterDialog'
 
 /**
  * DM side of Players › Joined: generate / show / copy the join code, and the list of
@@ -206,6 +209,8 @@ function MemberList({
   const [members, setMembers] = useState<Member[] | null>(null)
   const [failed, setFailed] = useState(false)
   const [removeError, setRemoveError] = useState('')
+  const [chars, setChars] = useState<Map<string, SharedCharacter>>(new Map())
+  const [viewing, setViewing] = useState<{ userId: string; name: string } | null>(null)
   const confirm = useConfirm()
 
   async function remove(m: Member) {
@@ -232,6 +237,15 @@ function MemberList({
     setMembers((list) => list?.filter((x) => x.userId !== m.userId) ?? null)
     onRemoved(m.displayName)
   }
+
+  // Each player's shared character (T-270). A failed read just means cards without one.
+  useEffect(() => {
+    let cancelled = false
+    getSharedCharacters(campaignId).then((m) => !cancelled && setChars(m)).catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [campaignId])
 
   useEffect(() => {
     let cancelled = false
@@ -260,8 +274,10 @@ function MemberList({
         <p className="faint mb-0" style={{ fontSize: 12 }}>No players have joined yet.</p>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          {players.map((m) => (
-            <div key={m.userId} className="row" style={{ gap: 8, alignItems: 'center', minWidth: 0 }}>
+          {players.map((m) => {
+            const ch = chars.get(m.userId)
+            return (
+            <div key={m.userId} className="row" data-testid="member-card" style={{ gap: 8, alignItems: 'center', minWidth: 0, flexWrap: 'wrap' }}>
               {m.avatarUrl ? (
                 <img
                   src={m.avatarUrl}
@@ -284,6 +300,19 @@ function MemberList({
                     Joined {relativeTime(m.joinedAt)}
                   </div>
                 )}
+                {ch ? (
+                  <button
+                    className="btn ghost small"
+                    data-testid="member-character"
+                    style={{ padding: '2px 0', height: 'auto', textAlign: 'left', justifyContent: 'flex-start', fontSize: 12 }}
+                    onClick={() => setViewing({ userId: m.userId, name: m.displayName })}
+                    aria-label={`Open ${ch.name}’s character sheet`}
+                  >
+                    {ch.name}{sharedClassLine(ch) ? ` · ${sharedClassLine(ch)}` : ''} — view sheet
+                  </button>
+                ) : (
+                  <div className="faint" data-testid="member-no-character" style={{ fontSize: 11 }}>No character shared yet</div>
+                )}
               </div>
               {canRemove && (
                 <button
@@ -296,8 +325,12 @@ function MemberList({
                 </button>
               )}
             </div>
-          ))}
+            )
+          })}
         </div>
+      )}
+      {viewing && chars.get(viewing.userId) && (
+        <SharedCharacterDialog character={chars.get(viewing.userId)!} playerName={viewing.name} onClose={() => setViewing(null)} />
       )}
       {removeError && (
         <div className="danger-text" role="alert" style={{ fontSize: 12, marginTop: 8 }}>

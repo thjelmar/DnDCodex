@@ -4,7 +4,7 @@ import { ABILITIES, abilityMod, signed } from '../lib/statblock'
 import { parseDdbId, fetchDdbCharacter, mapDdbCharacter, extractBackstoryHtml } from '../lib/ddb'
 import { NumberField } from './NumberField'
 import { Icon } from './Icon'
-import { RollBonus, RollDamage, TapRollBar } from './TapRoll'
+import { ReadOnlySheetContext, RollBonus, RollDamage, TapRollBar } from './TapRoll'
 import { parseDamage } from '../lib/tapRoll'
 
 // Structured "My Character" sheet (v1). All fields editable + autosaved by the
@@ -430,7 +430,15 @@ function Vital({ label, hint, children }: { label: string; hint?: string; childr
 }
 
 /** Read-only display of a character sheet, styled like an NPC stat block. */
-export function CharacterSheetView({ value, name }: { value: CharacterSheet; name?: string }) {
+export function CharacterSheetView({ value, name, readOnly = false }: { value: CharacterSheet; name?: string; readOnly?: boolean }) {
+  return (
+    <ReadOnlySheetContext.Provider value={readOnly}>
+      <CharacterSheetBody value={value} name={name} />
+    </ReadOnlySheetContext.Provider>
+  )
+}
+
+function CharacterSheetBody({ value, name }: { value: CharacterSheet; name?: string }) {
   const level = totalLevel(value)
   const pb = value.proficiencyBonus ?? profBonus(level)
   const classLine = value.classes.map((c) => `${c.name}${c.subclass ? ` (${c.subclass})` : ''} ${c.level}`).join(' / ')

@@ -72,6 +72,11 @@ export function PlayerCharactersPage() {
         Your characters in {campaign.name}. The one marked active shows in live sessions.{' '}
         <Link to="/characters">All your characters</Link>
       </div>
+      {campaign.linkedCampaignId && (
+        <p className="faint" data-testid="gm-sees-note" style={{ fontSize: 12, marginTop: -8 }}>
+          Your Game Master can see this character’s sheet (not your notes or backstory).
+        </p>
+      )}
       <MasterDetail
         selected={!!selected}
         onBack={() => setSelectedId(null)}
