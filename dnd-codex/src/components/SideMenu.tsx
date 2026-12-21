@@ -81,13 +81,14 @@ export function SideMenu(props: SideMenuProps) {
           <Link to="/" className="strip-home" title="Home" aria-label={`${APP_NAME}, go to Home`}>
             <LogoMark size={28} />
           </Link>
-          <button className="nav-link" onClick={onToggleCollapse} aria-label="Open the menu" title="Open the menu">
-            <span className="ico"><Icon name="chevron-right" /></span>
-            <span>Open</span>
-          </button>
-          <button className="nav-link" onClick={onOpenSearch} title="Search" aria-label="Search">
-            <span className="ico"><Icon name="search" /></span>
-          </button>
+          <div className="strip-top">
+            <button className="nav-link" onClick={onToggleCollapse} aria-label="Open the menu" title="Open the menu">
+              <span className="ico"><Icon name="chevron-right" /></span>
+            </button>
+            <button className="nav-link" onClick={onOpenSearch} title="Search" aria-label="Search">
+              <span className="ico"><Icon name="search" /></span>
+            </button>
+          </div>
         </>
       ) : (
         <>
