@@ -69,6 +69,10 @@ guarantee matters.
 | Token arrows | Moves the selected token one cell. |
 | Show a map with doors / Back to the cellar map | Shares the lodge map (`demo-scene-lodge`) or the cellar. |
 | Open / Close (storeroom, bedroom, front door) | Swings a door on the lodge map. |
+| Roll as the DM | Sends a DM dice roll to the table. |
+| Stage a hidden enemy | Adds an enemy that players can't see yet (up to two). Its **Hide** and **Show** button switches it. Needs combat to have started. |
+| Turn on / off dynamic lighting | Switches dynamic lighting on the lodge map. Only shows with the lodge map open. |
+| Turn on / off automatic fog | Switches automatic fog on the lodge map. Only shows with the lodge map open. |
 | Reset demo | Restores the faux session. |
 
 A typical run: Initiative tab shows "No combat yet", click **Ask players for

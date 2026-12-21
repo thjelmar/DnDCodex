@@ -174,7 +174,7 @@ function see(s: DemoLiveState): DemoLiveState {
   }
   const sight = sightFor({ ...full, tokens: s.tokens as unknown as SceneToken[], width: scene.width, height: scene.height }, scene.fog)
   const fog = scene.fog ? addSeen(scene.fog, sight) : null
-  return { ...s, sight, scene: { ...scene, fog, lighting: liveLightingOf({ ...full, sceneId: scene.sceneId, fog }) } }
+  return { ...s, sight, scene: { ...scene, fog, lighting: liveLightingOf({ ...full, tokens: s.tokens as unknown as SceneToken[], width: scene.width, height: scene.height, sceneId: scene.sceneId, fog }) } }
 }
 const listeners = new Set<() => void>()
 const emit = () => listeners.forEach((l) => l())

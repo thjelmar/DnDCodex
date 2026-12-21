@@ -90,6 +90,6 @@ test('another account’s maps are not exported, not erased by Replace, and not 
   await importFile(page, { ...file, myMaps: [mapRow('from-file', 'from-file', { ownerId: ALICE })], myMapImages: [{ id: 'from-file', dataUrl: PNG, thumbUrl: PNG }] }, 'merge')
   await expect(page.locator('.toast')).toContainText('sign in')
   await page.goto('/#/tools/mymaps')
-  await expect(page.getByText('Maps saved to an account are hidden')).toBeVisible()
+  await expect(page.getByText(/belongs? to an account you aren't signed in to/)).toBeVisible()
   await expect(page.getByTestId('mymaps-card')).toHaveCount(0)
 })

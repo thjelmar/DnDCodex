@@ -25,7 +25,7 @@ import { isDemo, notifyDemoBlocked } from '../lib/demo'
 import { hasTerrain } from '../lib/terrain'
 import { withNpcImage } from '../lib/npcTokenArt'
 import { liveDoorsOf } from '../lib/liveDoors'
-import { liveLightingOf, liveTokenLighting } from '../lib/liveLighting'
+import { exploredOf, liveLightingOf, liveTokenLighting } from '../lib/liveLighting'
 import { addSeen, sightFor } from '../lib/sight'
 import { sensedTokens } from '../lib/useSensed'
 import type { Campaign, Id, Scene, SceneFog, SceneGrid, SceneLightSource, SceneTemplate, SceneToken, SceneWall, SceneWallDoor } from '../db/types'
@@ -147,7 +147,7 @@ export function liveSceneOf(campaignId: Id, d: Draft, transition: LiveTransition
     fog: d.fog,
     templates: d.templates,
     transition,
-    doors: liveDoorsOf(d.wallDoors),
+    doors: liveDoorsOf(d.wallDoors, exploredOf(d)?.seen),
     lighting: liveLightingOf(d),
   }
 }

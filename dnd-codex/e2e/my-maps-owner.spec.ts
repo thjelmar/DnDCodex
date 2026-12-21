@@ -37,7 +37,7 @@ test('maps saved before owners were recorded are hidden once their account is si
   await putRows(page, 'myMapImages', [image('old', { uploadedFor: ALICE })])
   await page.evaluate((a) => localStorage.setItem('codex.lastUserId', a), ALICE)
   await goToMaps(page)
-  await expect(page.getByText('Maps saved to an account are hidden')).toBeVisible()
+  await expect(page.getByText(/belongs? to an account you aren't signed in to/)).toBeVisible()
   await expect(card(page, 'old')).toHaveCount(0)
   expect(await readRows(page, 'myMaps')).toHaveLength(1)
   await signInAs(page, ALICE)

@@ -1,5 +1,5 @@
 import type { SceneFog, SceneGrid, SceneLightSource, SceneToken, SceneWall, SceneWallDoor, TokenLight, TokenVision } from '../db/types'
-import { glowsOf, type Glow } from './light.ts'
+import { glowsOf, radiusCells, type Glow } from './light.ts'
 import { isPartyToken, mapBounds, partySight, sightBlockers, viewersOf, type Seg } from './sight.ts'
 
 // What players get for dynamic lighting (T-249), and what their device makes of it. The DM's
@@ -57,21 +57,61 @@ export interface LightingSource {
   walls?: SceneWall[]
   wallDoors?: SceneWallDoor[]
   lights?: SceneLightSource[]
+  /** With these and no fog, only what the party can see travels, not the whole map. */
+  tokens?: SceneToken[]
+  width?: number
+  height?: number
+}
+
+/** Every square in `seen` plus the ring around it. */
+function dilate(seen: Set<string>): Set<string> {
+  const out = new Set<string>()
+  for (const k of seen) {
+    const [c, r] = k.split(',').map(Number)
+    for (let dc = -1; dc <= 1; dc++) for (let dr = -1; dr <= 1; dr++) out.add(`${c + dc},${r + dr}`)
+  }
+  return out
+}
+
+/**
+ * The squares players may be told about, or null for all of the map. With fog, the explored
+ * squares count. Without fog the players see the whole picture, but their devices only need
+ * what is near what the party can see right now (dynamic lighting on, and tokens given).
+ * `reach` says the set came from sight, so a light counts by how far it shines.
+ */
+export function exploredOf(s: LightingSource): { seen: Set<string>; reach: boolean } | null {
+  if (s.fog?.enabled) return { seen: new Set(s.fog.revealed), reach: false }
+  if (s.grid.lighting && s.tokens && s.width !== undefined && s.height !== undefined) {
+    const sight = partySight({ tokens: s.tokens, walls: s.walls, wallDoors: s.wallDoors, lights: s.lights, grid: s.grid, width: s.width, height: s.height })
+    return { seen: dilate(sight), reach: true }
+  }
+  return null
 }
 
 /** The lighting sent to players, or null with dynamic lighting off. */
 export function liveLightingOf(s: LightingSource): LiveLighting | null {
   if (!s.grid.lighting) return null
-  // Without fog the DM is showing the whole map, so all of it counts as explored.
-  const seen = s.fog?.enabled ? new Set(s.fog.revealed) : null
+  const found = exploredOf(s)
+  const seen = found?.seen ?? null
+  const reach = found?.reach ?? false
   const blockers = sightBlockers(s.walls ?? [], s.wallDoors ?? [])
   return {
     sceneId: s.sceneId,
     walls: seen ? blockers.flatMap((w) => clipToExplored(w, seen)) : blockers,
     lights: (s.lights ?? [])
-      .filter((l) => l.on === true && (!seen || [-1, 0, 1].some((dc) => [-1, 0, 1].some((dr) => seen.has(`${Math.floor(l.col) + dc},${Math.floor(l.row) + dr}`)))))
+      .filter((l) => l.on === true && (!seen || (reach ? lightReaches(seen, l) : [-1, 0, 1].some((dc) => [-1, 0, 1].some((dr) => seen.has(`${Math.floor(l.col) + dc},${Math.floor(l.row) + dr}`))))))
       .map(({ col, row, brightFt, dimFt, color, kind, flicker }) => ({ col, row, brightFt, dimFt, ...(color ? { color } : {}), ...(kind ? { kind } : {}), ...(flicker ? { flicker } : {}) })),
   }
+}
+
+/** True if the light's glow could touch any seen square. */
+function lightReaches(seen: Set<string>, l: SceneLightSource): boolean {
+  const r = radiusCells(l) + 1
+  for (const k of seen) {
+    const [c, row] = k.split(',').map(Number)
+    if (Math.hypot(c + 0.5 - l.col, row + 0.5 - l.row) <= r) return true
+  }
+  return false
 }
 
 const SENSE_KEYS = ['sees', 'sightFt', 'darkvisionFt', 'blindsightFt', 'truesightFt', 'devilsSightFt', 'tremorsenseFt'] as const

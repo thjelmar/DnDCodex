@@ -7,6 +7,7 @@ import { Modal } from '../components/Modal'
 import { MyMapFields, MyMapThumb, myMapNote, useMyMaps } from '../components/MyMaps'
 import { db } from '../db/db'
 import { createMyMap, updateMyMap } from '../db/repo'
+import { hiddenMapsNote } from '../lib/backupWarning'
 import type { MyMap, SceneGrid } from '../db/types'
 import type { ProcessedImage } from '../lib/image'
 import { addMyMapToCampaign, cleanGrid, makeMyMapThumb, myMapsAvailable, processMyMapFile, removeMyMap, syncMyMapImages } from '../lib/myMaps'
@@ -67,7 +68,7 @@ export function MyMapsPage() {
       </div>
       {error && <p role="alert" style={{ color: 'var(--danger)', fontSize: 13 }}>{error}</p>}
       {maps?.length === 0 && <p className="faint">No maps yet. Upload an image to start.</p>}
-      {hidden > 0 && <p className="faint">Maps saved to an account are hidden until you sign in to it.</p>}
+      {hidden > 0 && <p className="faint" data-testid="mymaps-hidden">{hiddenMapsNote(hidden)}</p>}
       <div className="library-grid">
         {maps?.map((m) => (
           <button key={m.id} type="button" className="library-card" data-testid="mymaps-card" onClick={() => setOpenId(m.id)}>
