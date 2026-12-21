@@ -75,6 +75,10 @@ async function openPlayer(page: Page, table: Table) {
 
 const newTable = (): Table => ({ sent: new Map(), sockets: new Map(), startedAt: new Date().toISOString() })
 const d20 = (page: Page) => page.getByRole('button', { name: 'd20', exact: true })
+const rollD20 = async (page: Page) => {
+  await d20(page).click()
+  await page.getByTestId('dice-roll').click()
+}
 
 test('a player and the DM see each other’s rolls; a private roll is never sent', async ({ browser }) => {
   const table = newTable()
@@ -89,29 +93,29 @@ test('a player and the DM see each other’s rolls; a private roll is never sent
   await expect(privateSwitch).not.toBeChecked()
   await expect(player.getByLabel('Private rolls')).toHaveCount(0)
 
-  await d20(player).click()
+  await rollD20(player)
   await expect(dm.getByTestId('table-roll')).toContainText('Player')
   await expect(dm.getByTestId('roll-toasts')).toContainText('1d20')
 
-  await d20(dm).click()
+  await rollD20(dm)
   await expect(player.getByTestId('table-roll')).toHaveCount(2)
   await expect(player.getByTestId('table-roll').first()).toContainText('DM')
   expect(rolls(table, dm)).toHaveLength(1)
 
   await privateSwitch.check()
-  await d20(dm).click()
-  await d20(dm).click()
+  await rollD20(dm)
+  await rollD20(dm)
   await expect(dm.getByTestId('table-roll')).toHaveCount(4)
   await expect(dm.getByTestId('table-roll').first()).toContainText('Private')
   // A later public roll arrives, so nothing was merely still on its way.
   await privateSwitch.uncheck()
-  await d20(dm).click()
+  await rollD20(dm)
   await expect(player.getByTestId('table-roll')).toHaveCount(3)
   expect(rolls(table, dm)).toHaveLength(2)
 
   // A phone turned sideways still shows the DM’s roll.
   await player.setViewportSize({ width: 844, height: 390 })
-  await d20(dm).click()
+  await rollD20(dm)
   await expect(player.getByTestId('table-roll')).toHaveCount(4)
   await expect(player.getByTestId('roll-toasts').locator('.roll-toast').first()).toBeInViewport()
 })
@@ -135,11 +139,39 @@ test('the demo shows shared dice, with no Supabase request', async ({ page, supa
   await page.getByRole('button', { name: 'Try the live demo' }).click()
   await page.getByTestId('demo-player-entry').click()
   await page.getByRole('tab', { name: 'Dice' }).click()
-  await d20(page).click()
+  await rollD20(page)
   await expect(page.getByTestId('table-roll')).toHaveCount(1)
   await page.getByTestId('demo-controls-toggle').click()
   await page.getByTestId('demo-roll').click()
   await expect(page.getByTestId('table-roll')).toHaveCount(2)
   await expect(page.getByTestId('roll-toasts')).toContainText('Demo DM')
   expect(supabaseRequests).toEqual([])
+})
+
+test('tapping a die only picks it; Roll rolls and shares, Clear drops the pick', async ({ page }) => {
+  await page.goto('/#/')
+  await page.getByRole('button', { name: 'Try the live demo' }).click()
+  await page.getByTestId('demo-player-entry').click()
+  await page.getByRole('tab', { name: 'Dice' }).click()
+  const pick = page.getByTestId('dice-pick')
+  const roll = page.getByTestId('dice-roll')
+  await expect(roll).toBeDisabled()
+  await d20(page).click()
+  await d20(page).click()
+  await page.getByRole('button', { name: 'd6', exact: true }).click()
+  await expect(pick).toContainText('2d20 + 1d6')
+  await expect(page.getByTestId('table-roll')).toHaveCount(0)
+  await pick.getByRole('button', { name: 'Clear' }).click()
+  await expect(roll).toBeDisabled()
+  await d20(page).click()
+  await expect(page.getByTestId('table-roll')).toHaveCount(0)
+  await roll.click()
+  await expect(page.getByTestId('table-roll')).toHaveCount(1)
+  await expect(page.getByTestId('table-roll')).toContainText('1d20')
+  await expect(pick).toContainText('Tap dice')
+  // A mixed pick rolls as one shared roll.
+  await d20(page).click()
+  await page.getByRole('button', { name: 'd6', exact: true }).click()
+  await roll.click()
+  await expect(page.getByTestId('table-roll')).toHaveCount(2)
 })
