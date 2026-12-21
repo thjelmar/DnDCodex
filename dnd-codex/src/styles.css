@@ -113,6 +113,29 @@
   box-sizing: border-box;
 }
 
+/* ---------- Subtle scrollbars everywhere (T-272, T-265) ----------
+   One thin, faint scrollbar with no visible track for every scrolling area. It sits in
+   its own gutter, so it takes layout space and never lies over a button. It brightens
+   on hover and while dragged. Touch devices keep their own overlay scrollbars. The
+   chip rows that hide theirs on purpose (scrollbar-width: none) stay hidden. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(164, 159, 181, 0.32) transparent;
+}
+*:hover { scrollbar-color: rgba(164, 159, 181, 0.55) transparent; }
+::-webkit-scrollbar { width: 8px; height: 8px; background: transparent; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: rgba(164, 159, 181, 0.32);
+  border-radius: 8px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover, ::-webkit-scrollbar-thumb:active {
+  background-color: rgba(164, 159, 181, 0.6);
+}
+
+
 html,
 body,
 #root {
@@ -6459,6 +6482,13 @@ a.player-character-card { text-decoration: none; color: inherit; }
 .sidebar .brand { margin-bottom: 6px; }
 .brand-home { display: flex; align-items: center; gap: 9px; color: var(--text); border-radius: var(--radius-sm); }
 .brand-home:hover { text-decoration: none; background: var(--bg-elev-2); }
+/* The name gives way before the collapse button does, so a scrollbar or a wide font never
+   pushes the button out of the menu (T-265). */
+.brand-home { min-width: 0; flex: 0 1 auto; }
+.brand-home > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.brand .sidebar-collapse-btn { margin-left: auto; }
+.sidebar .brand { font-size: 17px; gap: 4px; padding: 0 2px; }
+.sidebar .brand-home { gap: 7px; }
 .sidebar .sidebar-search { padding-top: 5px; padding-bottom: 5px; }
 .sidebar .sidebar-icons { margin: 0; gap: 2px; }
 .sidebar .nav-link { padding-top: 5px; padding-bottom: 5px; }
