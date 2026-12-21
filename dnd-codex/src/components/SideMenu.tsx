@@ -63,8 +63,9 @@ export function SideMenu(props: SideMenuProps) {
   const { current, sub } = useCurrentCampaign()
   const campaigns = useLiveQuery(() => db.campaigns.toArray(), [])
   const gmTools = !!campaigns && showGmTools(campaigns)
-  // Any saved, synced or joined campaign counts, archived or not (Home still lists them).
-  const hasCampaigns = !!campaigns && campaigns.length > 0
+  // Archived campaigns are ignored here: with only those, there is nothing to switch to. Home
+  // still lists them, and one you open from there still shows its own pages (T-276).
+  const canSwitch = !!campaigns && campaigns.some((c) => !c.archived)
   const { pathname } = useLocation()
 
   return (
@@ -116,11 +117,11 @@ export function SideMenu(props: SideMenuProps) {
 
       {/* With no campaigns at all there is nothing to switch to, so this part stays out of the menu
           (My characters stays: you can keep characters that belong to no campaign). */}
-      {hasCampaigns &&
+      {(canSwitch || current) &&
         (strip ? (
-          <StripCampaign current={current} sub={sub} onSwitch={onSwitchCampaign} />
+          <StripCampaign current={current} sub={sub} onSwitch={onSwitchCampaign} canSwitch={canSwitch} />
         ) : (
-          <CampaignBlocks current={current} sub={sub} onSwitch={onSwitchCampaign} />
+          <CampaignBlocks current={current} sub={sub} onSwitch={onSwitchCampaign} canSwitch={canSwitch} />
         ))}
 
       {/* The tools that belong to no campaign. */}
@@ -224,6 +225,8 @@ interface CampaignProps {
   current: Campaign | null
   sub: string
   onSwitch: () => void
+  /** False when every campaign is archived: there is no list to switch through. */
+  canSwitch: boolean
 }
 
 /** The pages of one campaign: the Game Master's places, or the player's. */
@@ -256,7 +259,7 @@ function CampaignPages({ campaign, sub, here }: { campaign: Campaign; sub: strin
 
 /** Pinned campaigns, then the one you're in. Only one has its pages open at a time: the one
  *  you're in, or a pinned one you opened with its arrow. */
-function CampaignBlocks({ current, sub, onSwitch }: CampaignProps) {
+function CampaignBlocks({ current, sub, onSwitch, canSwitch }: CampaignProps) {
   const pins = useCampaignPins()
   const [peek, setPeek] = useState<string | null>(null)
   const { pathname } = useLocation()
@@ -302,28 +305,30 @@ function CampaignBlocks({ current, sub, onSwitch }: CampaignProps) {
           </div>
         )
       })}
-      <SwitchButton onClick={onSwitch}>Switch campaign</SwitchButton>
+      {canSwitch && <SwitchButton onClick={onSwitch}>Switch campaign</SwitchButton>}
     </div>
   )
 }
 
 /** The strip's version: one tile for the campaign you're in (it opens the switcher), then
  *  that campaign's pages. */
-function StripCampaign({ current, sub, onSwitch }: CampaignProps) {
+function StripCampaign({ current, sub, onSwitch, canSwitch }: CampaignProps) {
   const label = current ? `${current.name}: ${ROLE_TEXT[pinSlot(current)]}. Switch campaign` : 'Switch campaign'
   return (
     <div className="camp-menu">
-      <button
-        type="button"
-        className="camp-tile"
-        onClick={onSwitch}
-        title={label}
-        aria-label={label}
-        style={current ? ({ '--camp': current.color } as CSSProperties) : undefined}
-      >
-        <b>{current ? shortName(current.name) : <Icon name="swap" size={16} />}</b>
-        <span>{current ? ROLE_CHIP[pinSlot(current)].replace(' it', '') : 'Switch'}</span>
-      </button>
+      {canSwitch && (
+        <button
+          type="button"
+          className="camp-tile"
+          onClick={onSwitch}
+          title={label}
+          aria-label={label}
+          style={current ? ({ '--camp': current.color } as CSSProperties) : undefined}
+        >
+          <b>{current ? shortName(current.name) : <Icon name="swap" size={16} />}</b>
+          <span>{current ? ROLE_CHIP[pinSlot(current)].replace(' it', '') : 'Switch'}</span>
+        </button>
+      )}
       {current && <CampaignPages campaign={current} sub={sub} here />}
     </div>
   )
