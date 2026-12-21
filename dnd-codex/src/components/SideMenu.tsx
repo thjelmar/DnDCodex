@@ -63,6 +63,8 @@ export function SideMenu(props: SideMenuProps) {
   const { current, sub } = useCurrentCampaign()
   const campaigns = useLiveQuery(() => db.campaigns.toArray(), [])
   const gmTools = !!campaigns && showGmTools(campaigns)
+  // Any saved, synced or joined campaign counts, archived or not (Home still lists them).
+  const hasCampaigns = !!campaigns && campaigns.length > 0
   const { pathname } = useLocation()
 
   return (
@@ -112,11 +114,14 @@ export function SideMenu(props: SideMenuProps) {
 
       <AppButtons {...props} />
 
-      {strip ? (
-        <StripCampaign current={current} sub={sub} onSwitch={onSwitchCampaign} />
-      ) : (
-        <CampaignBlocks current={current} sub={sub} onSwitch={onSwitchCampaign} />
-      )}
+      {/* With no campaigns at all there is nothing to switch to, so this part stays out of the menu
+          (My characters stays: you can keep characters that belong to no campaign). */}
+      {hasCampaigns &&
+        (strip ? (
+          <StripCampaign current={current} sub={sub} onSwitch={onSwitchCampaign} />
+        ) : (
+          <CampaignBlocks current={current} sub={sub} onSwitch={onSwitchCampaign} />
+        ))}
 
       {/* The tools that belong to no campaign. */}
       <div className={`menu-tools${gmTools ? '' : ' no-gm'}`}>
