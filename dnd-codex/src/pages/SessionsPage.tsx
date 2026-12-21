@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db/db'
@@ -21,6 +21,7 @@ import { Icon } from '../components/Icon'
 import { NewFromTemplateControl } from '../components/NewFromTemplateControl'
 import { SaveAsTemplateModal } from '../components/SaveAsTemplateModal'
 import { BUILTIN_SESSION_TEMPLATES } from '../data/builtinTemplates'
+import { groupSessions } from '../lib/sessionGroups'
 import type { Session } from '../db/types'
 
 export function SessionsPage() {
@@ -34,6 +35,9 @@ export function SessionsPage() {
         .sortBy('date'),
     [campaign.id],
   )
+
+  const groups = useMemo(() => groupSessions(sessions ?? [], todayISODate()), [sessions])
+  const ordered = useMemo(() => [...groups.upcoming, ...groups.past], [groups])
 
   // A ?sel=<id> param (from search or a wiki link) selects that session, both
   // on first mount and whenever the param changes (e.g. a same-page wiki jump).
@@ -50,9 +54,9 @@ export function SessionsPage() {
     if (sessions.length === 0) {
       setSelectedId(null)
     } else if (!sessions.some((s) => s.id === selectedId)) {
-      setSelectedId(sessions[0].id)
+      setSelectedId(ordered[0].id)
     }
-  }, [sessions, selectedId])
+  }, [sessions, ordered, selectedId])
 
   const selected = sessions?.find((s) => s.id === selectedId) ?? null
 
@@ -85,23 +89,31 @@ export function SessionsPage() {
             emptyHint="None yet — open a session and “Save as template”."
           />
           {sessions?.length === 0 && <p className="faint">No sessions yet.</p>}
-          {sessions?.map((s) => (
-            <div
-              key={s.id}
-              className="list-row"
-              style={{
-                cursor: 'pointer',
-                borderColor: s.id === selectedId ? 'var(--accent)' : undefined,
-                flexDirection: 'column',
-                alignItems: 'flex-start',
-                gap: 2,
-              }}
-              onClick={() => setSelectedId(s.id)}
-            >
-              <div className="title">{s.title}</div>
-              <div className="sub">{formatDate(s.date)}</div>
-            </div>
-          ))}
+          {([['Upcoming', groups.upcoming], ['Past', groups.past]] as const).map(
+            ([label, list]) =>
+              list.length > 0 && (
+                <section key={label} aria-label={label}>
+                  <h3 className="session-group-head">{label}</h3>
+                  {list.map((s) => (
+                    <div
+                      key={s.id}
+                      className="list-row"
+                      style={{
+                        cursor: 'pointer',
+                        borderColor: s.id === selectedId ? 'var(--accent)' : undefined,
+                        flexDirection: 'column',
+                        alignItems: 'flex-start',
+                        gap: 2,
+                      }}
+                      onClick={() => setSelectedId(s.id)}
+                    >
+                      <div className="title">{s.title}</div>
+                      <div className="sub">{s.date ? formatDate(s.date) : 'No date yet'}</div>
+                    </div>
+                  ))}
+                </section>
+              ),
+          )}
         </>
       }
       detail={

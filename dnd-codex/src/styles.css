@@ -1296,6 +1296,17 @@ button.tag.backlink:hover {
   border-radius: var(--radius-sm);
   margin-bottom: 8px;
 }
+.session-group-head {
+  margin: 14px 0 8px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+.session-group-head:first-child {
+  margin-top: 4px;
+}
 .list-row:hover {
   border-color: var(--accent);
 }
