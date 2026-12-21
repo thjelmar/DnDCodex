@@ -133,6 +133,7 @@ function SharedSection({ section, title }: { section: RevealedSection; title: st
           block={section.statBlock.block}
           hideAbilities={section.statBlock.hideAbilities}
           hidden={section.statBlock.hidden}
+          rollable={false}
         />
       </div>
     )

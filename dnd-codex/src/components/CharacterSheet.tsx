@@ -4,6 +4,8 @@ import { ABILITIES, abilityMod, signed } from '../lib/statblock'
 import { parseDdbId, fetchDdbCharacter, mapDdbCharacter, extractBackstoryHtml } from '../lib/ddb'
 import { NumberField } from './NumberField'
 import { Icon } from './Icon'
+import { RollBonus, RollDamage, TapRollBar } from './TapRoll'
+import { parseDamage } from '../lib/tapRoll'
 
 // Structured "My Character" sheet (v1). All fields editable + autosaved by the
 // caller; backstory lives in the entry's rich-text body, not here. Numbers use
@@ -61,6 +63,7 @@ export function CharacterSheetEditor({ value, onChange }: { value: CharacterShee
 
   return (
     <div className="char-sheet">
+      <TapRollBar />
       {/* Identity */}
       <div className="char-identity">
         {value.avatarUrl && <img className="char-portrait" src={value.avatarUrl} alt="" />}
@@ -131,13 +134,14 @@ export function CharacterSheetEditor({ value, onChange }: { value: CharacterShee
               <span className="char-ability-label">{label}</span>
               <NumberField className="char-ability-score" value={value.abilities[key]} min={1} max={30}
                 onChange={(v) => set({ abilities: { ...value.abilities, [key]: v ?? 10 } })} ariaLabel={`${label} score`} />
-              <span className="char-ability-mod">{signed(mod)}</span>
+              <RollBonus className="char-ability-mod" label={`${label} check`} bonus={mod} />
               <label className="char-save">
                 <input type="checkbox" checked={saveProf} onChange={() => set({
                   saveProficiencies: saveProf ? value.saveProficiencies.filter((k) => k !== key) : [...value.saveProficiencies, key],
                 })} />
                 <span>save {signed(mod + (saveProf ? pb : 0))}</span>
               </label>
+              <RollBonus label={`${label} save`} bonus={mod + (saveProf ? pb : 0)} text={`Save ${signed(mod + (saveProf ? pb : 0))}`} />
             </div>
           )
         })}
@@ -157,7 +161,7 @@ export function CharacterSheetEditor({ value, onChange }: { value: CharacterShee
                   if (s.has(sk.name)) s.delete(sk.name); else s.add(sk.name)
                   set({ skillProficiencies: [...s] })
                 }} />
-                <span className="char-skill-bonus">{signed(bonus)}</span>
+                <RollBonus className="char-skill-bonus" label={sk.name} bonus={bonus} />
                 <span className="char-skill-name">{sk.name}</span>
                 <span className="char-skill-ab faint">{sk.ability.toUpperCase()}</span>
               </label>
@@ -325,8 +329,8 @@ function AttackTable({ attacks }: { attacks: NonNullable<CharacterSheet['attacks
         {attacks.map((a, i) => (
           <div key={i} className="t2-atk">
             <span className="t2-atk-name">{a.name}</span>
-            <span className="t2-atk-hit">{a.toHit != null ? signed(a.toHit) : '—'}</span>
-            <span className="t2-atk-dmg">{a.damage || '—'}</span>
+            {a.toHit != null ? <RollBonus className="t2-atk-hit" label={`${a.name} hit`} bonus={a.toHit} /> : <span className="t2-atk-hit">—</span>}
+            {parseDamage(a.damage) ? <RollDamage className="t2-atk-dmg" label={`${a.name} damage`} expression={parseDamage(a.damage)!} text={a.damage} /> : <span className="t2-atk-dmg">{a.damage || '—'}</span>}
             <span className="t2-atk-note faint">{[a.range, a.note].filter(Boolean).join(' · ')}</span>
           </div>
         ))}
@@ -431,16 +435,15 @@ export function CharacterSheetView({ value, name }: { value: CharacterSheet; nam
   const pb = value.proficiencyBonus ?? profBonus(level)
   const classLine = value.classes.map((c) => `${c.name}${c.subclass ? ` (${c.subclass})` : ''} ${c.level}`).join(' / ')
   const meta = [value.species, classLine, value.background, value.alignment].filter(Boolean).join(' · ')
-  const saves = ABILITIES.filter((a) => value.saveProficiencies.includes(a.key))
-    .map((a) => `${a.label} ${signed(abilityMod(value.abilities[a.key]) + pb)}`)
   const skills = SKILLS.filter((s) => (value.skillProficiencies ?? []).includes(s.name))
-    .map((s) => `${s.name} ${signed(abilityMod(value.abilities[s.ability]) + pb)}`)
+    .map((s) => ({ name: s.name, bonus: abilityMod(value.abilities[s.ability]) + pb }))
   const P = value.personality
   const line = (label: string, val?: string | null) =>
     val ? <div className="cv-line"><span className="cv-label">{label}</span> {val}</div> : null
 
   return (
     <div className="char-view">
+      <TapRollBar />
       <div className="cv-head">
         {value.avatarUrl && <img className="char-portrait" src={value.avatarUrl} alt="" />}
         <div style={{ minWidth: 0 }}>
@@ -462,14 +465,21 @@ export function CharacterSheetView({ value, name }: { value: CharacterSheet; nam
           <div key={a.key} className="cv-ability">
             <span className="cv-ab-label">{a.label}</span>
             <span className="cv-ab-score">{value.abilities[a.key]}</span>
-            <span className="cv-ab-mod">{signed(abilityMod(value.abilities[a.key]))}</span>
+            <RollBonus className="cv-ab-mod" label={`${a.label} check`} bonus={abilityMod(value.abilities[a.key])} />
+            <RollBonus className="cv-ab-save" label={`${a.label} save`} bonus={abilityMod(value.abilities[a.key]) + (value.saveProficiencies.includes(a.key) ? pb : 0)}
+              text={`Save ${signed(abilityMod(value.abilities[a.key]) + (value.saveProficiencies.includes(a.key) ? pb : 0))}`} />
           </div>
         ))}
       </div>
 
       <div className="cv-lines">
-        {line('Saving Throws', saves.join(', '))}
-        {line('Skills', skills.join(', '))}
+        {skills.length > 0 && (
+          <div className="cv-line"><span className="cv-label">Skills</span>
+            <span className="cv-skill-chips">
+              {skills.map((s) => <RollBonus key={s.name} className="cv-skill" label={s.name} bonus={s.bonus} text={`${s.name} ${signed(s.bonus)}`} />)}
+            </span>
+          </div>
+        )}
         {line('Senses', value.senses)}
         {line('Languages', (value.languages ?? []).join(', '))}
         {line('Damage Resistances', (value.resistances ?? []).join(', '))}

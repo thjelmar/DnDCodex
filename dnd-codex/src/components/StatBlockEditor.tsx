@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { Icon } from './Icon'
+import { RollBonus, RollDamage, TapRollBar } from './TapRoll'
+import { parseMonsterAttack, parseSkillBonuses } from '../lib/tapRoll'
 import { useRevealConfirm } from './ConfirmDialog'
 import { safeHttpUrl } from '../lib/safeUrl'
 import { normalizeUrl } from '../lib/url'
@@ -314,9 +316,12 @@ export function StatBlockView({
   hidden,
   showReferences = false,
   revealNeedsConfirm = false,
+  rollable = true,
 }: {
   name: string
   block: StatBlock
+  /** Tap an attack, save, skill or check to roll it (T-267). Off for the players' shared copy. */
+  rollable?: boolean
   /** When provided (DM view), sections show spoiler toggles. */
   onChange?: (block: StatBlock) => void
   /** Player view: omit the ability grid (it was spoilered). */
@@ -350,9 +355,11 @@ export function StatBlockView({
   const initiative = block.initiative || (block.abilities.dex ? signed(abilityMod(block.abilities.dex)) : '')
   const crText = crLine ? `${crLine}${parseCr(block.cr) != null ? `; PB ${signed(pb)}` : ''}` : ''
   const has = (...vs: string[]) => vs.some((v) => v.trim())
+  const skillRolls = rollable ? parseSkillBonuses(block.skills) : []
 
   return (
     <div className="sb">
+      {rollable && <TapRollBar />}
       <div className="sb-name">{name || 'Unnamed'}</div>
       {header.trim() && <div className="sb-sub">{header}</div>}
 
@@ -382,15 +389,24 @@ export function StatBlockView({
                   <div className="sb-ab-label">{label}</div>
                   <div className="sb-ab-score">{block.abilities[key]}</div>
                   <div className="sb-ab-mods">
-                    <span>{signed(abilityMod(block.abilities[key]))}</span>
-                    <span className={block.saveProficiencies.includes(key) ? 'sb-save-prof' : ''}>
-                      {signed(saveValue(block, key))}
-                    </span>
+                    {rollable ? (
+                      <>
+                        <RollBonus className="sb-roll" label={`${name || 'Creature'}: ${label} check`} bonus={abilityMod(block.abilities[key])} />
+                        <RollBonus className={`sb-roll${block.saveProficiencies.includes(key) ? ' sb-save-prof' : ''}`} label={`${name || 'Creature'}: ${label} save`} bonus={saveValue(block, key)} />
+                      </>
+                    ) : (
+                      <>
+                        <span>{signed(abilityMod(block.abilities[key]))}</span>
+                        <span className={block.saveProficiencies.includes(key) ? 'sb-save-prof' : ''}>
+                          {signed(saveValue(block, key))}
+                        </span>
+                      </>
+                    )}
                   </div>
                 </div>
               ))}
             </div>
-            <div className="sb-ab-legend faint">mod · save</div>
+            <div className="sb-ab-legend faint">{rollable ? 'tap to roll · check above, save below' : 'mod · save'}</div>
           </SbGroup>
         </>
       ) : null}
@@ -401,7 +417,16 @@ export function StatBlockView({
         <>
           <div className="sb-rule" />
           <SbGroup spoiled={!!spoilers.secondary} onToggle={onChange && (() => toggle('secondary'))}>
-            <SbLine label="Skills" value={block.skills} />
+            {skillRolls.length > 0 ? (
+              <div className="sb-line">
+                <span className="sb-line-label">Skills</span>{' '}
+                <span className="sb-skill-chips">
+                  {skillRolls.map((s) => <RollBonus key={s.name} className="sb-skill" label={`${name || 'Creature'}: ${s.name}`} bonus={s.bonus} text={`${s.name} ${signed(s.bonus)}`} />)}
+                </span>
+              </div>
+            ) : (
+              <SbLine label="Skills" value={block.skills} />
+            )}
             <SbLine label="Resistances" value={block.resistances} />
             <SbLine label="Immunities" value={block.immunities} />
             <SbLine label="Vulnerabilities" value={block.vulnerabilities} />
@@ -441,10 +466,13 @@ export function StatBlockView({
                   <span className="spoiler-hidden">Hidden by your DM</span>
                 ) : (
                   <>
-                    <p className="sb-entry">
-                      {e.name && <strong>{e.name}. </strong>}
-                      <span style={{ whiteSpace: 'pre-wrap' }}>{e.text}</span>
-                    </p>
+                    <div className="sb-entry-main">
+                      <p className="sb-entry">
+                        {e.name && <strong>{e.name}. </strong>}
+                        <span style={{ whiteSpace: 'pre-wrap' }}>{e.text}</span>
+                      </p>
+                      {rollable && <EntryRolls creature={name} entry={e} />}
+                    </div>
                     {onChange && <SbSpoilerControl spoiled={!!e.spoiler} onToggle={() => toggleEntry(key, e.id)} />}
                   </>
                 )}
@@ -473,6 +501,19 @@ export function StatBlockView({
           })}
         </div>
       )}
+    </div>
+  )
+}
+
+/** Roll buttons for an action's attack bonus and damage, when its text states them. */
+function EntryRolls({ creature, entry }: { creature: string; entry: StatBlockEntry }) {
+  const { toHit, damage } = parseMonsterAttack(entry.text)
+  if (toHit == null && !damage) return null
+  const who = `${creature || 'Creature'}: ${entry.name || 'Attack'}`
+  return (
+    <div className="sb-entry-rolls">
+      {toHit != null && <RollBonus className="sb-entry-roll" label={`${who} hit`} bonus={toHit} text={`Hit ${signed(toHit)}`} />}
+      {damage && <RollDamage className="sb-entry-roll" label={`${who} damage`} expression={damage} text={`Damage ${damage}`} />}
     </div>
   )
 }
