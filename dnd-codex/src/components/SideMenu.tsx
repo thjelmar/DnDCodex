@@ -85,9 +85,8 @@ export function SideMenu(props: SideMenuProps) {
             <span className="ico"><Icon name="chevron-right" /></span>
             <span>Open</span>
           </button>
-          <button className="nav-link" onClick={onOpenSearch} title="Search">
+          <button className="nav-link" onClick={onOpenSearch} title="Search" aria-label="Search">
             <span className="ico"><Icon name="search" /></span>
-            <span>Search</span>
           </button>
         </>
       ) : (
