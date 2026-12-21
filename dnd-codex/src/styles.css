@@ -6532,6 +6532,7 @@ a.player-character-card { text-decoration: none; color: inherit; }
 .sidebar.strip { padding: 12px 8px 12px calc(8px + var(--sal)); gap: 4px; }
 .strip-home { align-self: center; display: inline-flex; padding: 4px; border-radius: var(--radius-sm); }
 .strip-home:hover { background: var(--bg-elev-2); }
+.strip-top { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; }
 .sidebar.strip .nav-link { flex-direction: column; justify-content: center; gap: 2px; padding: 6px 2px; font-size: 12px; line-height: 1.2; text-align: center; }
 .sidebar.strip .sidebar-icons { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 2px; margin: 4px 0 0; padding: 8px 0 0; border-top: 1px solid var(--border); }
 .sidebar.strip .icon-btn { width: 100%; height: 34px; }
