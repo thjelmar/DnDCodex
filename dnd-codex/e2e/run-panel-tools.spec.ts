@@ -80,6 +80,8 @@ test.describe('dice in the panel', () => {
     for (const d of [4, 6, 8, 10, 12, 20, 100]) await expect(panel(page).getByRole('button', { name: `d${d}`, exact: true })).toBeVisible()
     await expect(panel(page).getByRole('button', { name: 'Adv' })).toBeVisible()
     await panel(page).getByRole('button', { name: 'd20', exact: true }).click()
+    await expect(panel(page).locator('.dice-latest')).toContainText('Roll a die')
+    await panel(page).getByTestId('dice-roll').click()
     await expect(panel(page).locator('.dice-latest')).not.toContainText('Roll a die')
   })
 

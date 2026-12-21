@@ -37,7 +37,8 @@ export function DiceRoller({ open, onClose }: { open: boolean; onClose: () => vo
 /** The roller itself — used in the ⌘E modal and inline on the Run screen.
  *  `compact` tightens spacing for a narrow column. */
 export function DicePanel({ compact = false }: { compact?: boolean }) {
-  const [count, setCount] = useState(1)
+  // Dice picked but not yet rolled, in the order first tapped: [sides, how many].
+  const [pick, setPick] = useState<[number, number][]>([])
   const [modifier, setModifier] = useState(0)
   const [mode, setMode] = useState<RollMode>('normal')
   const [expr, setExpr] = useState('')
@@ -58,18 +59,35 @@ export function DicePanel({ compact = false }: { compact?: boolean }) {
     shareRoll(result)
   }
 
-  function rollDie(sides: number) {
-    record(quickRoll(Math.max(1, count), sides, modifier, mode, Date.now()))
+  // A tap on a die only picks it. Nothing rolls until the player taps Roll.
+  function pickDie(sides: number) {
+    setPick((p) =>
+      p.some(([s]) => s === sides)
+        ? p.map(([s, n]) => (s === sides ? [s, Math.min(100, n + 1)] : [s, n]))
+        : [...p, [sides, 1]],
+    )
   }
 
-  function rollExpr() {
-    const result = rollExpression(expr, Date.now())
-    if (result) {
-      record(result)
-      setExpr('')
-    } else if (expr.trim()) {
-      // Flash an invalid state by keeping the field; a subtle shake via class.
-      exprRef.current?.focus()
+  const pickText = pick.map(([s, n]) => `${n}d${s}`).join(' + ')
+  const modText = modifier ? ` ${modifier > 0 ? '+' : '-'} ${Math.abs(modifier)}` : ''
+  const canRoll = pick.length > 0 || !!expr.trim()
+
+  function roll() {
+    if (pick.length === 1) {
+      record(quickRoll(pick[0][1], pick[0][0], modifier, mode, Date.now()))
+      setPick([])
+    } else if (pick.length > 1) {
+      record(rollExpression(pick.map(([s, n]) => `${n}d${s}`).join('+') + (modifier ? (modifier > 0 ? '+' : '-') + Math.abs(modifier) : ''), Date.now()))
+      setPick([])
+    } else {
+      const result = rollExpression(expr, Date.now())
+      if (result) {
+        record(result)
+        setExpr('')
+      } else if (expr.trim()) {
+        // Keep the field so the player can fix the expression.
+        exprRef.current?.focus()
+      }
     }
   }
 
@@ -133,17 +151,6 @@ export function DicePanel({ compact = false }: { compact?: boolean }) {
 
       {/* Quantity / modifier / advantage controls */}
       <div className="row wrap" style={{ gap: 12, marginBottom: 12, alignItems: 'flex-end' }}>
-        <div className="field" style={{ margin: 0, width: 78 }}>
-          <label>Count</label>
-          <input
-            type="number"
-            className="input"
-            min={1}
-            max={100}
-            value={count}
-            onChange={(e) => setCount(Math.max(1, Math.min(100, Number(e.target.value) || 1)))}
-          />
-        </div>
         <div className="field" style={{ margin: 0, width: 90 }}>
           <label>Modifier</label>
           <input
@@ -173,11 +180,25 @@ export function DicePanel({ compact = false }: { compact?: boolean }) {
       {/* Dice buttons */}
       <div className="dice-grid">
         {DICE.map((sides) => (
-          <button key={sides} className="die-btn" onClick={() => rollDie(sides)}>
+          <button key={sides} className="die-btn" onClick={() => pickDie(sides)}>
             <span className="die-label">d{sides}</span>
+            {pick.find(([s]) => s === sides) && <span className="die-count" aria-hidden="true">{pick.find(([s]) => s === sides)![1]}</span>}
           </button>
         ))}
       </div>
+
+      {/* What is picked, then the Roll button */}
+      <div className="dice-pick" data-testid="dice-pick">
+        <span className={pick.length ? '' : 'faint'}>{pick.length ? `${pickText}${modText}` : 'Tap dice to pick them, then tap Roll.'}</span>
+        {pick.length > 0 && (
+          <button className="btn ghost small" onClick={() => setPick([])}>
+            Clear
+          </button>
+        )}
+      </div>
+      <button className="btn primary dice-roll-btn" onClick={roll} disabled={!canRoll} data-testid="dice-roll">
+        Roll
+      </button>
 
       {/* Custom expression */}
       <div className="row" style={{ gap: 8, marginTop: 14 }}>
@@ -187,11 +208,8 @@ export function DicePanel({ compact = false }: { compact?: boolean }) {
           placeholder="Custom roll, e.g. 2d6+3 or 1d8+1d6"
           value={expr}
           onChange={(e) => setExpr(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && rollExpr()}
+          onKeyDown={(e) => e.key === 'Enter' && expr.trim() && roll()}
         />
-        <button className="btn primary" onClick={rollExpr} disabled={!expr.trim()}>
-          Roll
-        </button>
       </div>
 
       {table.connected && <TableLog />}
