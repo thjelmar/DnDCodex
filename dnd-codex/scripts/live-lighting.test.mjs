@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { clipToExplored, liveLightingOf, liveTokenLighting, playerLighting } from '../src/lib/liveLighting.ts'
+import { clipToExplored, exploredOf, liveLightingOf, liveTokenLighting, playerLighting } from '../src/lib/liveLighting.ts'
 
 // Two rooms side by side, split at x = 5. Only the left one has been explored.
 const GRID = { cellPx: 100, offsetX: 0, offsetY: 0, show: true, color: '#000', light: 'dark', lighting: true }
@@ -78,4 +78,20 @@ test('a player sees from their own token: a monster only a friend can see is lef
   assert.deepEqual(ids(['me']), ['me', 'friend'])
   assert.deepEqual(ids(['friend']), ['me', 'friend', 'goblin'])
   assert.deepEqual(ids([]), ['me', 'friend', 'goblin'])
+})
+
+test('without fog, a party token limits what travels: far walls, lights and doors stay home', async () => {
+  const { liveDoorsOf } = await import('../src/lib/liveDoors.ts')
+  const hero = { id: 'h', label: 'h', color: '#000', col: 1, row: 1, size: 1, kind: 'character', vision: { sees: true } }
+  const s = scene({ fog: null, tokens: [hero], width: 1000, height: 400, lights: [{ id: 'n', col: 2.5, row: 2.5, brightFt: 20, dimFt: 40, on: true }, { id: 'f', col: 9.5, row: 2.5, brightFt: 5, dimFt: 10, on: true }] })
+  // A wall right around the left room, so the party cannot see the right one.
+  s.walls.push(W('split', [5, 0], [5, 4]))
+  const out = liveLightingOf(s)
+  assert.ok(out.walls.every((w) => Math.max(w[0], w[2]) <= 6), JSON.stringify(out.walls))
+  assert.ok(!out.lights.some((l) => l.col > 6))
+  assert.ok(out.lights.some((l) => l.col === 2.5))
+  const art = { img: 'x', frames: 1 }
+  const doors = [{ id: 'near', a: [2, 3], b: [3, 3], open: false, anim: art }, { id: 'far', a: [8, 1], b: [8, 2], open: false, anim: art }]
+  assert.deepEqual(liveDoorsOf(doors, exploredOf(s)?.seen)?.map((d) => d.id), ['near'])
+  assert.equal(liveDoorsOf(doors)?.length, 2)
 })

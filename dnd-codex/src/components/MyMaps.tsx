@@ -5,6 +5,7 @@ import { useAuth } from '../auth/AuthProvider'
 import { db } from '../db/db'
 import type { MyMap, MyMapImage, Scene, SceneGrid } from '../db/types'
 import { canSeeMyMap } from '../lib/accountScope'
+import { hiddenMapsNote } from '../lib/backupWarning'
 import { addMyMapToCampaign, myMapsAvailable, syncMyMapImages } from '../lib/myMaps'
 import { SidePanel } from './SidePanel'
 import { round2 } from '../lib/tabletop'
@@ -143,7 +144,7 @@ export function useFromMyMaps(campaignId: string, onAdded: (scene: Scene) => voi
 
 /** The battle map's "From My maps" panel: one click copies a saved map into the campaign. */
 export function MyMapsPicker({ campaignId, onAdded }: { campaignId: string; onAdded: (scene: Scene) => void }) {
-  const { maps, images, userId } = useMyMaps()
+  const { maps, hidden, images, userId } = useMyMaps()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -167,6 +168,7 @@ export function MyMapsPicker({ campaignId, onAdded }: { campaignId: string; onAd
       </p>
       {error && <p role="alert" style={{ color: 'var(--danger)', fontSize: 13 }}>{error}</p>}
       {maps?.length === 0 && <p className="faint">You haven't saved any maps yet.</p>}
+      {hidden > 0 && <p className="faint" data-testid="mymaps-hidden">{hiddenMapsNote(hidden)}</p>}
       <div className="library-grid">
         {maps?.map((m) => (
           <button key={m.id} type="button" className="library-card" data-testid="mymaps-pick" disabled={busy} onClick={() => pick(m)}>

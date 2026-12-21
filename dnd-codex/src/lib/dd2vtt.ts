@@ -17,6 +17,25 @@ export const DD2VTT_TOO_BIG_MESSAGE =
 export type Dd2vttSize = 'ok' | 'warn' | 'refuse'
 
 /** How to treat a file of this many bytes. */
+/** The most wall pieces one map keeps. About 13,000 pieces would not fit in what players receive (400,000 characters). */
+export const MAX_WALL_PIECES = 10_000
+
+/** Drops the points that sit on a straight run, so a long wall drawn in many tiny steps is one piece. */
+export function straighten(pts: Point[]): Point[] {
+  const out: Point[] = []
+  for (const p of pts) {
+    const a = out[out.length - 2]
+    const b = out[out.length - 1]
+    if (a && b) {
+      const cross = (b.x - a.x) * (p.y - b.y) - (b.y - a.y) * (p.x - b.x)
+      const dot = (b.x - a.x) * (p.x - b.x) + (b.y - a.y) * (p.y - b.y)
+      if (Math.abs(cross) < 1e-6 && dot > 0) out.pop()
+    }
+    out.push(p)
+  }
+  return out
+}
+
 export function dd2vttSizeCheck(bytes: number): Dd2vttSize {
   if (bytes > DD2VTT_MAX_BYTES) return 'refuse'
   if (bytes > DD2VTT_WARN_BYTES) return 'warn'
@@ -232,7 +251,7 @@ export function parseDd2vtt(text: string): Dd2vttResult {
     if (!Array.isArray(set)) continue
     for (const line of set) {
       if (!Array.isArray(line)) continue
-      const pts = line.map(toPoint).filter((p): p is Point => p !== null).map((p) => ({ x: p.x - origin.x, y: p.y - origin.y }))
+      const pts = straighten(line.map(toPoint).filter((p): p is Point => p !== null).map((p) => ({ x: p.x - origin.x, y: p.y - origin.y })))
       let kept = 0
       for (let i = 0; i + 1 < pts.length; i++) {
         const a = pts[i]
@@ -244,6 +263,11 @@ export function parseDd2vtt(text: string): Dd2vttResult {
       }
       if (kept > 0) wallLines++
     }
+  }
+  if (walls.length > MAX_WALL_PIECES) {
+    const lost = walls.length - MAX_WALL_PIECES
+    walls.length = MAX_WALL_PIECES
+    warnings.push(`This map has more walls than players' devices can take, so ${lost} wall piece${lost === 1 ? '' : 's'} at the end of the file ${lost === 1 ? 'was' : 'were'} left out. Check the walls in the editor and add any that are missing.`)
   }
   if (dropped > 0) warnings.push(`${dropped} wall piece${dropped === 1 ? '' : 's'} outside the map ${dropped === 1 ? 'was' : 'were'} skipped.`)
 

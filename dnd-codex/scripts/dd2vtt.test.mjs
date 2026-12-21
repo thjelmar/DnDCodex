@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  parseDd2vtt, describeDd2vtt, dd2vttSizeCheck, lightColor, segmentTouchesMap, base64ToBlob,
+  parseDd2vtt, describeDd2vtt, straighten, MAX_WALL_PIECES, dd2vttSizeCheck, lightColor, segmentTouchesMap, base64ToBlob,
   DD2VTT_WARN_BYTES, DD2VTT_MAX_BYTES,
 } from '../src/lib/dd2vtt.ts'
 
@@ -301,4 +301,24 @@ test('the total size of door pictures is capped', () => {
 test('the summary counts animated doors', () => {
   const r = parse(animated())
   assert.equal(describeDd2vtt(r.map), 'Map 11 × 8 squares. 2 wall lines, 1 door (1 animated), 1 light.')
+})
+
+test('a straight run drawn in tiny steps becomes one wall piece', () => {
+  assert.deepEqual(straighten([{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 2, y: 0 }, { x: 2, y: 3 }]), [{ x: 0, y: 0 }, { x: 2, y: 0 }, { x: 2, y: 3 }])
+  // A wall that doubles back is kept as two pieces.
+  assert.equal(straighten([{ x: 0, y: 0 }, { x: 2, y: 0 }, { x: 1, y: 0 }]).length, 3)
+})
+
+test('a huge map is trimmed to the wall limit, and the DM is told', () => {
+  const lines = []
+  for (let i = 0; i < 1500; i++) {
+    // 10 zig-zag pieces each, so nothing can be merged: 15,000 pieces.
+    const line = []
+    for (let j = 0; j < 11; j++) line.push({ x: 1 + (i % 9) + (j % 2) * 0.5, y: 1 + (j * 0.5) })
+    lines.push(line)
+  }
+  const r = parseDd2vtt(JSON.stringify(sample({ line_of_sight: lines })))
+  assert.ok(r.ok)
+  assert.equal(r.map.walls.length, MAX_WALL_PIECES)
+  assert.ok(r.map.warnings.some((w) => /more walls than players/.test(w) && /5000 wall pieces/.test(w)), r.map.warnings.join('|'))
 })

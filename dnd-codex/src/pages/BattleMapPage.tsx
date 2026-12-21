@@ -1223,8 +1223,28 @@ export function SceneEditor({
     }
   }
 
+  /** Walls, doors and lights are drawn for one picture, so a new or removed picture takes them away. */
+  function clearWallData() {
+    setWalls([])
+    setWallDoors([])
+    setLights([])
+    setWallsEditing(false)
+  }
+
   async function uploadMap(file: File | undefined) {
     if (!file) return
+    if (imageId && hasWallData) {
+      const ok = await confirm({
+        title: 'Replace map image?',
+        message: 'This map\'s walls, doors and lights were made for the old picture, so they will be cleared.',
+        confirmLabel: 'Replace',
+        danger: true,
+      })
+      if (!ok) {
+        if (fileRef.current) fileRef.current.value = ''
+        return
+      }
+    }
     setUploading(true)
     setUploadError(null)
     try {
@@ -1242,6 +1262,7 @@ export function SceneEditor({
       const oldImg = old ? await db.images.get(old) : undefined
       touch()
       setImageId(img.id)
+      if (old) clearWallData()
       setSize({ width: processed.width, height: processed.height })
       // A new map almost always has a different grid; start from a sensible default.
       setGrid((g) => ({ ...defaultGrid(processed.width), color: g.color, show: g.show }))
@@ -1259,7 +1280,9 @@ export function SceneEditor({
     if (!imageId) return
     const ok = await confirm({
       title: 'Remove map image?',
-      message: 'The grid and tokens stay; the board becomes a blank grid.',
+      message: hasWallData
+        ? 'The grid and tokens stay; the board becomes a blank grid. Its walls, doors and lights were made for this picture, so they are cleared too.'
+        : 'The grid and tokens stay; the board becomes a blank grid.',
       confirmLabel: 'Remove',
       danger: true,
     })
@@ -1268,6 +1291,7 @@ export function SceneEditor({
     const oldImg = await db.images.get(old)
     touch()
     setImageId(null)
+    clearWallData()
     setSize({ width: grid.cellPx * 30, height: grid.cellPx * 20 })
     await deleteImage(old)
     if (oldImg?.storagePath) await deleteMapImage(oldImg.storagePath)

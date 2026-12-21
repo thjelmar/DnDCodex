@@ -6,6 +6,8 @@ import { Icon } from './Icon'
 import { isDemo } from '../lib/demo'
 import { useAuth } from '../auth/AuthProvider'
 import { downloadBackup } from '../lib/backupExport'
+import { canSeeMyMap } from '../lib/accountScope'
+import { backupWarning } from '../lib/backupWarning'
 import {
   markReminderDismissed,
   noteLocalData,
@@ -45,9 +47,12 @@ export function StorageGuard() {
   const [persist, setPersist] = useState<PersistState | null>(null)
   const [hidden, setHidden] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [missing, setMissing] = useState(0)
   const retried = useRef(false)
 
   const campaigns = useLiveQuery(() => (demo ? 0 : db.campaigns.count()), [demo])
+  // Saved maps of an account that isn't signed in (or whose sign-in has expired) can't go in the backup.
+  const hiddenMaps = useLiveQuery(() => (demo ? 0 : db.myMaps.filter((m) => !canSeeMyMap(m, userId)).count()), [demo, userId]) ?? 0
   const localOnly = useLiveQuery(() => (demo ? 0 : countLocalOnlyCampaigns()), [demo])
 
   // First run (and every load): ask for persistence. requestPersist never throws.
@@ -84,8 +89,10 @@ export function StorageGuard() {
   async function backUpNow() {
     setBusy(true)
     try {
-      await downloadBackup(userId)
-      setHidden(true)
+      const gone = await downloadBackup(userId)
+      // Say what the file leaves out instead of closing the card as if it were complete.
+      if (gone > 0 || hiddenMaps > 0) setMissing(gone)
+      else setHidden(true)
     } finally {
       setBusy(false)
     }
@@ -97,6 +104,7 @@ export function StorageGuard() {
   }
 
   const atRisk = persist !== 'persisted'
+  const warning = backupWarning(hiddenMaps, missing)
   return (
     <div className={`content backup-reminder-wrap${WIDE_PATHS.some((re) => re.test(pathname)) ? ' wide' : ''}`}>
       <div className="backup-reminder" role="status" data-testid="backup-reminder">
@@ -108,6 +116,11 @@ export function StorageGuard() {
               ? 'Your campaigns are saved only in this browser, and the browser can clear them (Safari does after 7 days without a visit). Download a backup file to keep them safe.'
               : 'It has been a while since your last backup. Your campaigns are saved only in this browser, so download a fresh backup file.'}
           </span>
+          {warning && (
+            <span role="alert" data-testid="backup-reminder-warning" style={{ color: 'var(--danger)', fontSize: 13 }}>
+              {warning}
+            </span>
+          )}
           <div className="row wrap" style={{ gap: 8, marginTop: 8 }}>
             <button className="btn primary small" onClick={backUpNow} disabled={busy}>
               {busy ? 'Preparing…' : 'Back up now'}
