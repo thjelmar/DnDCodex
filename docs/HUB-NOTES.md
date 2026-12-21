@@ -48,6 +48,20 @@ instead of in Claude's memory. Keep this file short.
 - Owner checks on the live site: the "After the release" items on the checklist.
 - Open: T-263 (backup leaves out My characters), T-264.
 
+## v1.3 released (2026-12-21)
+
+- `main` is `5a20c2a`, tag `v1.3` (local tag). Shipped T-264, T-265 to T-267, T-269 to T-277, T-279 to T-283:
+  one side menu, shared dice and tap to roll, multi-floor battle maps (import every
+  level of a .dd2vtt as a floor), the Game Master's read-only view of each player's
+  character, Upcoming and Past sessions, thin scrollbars, and the v1.2 audit fixes.
+  SQL 0061 (shared_characters) has run.
+- Checks: typecheck, build, 169 script tests, 1355 e2e passed (chromium and webkit),
+  23 skipped; one known flake (`backup-reminder.spec.ts:110`, webkit) passed on rerun.
+  Deeper audit: no blockers; optional follow-up is T-284.
+- Owner checks on the live site: the "After the release" items on the checklist.
+- Skipped on purpose: T-278 (`typecheck:e2e` needs @types/node and about 35 spec fixes).
+- Open: T-263, T-268 (draw on map), T-278, T-284.
+
 ## Next
 
 - Check on the live site with a second account: **Remove** and **New invite
