@@ -3,7 +3,7 @@ import type { Scene } from '../db/types'
 import {
   DD2VTT_LARGE_MESSAGE, DD2VTT_TOO_BIG_MESSAGE, dd2vttSizeCheck, describeDd2vtt, parseDd2vtt, type Dd2vttMap,
 } from '../lib/dd2vtt'
-import { createSceneFromDd2vtt, nameFromFile } from '../lib/dd2vttImport'
+import { createSceneFromDd2vtt, createScenesFromDd2vttLevels, nameFromFile } from '../lib/dd2vttImport'
 import { formatBytes } from '../lib/image'
 import { floorsOf, planAddFloor } from '../lib/floors'
 import { updateScene } from '../db/repo'
@@ -19,7 +19,7 @@ const STAGE_TEXT: Record<string, string> = {
 }
 
 /** The panel and the opener for the battle map screens, shaped like `useFromMyMaps`. */
-export function useDd2vttImport(campaignId: string, onAdded: (scene: Scene) => void, floorCtx?: FloorContext | null) {
+export function useDd2vttImport(campaignId: string, onAdded: (scene: Scene, note?: string) => void, floorCtx?: FloorContext | null) {
   const [isOpen, setOpen] = useState(false)
   const [asFloor, setAsFloor] = useState(false)
   const panel = isOpen ? (
@@ -28,8 +28,8 @@ export function useDd2vttImport(campaignId: string, onAdded: (scene: Scene) => v
         campaignId={campaignId}
         floorCtx={floorCtx}
         startAsFloor={asFloor}
-        onAdded={(scene) => {
-          onAdded(scene)
+        onAdded={(scene, note) => {
+          onAdded(scene, note)
           setOpen(false)
         }}
       />
@@ -48,7 +48,8 @@ export interface FloorContext { scene: Scene; scenes: Scene[] }
 
 export function Dd2vttImportPanel({ campaignId, onAdded, floorCtx, startAsFloor = false }: {
   campaignId: string
-  onAdded: (scene: Scene) => void
+  /** `scene` is the one to show; `note` says what was added when the file had several floors. */
+  onAdded: (scene: Scene, note?: string) => void
   floorCtx?: FloorContext | null
   startAsFloor?: boolean
 }) {
@@ -105,6 +106,18 @@ export function Dd2vttImportPanel({ campaignId, onAdded, floorCtx, startAsFloor 
         wallDoors: withWalls ? map.wallDoors : [],
         lights: withLights ? map.lights : [],
       }
+      if (map.levels) {
+        const lv = map.levels.map((m) => ({ ...m, walls: withWalls ? m.walls : [], wallDoors: withWalls ? m.wallDoors : [], lights: withLights ? m.lights : [] }))
+        // Joining an open map: the new floors go after the ones it has, in the file's order.
+        const plan = asFloor && floorCtx ? planAddFloor(floorCtx.scene, floorCtx.scenes, '') : null
+        const made = await createScenesFromDd2vttLevels(
+          campaignId, name.trim() || 'Imported map', lv, (step) => setStage(step),
+          plan ? { floorGroupId: plan.newFloor.floorGroupId, firstOrder: plan.newFloor.floorOrder } : undefined,
+        )
+        if (plan?.currentPatch && floorCtx) await updateScene(floorCtx.scene.id, plan.currentPatch)
+        onAdded(made[0], `Added ${made.length} floors: ${lv.map((m, i) => m.levelName || `Floor ${i + 1}`).join(', ')}. Showing ${lv[0].levelName || 'Floor 1'}. Players don't see them until you press Show to players.`)
+        return
+      }
       let floor
       let patchCurrent: ReturnType<typeof planAddFloor>['currentPatch'] = null
       if (asFloor && floorCtx) {
@@ -124,7 +137,9 @@ export function Dd2vttImportPanel({ campaignId, onAdded, floorCtx, startAsFloor 
 
   const floorCount = floorCtx ? floorsOf(floorCtx.scene, floorCtx.scenes).length : 0
   const busy = stage === 'reading' || stage === 'converting' || stage === 'saving'
-  const hasGeometry = !!map && (map.walls.length > 0 || map.wallDoors.length > 0)
+  const parts = map ? (map.levels ?? [map]) : []
+  const hasGeometry = parts.some((m) => m.walls.length > 0 || m.wallDoors.length > 0)
+  const hasLights = parts.some((m) => m.lights.length > 0)
   return (
     <div data-testid="dd2vtt-import">
       <p className="faint" style={{ fontSize: 13 }}>
@@ -141,15 +156,20 @@ export function Dd2vttImportPanel({ campaignId, onAdded, floorCtx, startAsFloor 
       {map && stage !== 'reading' && (
         <div style={{ marginTop: 12 }}>
           <p data-testid="dd2vtt-summary"><strong>{describeDd2vtt(map)}</strong></p>
+          {map.levels && (
+            <ul data-testid="dd2vtt-levels" className="faint" style={{ fontSize: 13 }}>
+              {map.levels.map((m, i) => <li key={i}>{m.levelName}: {describeDd2vtt(m)}</li>)}
+            </ul>
+          )}
           {floorCtx && (
             <div role="radiogroup" aria-label="Where this file goes" data-testid="dd2vtt-where">
               <label className="check" style={{ display: 'flex', gap: 8, minHeight: 44, alignItems: 'center' }}>
                 <input type="radio" name="dd2vtt-where" checked={!asFloor} disabled={busy} onChange={() => setAsFloor(false)} /> A new battle map
               </label>
               <label className="check" style={{ display: 'flex', gap: 8, minHeight: 44, alignItems: 'center' }}>
-                <input type="radio" name="dd2vtt-where" data-testid="dd2vtt-as-floor" checked={asFloor} disabled={busy} onChange={() => setAsFloor(true)} /> Another floor of “{floorCtx.scene.name || 'this map'}” ({floorCount} now)
+                <input type="radio" name="dd2vtt-where" data-testid="dd2vtt-as-floor" checked={asFloor} disabled={busy} onChange={() => setAsFloor(true)} /> Another floor of “{floorCtx.scene.name || 'this map'}” ({floorCount} now){map.levels ? `, after the floors it has` : ''}
               </label>
-              {asFloor && (
+              {asFloor && !map.levels && (
                 <div className="field">
                   <label htmlFor="dd2vtt-floor">Floor name</label>
                   <input id="dd2vtt-floor" className="input" data-testid="dd2vtt-floor-name" value={floorName} maxLength={40} placeholder="Floor 2" disabled={busy} onChange={(e) => setFloorName(e.target.value)} />
@@ -166,7 +186,7 @@ export function Dd2vttImportPanel({ campaignId, onAdded, floorCtx, startAsFloor 
               <input type="checkbox" checked={withWalls} disabled={busy} onChange={(e) => setWithWalls(e.target.checked)} /> Import walls and doors
             </label>
           )}
-          {map.lights.length > 0 && (
+          {hasLights && (
             <>
               <label className="check" style={{ display: 'flex', gap: 8, minHeight: 44, alignItems: 'center' }}>
                 <input type="checkbox" checked={withLights} disabled={busy} onChange={(e) => setWithLights(e.target.checked)} /> Import lights
@@ -176,11 +196,11 @@ export function Dd2vttImportPanel({ campaignId, onAdded, floorCtx, startAsFloor 
               </p>
             </>
           )}
-          {!hasGeometry && map.lights.length === 0 && (
+          {!hasGeometry && !hasLights && (
             <p className="faint" style={{ fontSize: 12 }}>You can draw walls later with the wall tool.</p>
           )}
           <button className="btn primary" disabled={busy} onClick={run} data-testid="dd2vtt-go" style={{ minHeight: 44 }}>
-            {asFloor ? 'Import as a floor' : 'Import map'}
+            {map.levels ? `Import ${map.levels.length} floors` : asFloor ? 'Import as a floor' : 'Import map'}
           </button>
         </div>
       )}
