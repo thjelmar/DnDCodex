@@ -5648,7 +5648,7 @@ html[data-bm-fs] .app[data-demo='true'] .bm-studio.expanded { top: 0; }
 .pl-me-stat { display: grid; gap: 2px; justify-items: start; padding: 8px; border-radius: 8px; background: var(--bg-elev-2, var(--bg)); font-size: 18px; font-weight: 600; }
 .pl-me-stat small { font-size: 11px; font-weight: 400; color: var(--text-dim); }
 .pl-me-adj { display: inline-flex; gap: 4px; }
-.pl-me-adj .btn { min-width: 36px; min-height: 34px; }
+.pl-me-adj .btn { min-width: 36px; min-height: 36px; }
 .pl-me-conds { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .pl-cond { padding: 2px 8px; border: 1px solid; border-radius: 999px; font-size: 12px; }
 
@@ -6013,7 +6013,7 @@ html[data-bm-fs] .app[data-demo='true'] .player-live-board.expanded.pl-fs-rail.p
   /* A docked side panel takes the right edge. */
   .player-live-board.panel-open.pl-fs-narrow section.demo-ctl .demo-ctl-body { right: calc(min(340px, 45vw) + 8px + env(safe-area-inset-right, 0px)); }
   /* The pill moves up a notch so it never overlaps the zoom bar on a narrow screen. */
-  section.demo-ctl .demo-ctl-head { bottom: calc(14px + env(safe-area-inset-bottom, 0px)); min-height: 34px; }
+  section.demo-ctl .demo-ctl-head { bottom: calc(14px + env(safe-area-inset-bottom, 0px)); min-height: 36px; }
 }
 /* A narrow portrait pill drops its icon and padding so it clears the zoom bar. */
 @media (max-width: 480px) {
@@ -6152,7 +6152,7 @@ html[data-bm-fs] .app[data-demo='true'] .player-live-board.expanded.pl-fs-rail.p
 .nc-chip:hover { color: var(--text); }
 .nc-chip.on { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
 @media (max-width: 640px) {
-  .nc-chip { min-height: 34px; }
+  .nc-chip { min-height: 36px; }
 }
 
 /* ---- T-124: player notebook (campaign Notes page) ---- */
@@ -6248,7 +6248,7 @@ html[data-bm-fs] .app[data-demo='true'] .player-live-board.expanded.pl-fs-rail.p
   .notebook.has-note .nb-list { display: none; }
   .notebook:not(.has-note) .nb-editor { display: none; }
   .nb-editor { padding: 14px 14px 20px; }
-  .nb-back { display: inline-flex; min-height: 34px; }
+  .nb-back { display: inline-flex; min-height: 36px; }
   .nb-title { font-size: 24px; }
   .nb-side { display: none; }
   .nb-item { min-height: 52px; }
