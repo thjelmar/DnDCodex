@@ -20,6 +20,7 @@ export async function createSceneFromDd2vtt(
   name: string,
   map: Dd2vttMap,
   onStep: (step: 'converting' | 'saving') => void = () => {},
+  floor?: { floorGroupId: string; floorLabel: string; floorOrder: number },
 ): Promise<Scene> {
   onStep('converting')
   const blob = base64ToBlob(map.imageBase64, map.imageMime)
@@ -45,5 +46,6 @@ export async function createSceneFromDd2vtt(
     walls: map.walls,
     wallDoors: map.wallDoors,
     lights: map.lights,
+    ...floor,
   })
 }

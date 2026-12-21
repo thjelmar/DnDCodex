@@ -5,6 +5,8 @@ import {
 } from '../lib/dd2vtt'
 import { createSceneFromDd2vtt, nameFromFile } from '../lib/dd2vttImport'
 import { formatBytes } from '../lib/image'
+import { floorsOf, planAddFloor } from '../lib/floors'
+import { updateScene } from '../db/repo'
 import { SidePanel } from './SidePanel'
 
 // "Import Dungeondraft map" (T-246): pick a .dd2vtt file, see what is in it, then make a new battle map.
@@ -17,12 +19,15 @@ const STAGE_TEXT: Record<string, string> = {
 }
 
 /** The panel and the opener for the battle map screens, shaped like `useFromMyMaps`. */
-export function useDd2vttImport(campaignId: string, onAdded: (scene: Scene) => void) {
+export function useDd2vttImport(campaignId: string, onAdded: (scene: Scene) => void, floorCtx?: FloorContext | null) {
   const [isOpen, setOpen] = useState(false)
+  const [asFloor, setAsFloor] = useState(false)
   const panel = isOpen ? (
     <SidePanel title="Import Dungeondraft map" onClose={() => setOpen(false)}>
       <Dd2vttImportPanel
         campaignId={campaignId}
+        floorCtx={floorCtx}
+        startAsFloor={asFloor}
         onAdded={(scene) => {
           onAdded(scene)
           setOpen(false)
@@ -30,10 +35,23 @@ export function useDd2vttImport(campaignId: string, onAdded: (scene: Scene) => v
       />
     </SidePanel>
   ) : null
-  return { open: () => setOpen(true), panel }
+  return {
+    open: () => { setAsFloor(false); setOpen(true) },
+    /** Opens the panel set to add the file as another floor of the open map (T-274). */
+    openAsFloor: () => { setAsFloor(true); setOpen(true) },
+    panel,
+  }
 }
 
-export function Dd2vttImportPanel({ campaignId, onAdded }: { campaignId: string; onAdded: (scene: Scene) => void }) {
+/** The open map and all the campaign maps, so an import can join the open map as a floor. */
+export interface FloorContext { scene: Scene; scenes: Scene[] }
+
+export function Dd2vttImportPanel({ campaignId, onAdded, floorCtx, startAsFloor = false }: {
+  campaignId: string
+  onAdded: (scene: Scene) => void
+  floorCtx?: FloorContext | null
+  startAsFloor?: boolean
+}) {
   const fileRef = useRef<HTMLInputElement>(null)
   const [stage, setStage] = useState<Stage>('idle')
   const [error, setError] = useState<string | null>(null)
@@ -42,6 +60,8 @@ export function Dd2vttImportPanel({ campaignId, onAdded }: { campaignId: string;
   const [name, setName] = useState('')
   const [withWalls, setWithWalls] = useState(true)
   const [withLights, setWithLights] = useState(true)
+  const [asFloor, setAsFloor] = useState(startAsFloor && !!floorCtx)
+  const [floorName, setFloorName] = useState('')
 
   async function pick(file: File | undefined) {
     if (!file) return
@@ -85,7 +105,16 @@ export function Dd2vttImportPanel({ campaignId, onAdded }: { campaignId: string;
         wallDoors: withWalls ? map.wallDoors : [],
         lights: withLights ? map.lights : [],
       }
-      const scene = await createSceneFromDd2vtt(campaignId, name.trim() || 'Imported map', use, setStage)
+      let floor
+      let patchCurrent: ReturnType<typeof planAddFloor>['currentPatch'] = null
+      if (asFloor && floorCtx) {
+        const plan = planAddFloor(floorCtx.scene, floorCtx.scenes, floorName)
+        floor = plan.newFloor
+        patchCurrent = plan.currentPatch
+      }
+      const scene = await createSceneFromDd2vtt(campaignId, name.trim() || 'Imported map', use, setStage, floor)
+      // The open map joins the group only once the new floor is saved, so a failed import leaves it alone.
+      if (patchCurrent && floorCtx) await updateScene(floorCtx.scene.id, patchCurrent)
       onAdded(scene)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not import that map.')
@@ -93,6 +122,7 @@ export function Dd2vttImportPanel({ campaignId, onAdded }: { campaignId: string;
     }
   }
 
+  const floorCount = floorCtx ? floorsOf(floorCtx.scene, floorCtx.scenes).length : 0
   const busy = stage === 'reading' || stage === 'converting' || stage === 'saving'
   const hasGeometry = !!map && (map.walls.length > 0 || map.wallDoors.length > 0)
   return (
@@ -111,6 +141,22 @@ export function Dd2vttImportPanel({ campaignId, onAdded }: { campaignId: string;
       {map && stage !== 'reading' && (
         <div style={{ marginTop: 12 }}>
           <p data-testid="dd2vtt-summary"><strong>{describeDd2vtt(map)}</strong></p>
+          {floorCtx && (
+            <div role="radiogroup" aria-label="Where this file goes" data-testid="dd2vtt-where">
+              <label className="check" style={{ display: 'flex', gap: 8, minHeight: 44, alignItems: 'center' }}>
+                <input type="radio" name="dd2vtt-where" checked={!asFloor} disabled={busy} onChange={() => setAsFloor(false)} /> A new battle map
+              </label>
+              <label className="check" style={{ display: 'flex', gap: 8, minHeight: 44, alignItems: 'center' }}>
+                <input type="radio" name="dd2vtt-where" data-testid="dd2vtt-as-floor" checked={asFloor} disabled={busy} onChange={() => setAsFloor(true)} /> Another floor of “{floorCtx.scene.name || 'this map'}” ({floorCount} now)
+              </label>
+              {asFloor && (
+                <div className="field">
+                  <label htmlFor="dd2vtt-floor">Floor name</label>
+                  <input id="dd2vtt-floor" className="input" data-testid="dd2vtt-floor-name" value={floorName} maxLength={40} placeholder="Floor 2" disabled={busy} onChange={(e) => setFloorName(e.target.value)} />
+                </div>
+              )}
+            </div>
+          )}
           <div className="field">
             <label htmlFor="dd2vtt-name">Name</label>
             <input id="dd2vtt-name" className="input" value={name} maxLength={80} disabled={busy} onChange={(e) => setName(e.target.value)} />
@@ -134,7 +180,7 @@ export function Dd2vttImportPanel({ campaignId, onAdded }: { campaignId: string;
             <p className="faint" style={{ fontSize: 12 }}>You can draw walls later with the wall tool.</p>
           )}
           <button className="btn primary" disabled={busy} onClick={run} data-testid="dd2vtt-go" style={{ minHeight: 44 }}>
-            Import map
+            {asFloor ? 'Import as a floor' : 'Import map'}
           </button>
         </div>
       )}

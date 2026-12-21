@@ -1055,6 +1055,15 @@ export interface Scene extends BaseRecord {
   wallDoors?: SceneWallDoor[]
   /** Light sources placed on the map. DM-only, like `walls`. */
   lights?: SceneLightSource[]
+  /** Floors of one building (T-274): scenes that share a `floorGroupId` are floors of one
+   *  battle map, shown with a floor switcher. All three fields are optional and local to the
+   *  scene record, so old maps and an old client ignore them. Each floor keeps its own picture,
+   *  walls, doors, lights and fog. */
+  floorGroupId?: Id
+  /** The floor's name, such as "Ground floor". */
+  floorLabel?: string
+  /** Position in the switcher, lowest first. */
+  floorOrder?: number
 }
 
 /** One wall piece. Two end points in fractional grid cells, from the map's top-left corner. */

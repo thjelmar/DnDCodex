@@ -37,7 +37,7 @@ function anchorFor(s: SceneLike, otherId: string): { col: number; row: number } 
 
 /** Put `movers` on free cells as close to the anchor as the board allows, never on top of
  *  another token or one another. A mover that finds no free cell goes on the anchor. */
-function place(base: SceneToken[], movers: SceneToken[], s: SceneLike, anchor: { col: number; row: number }): SceneToken[] {
+export function place(base: SceneToken[], movers: SceneToken[], s: SceneLike, anchor: { col: number; row: number }): SceneToken[] {
   const { cols, rows } = boardCells(s)
   const cells: { col: number; row: number; d: number }[] = []
   for (let r = 0; r < rows; r++)

@@ -6605,3 +6605,11 @@ button.t2-atk-hit { min-width: 0; }
 .tap-roll-kept { font-weight: 700; color: var(--text); }
 .tap-roll-dropped { opacity: 0.45; text-decoration: line-through; }
 @media (max-width: 640px) { .t2-atk { grid-template-columns: 1fr 56px minmax(0, 1fr); } }
+
+/* Floors of one building (T-274): the switcher above the battle map. Buttons are 44px tall for a thumb. */
+.bm-floors { margin: 0 0 6px; padding: 4px; background: color-mix(in srgb, var(--bg-elev) 88%, transparent); border: 1px solid var(--border); border-radius: 10px; }
+.bm-floor-tabs { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.bm-floor-manage { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.bm-floor-row { display: flex; gap: 6px; align-items: center; }
+.bm-floor-row .input { flex: 1 1 120px; min-width: 0; min-height: 44px; }
+.bm-studio.expanded > .bm-floors { flex: none; margin: calc(6px + var(--sat)) calc(8px + var(--sar)) 6px calc(8px + var(--sal)); }

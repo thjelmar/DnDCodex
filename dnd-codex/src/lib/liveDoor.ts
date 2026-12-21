@@ -9,7 +9,8 @@ import type { DoorOrigin } from './doorToken'
 export interface DoorArrival {
   /** New for every move, so one move is pushed once. */
   id: string
-  kind: 'enter' | 'leave'
+  /** 'floor' is a switch between floors of one building (T-274): players follow, with no zoom. */
+  kind: 'enter' | 'leave' | 'floor'
   /** The map the DM came from. */
   fromSceneId: Id
   /** The map now open. */
@@ -25,7 +26,8 @@ export function shouldFollowDoor(arrival: DoorArrival | null | undefined, liveSc
 }
 
 /** What the live row records for a door move. */
-export function transitionFor(arrival: DoorArrival, at: Date = new Date()): LiveTransition {
+export function transitionFor(arrival: DoorArrival, at: Date = new Date()): LiveTransition | null {
+  if (arrival.kind === 'floor') return null
   return { kind: arrival.kind, col: arrival.origin?.col ?? null, row: arrival.origin?.row ?? null, at: at.toISOString() }
 }
 
