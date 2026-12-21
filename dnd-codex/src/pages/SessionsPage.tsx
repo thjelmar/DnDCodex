@@ -22,6 +22,7 @@ import { NewFromTemplateControl } from '../components/NewFromTemplateControl'
 import { SaveAsTemplateModal } from '../components/SaveAsTemplateModal'
 import { BUILTIN_SESSION_TEMPLATES } from '../data/builtinTemplates'
 import { groupSessions } from '../lib/sessionGroups'
+import { useMediaQuery } from '../lib/useMediaQuery'
 import type { Session } from '../db/types'
 
 export function SessionsPage() {
@@ -48,15 +49,19 @@ export function SessionsPage() {
     if (sel) setSelectedId(sel)
   }, [sel])
 
+  // Same width as MasterDetail's one-pane layout. There the list is its own
+  // screen, so don't auto-pick a session or **All sessions** can never stay.
+  const singlePane = useMediaQuery('(max-width: 820px)')
+
   // Keep a valid selection as the list changes.
   useEffect(() => {
     if (!sessions) return
     if (sessions.length === 0) {
       setSelectedId(null)
     } else if (!sessions.some((s) => s.id === selectedId)) {
-      setSelectedId(ordered[0].id)
+      setSelectedId(singlePane ? null : ordered[0].id)
     }
-  }, [sessions, ordered, selectedId])
+  }, [sessions, ordered, selectedId, singlePane])
 
   const selected = sessions?.find((s) => s.id === selectedId) ?? null
 
