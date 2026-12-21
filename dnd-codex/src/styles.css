@@ -509,7 +509,7 @@ button {
 
 /* Never set on a phone (App passes it only to the drawer-less layout). */
 @media (min-width: 821px) and (not ((pointer: coarse) and (max-height: 500px))) {
-  .app[data-collapsed='true'] { grid-template-columns: calc(82px + var(--sal)) 1fr; }
+  .app[data-collapsed='true'] { grid-template-columns: calc(96px + var(--sal)) 1fr; }
 }
 @media (max-width: 820px), (pointer: coarse) and (max-height: 500px) {
   .app {
@@ -5648,7 +5648,7 @@ html[data-bm-fs] .app[data-demo='true'] .bm-studio.expanded { top: 0; }
 .pl-me-stat { display: grid; gap: 2px; justify-items: start; padding: 8px; border-radius: 8px; background: var(--bg-elev-2, var(--bg)); font-size: 18px; font-weight: 600; }
 .pl-me-stat small { font-size: 11px; font-weight: 400; color: var(--text-dim); }
 .pl-me-adj { display: inline-flex; gap: 4px; }
-.pl-me-adj .btn { min-width: 36px; min-height: 36px; }
+.pl-me-adj .btn { min-width: 36px; min-height: 34px; }
 .pl-me-conds { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .pl-cond { padding: 2px 8px; border: 1px solid; border-radius: 999px; font-size: 12px; }
 
@@ -6013,7 +6013,7 @@ html[data-bm-fs] .app[data-demo='true'] .player-live-board.expanded.pl-fs-rail.p
   /* A docked side panel takes the right edge. */
   .player-live-board.panel-open.pl-fs-narrow section.demo-ctl .demo-ctl-body { right: calc(min(340px, 45vw) + 8px + env(safe-area-inset-right, 0px)); }
   /* The pill moves up a notch so it never overlaps the zoom bar on a narrow screen. */
-  section.demo-ctl .demo-ctl-head { bottom: calc(14px + env(safe-area-inset-bottom, 0px)); min-height: 36px; }
+  section.demo-ctl .demo-ctl-head { bottom: calc(14px + env(safe-area-inset-bottom, 0px)); min-height: 34px; }
 }
 /* A narrow portrait pill drops its icon and padding so it clears the zoom bar. */
 @media (max-width: 480px) {
@@ -6152,7 +6152,7 @@ html[data-bm-fs] .app[data-demo='true'] .player-live-board.expanded.pl-fs-rail.p
 .nc-chip:hover { color: var(--text); }
 .nc-chip.on { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
 @media (max-width: 640px) {
-  .nc-chip { min-height: 36px; }
+  .nc-chip { min-height: 34px; }
 }
 
 /* ---- T-124: player notebook (campaign Notes page) ---- */
@@ -6248,7 +6248,7 @@ html[data-bm-fs] .app[data-demo='true'] .player-live-board.expanded.pl-fs-rail.p
   .notebook.has-note .nb-list { display: none; }
   .notebook:not(.has-note) .nb-editor { display: none; }
   .nb-editor { padding: 14px 14px 20px; }
-  .nb-back { display: inline-flex; min-height: 36px; }
+  .nb-back { display: inline-flex; min-height: 34px; }
   .nb-title { font-size: 24px; }
   .nb-side { display: none; }
   .nb-item { min-height: 52px; }
@@ -6529,20 +6529,20 @@ a.player-character-card { text-decoration: none; color: inherit; }
 .sidebar .menu-tools .nav-link { flex-direction: column; justify-content: flex-start; gap: 2px; padding: 5px 0; font-size: 11px; line-height: 1.2; text-align: center; min-width: 0; }
 .menu-foot { border-top: 1px solid var(--border); padding-top: 4px; }
 
-.sidebar.strip { padding: 8px 6px 8px calc(6px + var(--sal)); gap: 3px; }
+.sidebar.strip { padding: 12px 8px 12px calc(8px + var(--sal)); gap: 4px; }
 .strip-home { align-self: center; display: inline-flex; padding: 4px; border-radius: var(--radius-sm); }
 .strip-home:hover { background: var(--bg-elev-2); }
-.sidebar.strip .nav-link { flex-direction: column; justify-content: center; gap: 1px; padding: 3px 2px; font-size: 11px; line-height: 1.2; text-align: center; }
-.sidebar.strip .sidebar-icons { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; padding: 0; }
-.sidebar.strip .icon-btn { width: 100%; height: 30px; }
+.sidebar.strip .nav-link { flex-direction: column; justify-content: center; gap: 2px; padding: 6px 2px; font-size: 12px; line-height: 1.2; text-align: center; }
+.sidebar.strip .sidebar-icons { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 2px; margin: 4px 0 0; padding: 8px 0 0; border-top: 1px solid var(--border); }
+.sidebar.strip .icon-btn { width: 100%; height: 34px; }
 .sidebar.strip .notif-wrap { display: flex; }
 .sidebar.strip .icon-btn[data-tip]::after { display: none; }
-.sidebar.strip .camp-menu { align-items: stretch; gap: 1px; padding: 4px 0; }
+.sidebar.strip .camp-menu { align-items: stretch; gap: 2px; margin-top: 4px; padding: 8px 0 0; border-bottom: 0; }
 .sidebar.strip .camp-page .camp-count { display: none; }
-.sidebar.strip .menu-tools { grid-auto-flow: row; }
-.camp-tile { align-self: center; display: flex; flex-direction: column; align-items: center; gap: 1px; width: 64px; padding: 2px 0; background: none; border: none; border-radius: var(--radius-sm); color: var(--text-dim); font-size: 10.5px; cursor: pointer; }
+.sidebar.strip .menu-tools { grid-auto-flow: row; gap: 2px; margin-top: 4px; padding-top: 8px; border-top: 1px solid var(--border); }
+.camp-tile { align-self: center; display: flex; flex-direction: column; align-items: center; gap: 1px; width: 76px; padding: 4px 0 6px; background: none; border: none; border-radius: var(--radius-sm); color: var(--text-dim); font-size: 12px; cursor: pointer; }
 .camp-tile:hover { background: var(--bg-elev-2); }
-.camp-tile b { display: grid; place-items: center; width: 34px; height: 28px; border: 2px solid var(--camp, var(--border)); border-radius: 8px; color: var(--text); font-size: 13px; }
+.camp-tile b { display: grid; place-items: center; width: 40px; height: 32px; border: 2px solid var(--camp, var(--border)); border-radius: 8px; color: var(--text); font-size: 13px; }
 
 @media (pointer: coarse) {
   .sidebar .nav-link, .camp-row { min-height: 40px; }
