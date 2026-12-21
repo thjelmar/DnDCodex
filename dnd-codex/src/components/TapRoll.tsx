@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { createContext, useContext, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import type { RollMode } from '../lib/dice'
 import { signed } from '../lib/statblock'
@@ -10,9 +10,13 @@ const MODES: { mode: RollMode; text: string; name: string }[] = [
   { mode: 'advantage', text: 'Adv', name: 'Advantage' },
 ]
 
+/** Wraps a sheet someone else is only looking at: bonuses show as plain text and nothing rolls. */
+export const ReadOnlySheetContext = createContext(false)
+
 /** Advantage or disadvantage for the next d20 tapped on this sheet. Clears after that roll. */
 export function TapRollBar() {
   const { mode } = useTapRoll()
+  if (useContext(ReadOnlySheetContext)) return null
   return (
     <div className="tap-roll-bar" role="group" aria-label="Next d20 roll">
       <span className="tap-roll-bar-label">Tap to roll</span>
@@ -29,6 +33,7 @@ export function TapRollBar() {
 
 /** A bonus that rolls a d20 when tapped: a check, a save, a skill or an attack. */
 export function RollBonus({ label, bonus, text, className = '' }: { label: string; bonus: number; text?: string; className?: string }) {
+  if (useContext(ReadOnlySheetContext)) return <span className={className}>{text ?? signed(bonus)}</span>
   return (
     <button
       type="button"
@@ -46,6 +51,7 @@ export function RollBonus({ label, bonus, text, className = '' }: { label: strin
 
 /** Damage dice that roll when tapped. */
 export function RollDamage({ label, expression, text, className = '' }: { label: string; expression: string; text?: string; className?: string }) {
+  if (useContext(ReadOnlySheetContext)) return <span className={className}>{text ?? expression}</span>
   return (
     <button
       type="button"

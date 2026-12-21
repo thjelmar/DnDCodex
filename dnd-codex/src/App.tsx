@@ -5,6 +5,7 @@ import { HashRouter, Routes, Route, Link, Navigate, useParams, useLocation, useN
 import { SearchPalette } from './components/SearchPalette'
 import { DiceRoller } from './components/DiceRoller'
 import { TapRollToast } from './components/TapRoll'
+import { useSharedCharacterSync } from './lib/useSharedCharacterSync'
 import { ConfirmProvider } from './components/ConfirmDialog'
 import { AuthProvider, DemoPlayerAuth, useAuth } from './auth/AuthProvider'
 import { SyncProvider } from './auth/SyncProvider'
@@ -214,6 +215,7 @@ function NavAutoClose({ open, onClose }: { open: boolean; onClose: () => void })
 // the return regardless of where they land.
 function PendingJoinResume() {
   const { user } = useAuth()
+  useSharedCharacterSync() // T-270: keep the Game Master's copy of the active character current
   const navigate = useNavigate()
   const { pathname } = useLocation()
   // Resume once per page load. Re-running on every route change would pull the
