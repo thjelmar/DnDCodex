@@ -1,4 +1,4 @@
-import { createScene } from '../db/repo'
+import { createScene, deleteScene } from '../db/repo'
 import type { Scene } from '../db/types'
 import { base64ToBlob, type Dd2vttMap } from './dd2vtt'
 import { processImageFile } from './image'
@@ -48,4 +48,38 @@ export async function createSceneFromDd2vtt(
     lights: map.lights,
     ...floor,
   })
+}
+
+/**
+ * Makes one battle map for every level of a multi-level file (T-281), as floors of one map.
+ * `plan` gives the group, the label and the order for the first level; the next levels follow
+ * it. If a level fails, the maps already made are removed so no half-imported building is left.
+ * Returns the maps in floor order; the first is the one to show.
+ */
+export async function createScenesFromDd2vttLevels(
+  campaignId: string,
+  name: string,
+  levels: Dd2vttMap[],
+  onStep: (step: 'converting' | 'saving', n: number, of: number) => void = () => {},
+  start: { floorGroupId: string; firstOrder: number } = { floorGroupId: crypto.randomUUID(), firstOrder: 0 },
+): Promise<Scene[]> {
+  const made: Scene[] = []
+  try {
+    for (let i = 0; i < levels.length; i++) {
+      const lv = levels[i]
+      const label = lv.levelName?.trim() || `Floor ${i + 1}`
+      // One level at a time, so only one decoded picture is in memory at once.
+      made.push(await createSceneFromDd2vtt(
+        campaignId,
+        `${name} – ${label}`.slice(0, 80),
+        lv,
+        (step) => onStep(step, i + 1, levels.length),
+        { floorGroupId: start.floorGroupId, floorLabel: label, floorOrder: start.firstOrder + i },
+      ))
+    }
+  } catch (e) {
+    for (const s of made) await deleteScene(s.id).catch(() => {})
+    throw e
+  }
+  return made
 }

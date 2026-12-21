@@ -63,6 +63,10 @@ export interface Dd2vttMap {
   bakedLighting: boolean
   /** Things that were skipped, in plain words. */
   warnings: string[]
+  /** Name from the file's `level_name` (multi-level files only). */
+  levelName?: string
+  /** Every level of a multi-level file, bottom first, including this one. Absent for a single map. */
+  levels?: Dd2vttMap[]
 }
 
 export type Dd2vttResult = { ok: true; map: Dd2vttMap } | { ok: false; error: string }
@@ -204,9 +208,28 @@ function readDoorAnim(
   }
 }
 
+/** Level keys in file order: numbers first by value (bottom floor first), then any other key by name. */
+function levelKeys(levels: Record<string, unknown>): string[] {
+  return Object.keys(levels)
+    .filter((k) => isObj(levels[k]) && isObj((levels[k] as Record<string, unknown>).resolution))
+    .sort((x, y) => {
+      const nx = /^-?\d+$/.test(x) ? Number(x) : NaN
+      const ny = /^-?\d+$/.test(y) ? Number(y) : NaN
+      if (!Number.isNaN(nx) && !Number.isNaN(ny)) return nx - ny
+      if (!Number.isNaN(nx)) return -1
+      if (!Number.isNaN(ny)) return 1
+      return x < y ? -1 : x > y ? 1 : 0
+    })
+}
+
 /**
  * Parses the text of a `.dd2vtt` file. Never throws: bad data comes back as
  * `{ ok: false, error }` in plain words.
+ *
+ * A multi-level export (T-281) keeps the first level at the top and the others in a `Levels`
+ * object. `multi_file: true` would mean the other levels live in separate files, so only
+ * `false` or a missing flag reads `Levels` from this file. When it has levels, `map.levels`
+ * lists every level, bottom first, each with its own picture, walls, doors and lights.
  */
 export function parseDd2vtt(text: string): Dd2vttResult {
   let raw: unknown
@@ -216,6 +239,43 @@ export function parseDd2vtt(text: string): Dd2vttResult {
     return { ok: false, error: 'That file is not a Dungeondraft map. In Dungeondraft, use File, Export, Universal VTT, and pick the .dd2vtt file.' }
   }
   if (!isObj(raw)) return { ok: false, error: 'That file is not a Dungeondraft map.' }
+  const first = parseLevel(raw)
+  if (!first.ok) return first
+  // The flag sits inside `Levels`; a top-level copy counts too.
+  const levels = isObj(raw.Levels) && raw.Levels.multi_file !== true && raw.multi_file !== true ? raw.Levels : null
+  const keys = levels ? levelKeys(levels) : []
+  if (!levels || keys.length === 0) return first
+
+  const all: Dd2vttMap[] = [first.map]
+  const skipped: string[] = []
+  const nameOf = (m: Dd2vttMap, i: number, v: Record<string, unknown>) => {
+    const n = typeof v.level_name === 'string' ? v.level_name.trim().slice(0, 40) : ''
+    m.levelName = n || `Floor ${i + 1}`
+  }
+  nameOf(first.map, 0, raw)
+  for (const k of keys) {
+    const v = levels[k] as Record<string, unknown>
+    const r = parseLevel(v)
+    if (!r.ok) {
+      skipped.push(`Level "${k}" was skipped: ${r.error}`)
+      continue
+    }
+    nameOf(r.map, all.length, v)
+    all.push(r.map)
+  }
+  if (all.length > 1) {
+    // Each level's notes say which level they belong to; the first map carries them all.
+    const warnings = [...all.flatMap((m) => m.warnings.map((w) => `${m.levelName}: ${w}`)), ...skipped]
+    // The list holds a copy of the first level, so the first map doesn't contain itself.
+    first.map.levels = all.map((m) => (m === first.map ? { ...m } : m))
+    first.map.warnings = warnings
+  } else {
+    first.map.warnings = [...first.map.warnings, ...skipped]
+  }
+  return first
+}
+
+function parseLevel(raw: Record<string, unknown>): Dd2vttResult {
   const warnings: string[] = []
 
   if (raw.format !== undefined && !isNum(raw.format)) {

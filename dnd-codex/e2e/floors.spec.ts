@@ -154,3 +154,44 @@ test("a token lands on the same cell of the other floor, or the nearest free one
   expect(Math.max(Math.abs(p.col - 2), Math.abs(p.row - 3))).toBe(1)
   expect(busy.filter((t) => t.id === "statue")).toHaveLength(1)
 })
+
+// T-281: one multi-level file imports every level as a floor.
+function levels() {
+  const lvl = (name: string, n: number) => dd2vtt({
+    level_name: name,
+    line_of_sight: [Array.from({ length: n + 1 }, (_, i) => ({ x: 1 + (i % 2) * 3, y: 1 + i * 0.5 }))],
+    portals: n === 3 ? [] : dd2vtt().portals,
+    lights: n === 2 ? [] : dd2vtt().lights,
+  })
+  return { ...lvl("Basement", 1), Levels: { "2": lvl("2nd Floor", 3), "1": lvl("Ground", 2), multi_file: false, map_name: "Tavern", export_timestamp: 1 } }
+}
+
+test("a multi-level file imports every level as a floor", async ({ page }) => {
+  const cid = await newCampaign(page)
+  await page.goto(`/#/campaign/${cid}/battlemap`)
+  await page.getByTestId("dd2vtt-open").click()
+  await pick(page, "Tavern_Full.dd2vtt", levels())
+  await expect(page.getByTestId("dd2vtt-levels").locator("li")).toHaveCount(3)
+  await page.getByTestId("dd2vtt-go").click()
+  await expect(page.getByTestId("import-note")).toContainText("Added 3 floors: Basement, Ground, 2nd Floor. Showing Basement.")
+  await expect(page.getByTestId("floor-tab")).toHaveText(["Basement", "Ground", "2nd Floor"])
+  await expect(page.getByTestId("floor-tab").nth(0)).toHaveAttribute("aria-pressed", "true")
+  const r = await rows(page)
+  expect(r).toHaveLength(3)
+  expect(new Set(r.map((x) => x.group)).size).toBe(1)
+  expect(r[0].group).toBeTruthy()
+  expect(r.map((x) => [x.label, x.order])).toEqual([["Basement", 0], ["Ground", 1], ["2nd Floor", 2]])
+  expect(r.map((x) => x.walls)).toEqual([1, 2, 3])
+  expect(r.map((x) => x.doors)).toEqual([1, 1, undefined])
+  expect(r.map((x) => x.lights)).toEqual([1, undefined, 1])
+})
+
+test("a multi-level file joins an open map after its floors", async ({ page }) => {
+  await twoFloors(page)
+  await page.getByRole("button", { name: "More actions" }).click()
+  await page.getByTestId("dd2vtt-open-menu").click()
+  await pick(page, "Tavern_Full.dd2vtt", levels())
+  await page.getByTestId("dd2vtt-as-floor").check()
+  await page.getByTestId("dd2vtt-go").click()
+  await expect(page.getByTestId("floor-tab")).toHaveText(["Ground floor", "Upstairs", "Basement", "Ground", "2nd Floor"])
+})

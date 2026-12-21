@@ -281,7 +281,8 @@ export function BattleMapPage() {
   // "From My maps" (T-231): the user's own saved maps, copied into this campaign.
   const myMaps = useFromMyMaps(campaign.id, (scene) => pickScene(scene.id))
   const floorCtx = useMemo(() => (selected && scenes ? { scene: selected, scenes } : null), [selected, scenes])
-  const dd2vtt = useDd2vttImport(campaign.id, (scene) => pickScene(scene.id), floorCtx)
+  const [importNote, setImportNote] = useState<string | null>(null)
+  const dd2vtt = useDd2vttImport(campaign.id, (scene, note) => { setImportNote(note ?? null); pickScene(scene.id) }, floorCtx)
   // Floors (T-274): a switch is a map change that players follow when the DM was showing the old floor.
   const switchFloor = useCallback((id: string) => {
     if (!selected || id === selected.id) return
@@ -349,6 +350,11 @@ export function BattleMapPage() {
 
       <div style={{ minWidth: 0 }}>
         {publishNote(publishedNote, () => setPublishedNote(null), !!selected)}
+        {importNote && (
+          <p className="bm-toast" role="status" style={{ fontSize: 13, margin: '8px 0' }} data-testid="import-note">
+            {importNote} <button className="btn ghost small" onClick={() => setImportNote(null)}>Dismiss</button>
+          </p>
+        )}
         {selected ? (
           <div ref={zoomRef} className="bm-zoom" data-testid="bm-zoom">
           <SceneEditor

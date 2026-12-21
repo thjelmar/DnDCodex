@@ -322,3 +322,88 @@ test('a huge map is trimmed to the wall limit, and the DM is told', () => {
   assert.equal(r.map.walls.length, MAX_WALL_PIECES)
   assert.ok(r.map.warnings.some((w) => /more walls than players/.test(w) && /5000 wall pieces/.test(w)), r.map.warnings.join('|'))
 })
+
+// T-281: a multi-level file keeps its first level at the top and the others under `Levels`.
+function levelFile(names = ['Basement', 'Ground', '2nd Floor'], over = {}) {
+  const lvl = (name, walls) => {
+    const { format, ...rest } = sample({ line_of_sight: walls, objects_line_of_sight: [], portals: [], lights: [] })
+    return { ...rest, ...(name === undefined ? {} : { level_name: name }) }
+  }
+  const line = (n) => [Array.from({ length: n + 1 }, (_, i) => ({ x: 1 + (i % 2) * 3, y: 1 + i }))]
+  return {
+    ...sample({ line_of_sight: line(1), level_name: names[0] }),
+    Levels: { 2: lvl(names[2], line(3)), 1: lvl(names[1], line(2)), multi_file: false, map_name: 'Tavern', export_timestamp: 123 },
+    ...over,
+  }
+}
+
+test('Levels: every level is read, bottom first, with its own walls', () => {
+  const r = parseDd2vtt(JSON.stringify(levelFile()))
+  assert.equal(r.ok, true)
+  const lv = r.map.levels
+  assert.deepEqual(lv.map((m) => m.levelName), ['Basement', 'Ground', '2nd Floor'])
+  assert.deepEqual(lv.map((m) => m.walls.length), [1, 2, 3])
+  assert.equal(lv[0].levels, undefined)
+  assert.equal(r.map.walls.length, 1)
+})
+
+test('Levels: numeric keys sort by value, not as text', () => {
+  const f = levelFile()
+  const mk = (n) => ({ ...f.Levels[1], level_name: n })
+  f.Levels = { 10: mk('Ten'), 2: mk('Two'), 1: mk('One'), multi_file: false }
+  const r = parseDd2vtt(JSON.stringify(f))
+  assert.deepEqual(r.map.levels.map((m) => m.levelName), ['Basement', 'One', 'Two', 'Ten'])
+})
+
+test('Levels: a missing or blank level_name falls back to Floor N by position', () => {
+  const f = levelFile(['', 'Ground', undefined])
+  delete f.Levels[2].level_name
+  const r = parseDd2vtt(JSON.stringify(f))
+  assert.deepEqual(r.map.levels.map((m) => m.levelName), ['Floor 1', 'Ground', 'Floor 3'])
+})
+
+test('Levels: keys that are not levels are ignored', () => {
+  const f = levelFile()
+  f.Levels.notes = 'hello'
+  f.Levels.extra = { something: 1 }
+  const r = parseDd2vtt(JSON.stringify(f))
+  assert.equal(r.map.levels.length, 3)
+})
+
+test('Levels: multi_file true means the levels are in other files, so only the top level imports', () => {
+  const f = levelFile()
+  f.Levels.multi_file = true
+  const r = parseDd2vtt(JSON.stringify(f))
+  assert.equal(r.ok, true)
+  assert.equal(r.map.levels, undefined)
+})
+
+test('Levels: multi_file absent still reads the levels', () => {
+  const f = levelFile()
+  delete f.Levels.multi_file
+  assert.equal(parseDd2vtt(JSON.stringify(f)).map.levels.length, 3)
+})
+
+test('Levels: a file without Levels, or with none that are maps, is a single map as before', () => {
+  assert.equal(parseDd2vtt(JSON.stringify(sample())).map.levels, undefined)
+  assert.equal(parseDd2vtt(JSON.stringify(sample({ Levels: { multi_file: false } }))).map.levels, undefined)
+})
+
+test('Levels: a level that cannot be read is skipped and said so; the rest import', () => {
+  const f = levelFile()
+  f.Levels[1].image = ''
+  const r = parseDd2vtt(JSON.stringify(f))
+  assert.deepEqual(r.map.levels.map((m) => m.levelName), ['Basement', 'Floor 2'.replace('Floor 2', '2nd Floor')])
+  assert.ok(r.map.warnings.some((w) => w.includes('Level "1" was skipped')))
+})
+
+test('Levels: the wall cap and warnings apply to each level, and name the level', () => {
+  const f = levelFile()
+  const big = Array.from({ length: MAX_WALL_PIECES + 5 }, (_, i) => [{ x: 1, y: 1 + (i % 6) * 0.5 }, { x: 2 + (i % 3), y: 1 + (i % 6) * 0.5 + 0.1 }])
+  f.Levels[1].line_of_sight = big
+  const r = parseDd2vtt(JSON.stringify(f))
+  const lv = r.map.levels
+  assert.equal(lv[1].walls.length, MAX_WALL_PIECES)
+  assert.ok(r.map.warnings.some((w) => w.startsWith('Ground: ') && w.includes('left out')))
+  assert.equal(lv[2].walls.length, 3)
+})
