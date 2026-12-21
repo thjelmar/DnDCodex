@@ -16,6 +16,24 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-21',
+    title: 'One menu, shared dice and multi-floor maps',
+    changes: [
+      { kind: 'new', text: 'One side menu everywhere. It has your campaigns, the places inside a campaign and your tools in one spot, and it collapses to a slim bar of icons.' },
+      { kind: 'new', text: "Dice rolls are shared in a live session, so the table sees each roll. The Game Master's rolls are private until they turn Private rolls off." },
+      { kind: 'new', text: 'Tap a skill, save or attack on a character sheet or monster stat block to roll it, with Advantage or Disadvantage when you want it.' },
+      { kind: 'new', text: 'Battle maps can have several floors. Add a floor, switch between them, rename or reorder them, and move a token to another floor. Players follow the floor you show.' },
+      { kind: 'new', text: 'A Dungeondraft file with several levels now imports every level as a floor in one step.' },
+      { kind: 'new', text: "Game Masters can open a read-only sheet for each player's active character from the Players page. Notes and backstory stay private, and players are told their Game Master can see the sheet." },
+      { kind: 'improved', text: 'In the Dice panel, tap dice to pick them, then tap Roll.' },
+      { kind: 'improved', text: 'The Sessions list shows Upcoming and Past sessions separately.' },
+      { kind: 'improved', text: "Scrollbars are thinner and fainter, and the menu's collapse button is always visible." },
+      { kind: 'improved', text: 'Players now get only the walls and lights near what the party can see. Very large maps trim extra wall pieces and tell you when they do.' },
+      { kind: 'fixed', text: 'Replacing or removing a battle map now clears its old walls, doors and lights.' },
+      { kind: 'fixed', text: 'On a phone, the All sessions button returns to the list. Switch campaign no longer shows when you have no active campaigns.' },
+    ],
+  },
+  {
     date: '2026-12-18',
     title: 'Battle maps with walls, doors and light',
     changes: [
