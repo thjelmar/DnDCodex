@@ -889,7 +889,7 @@ export async function deleteEncounter(id: Id): Promise<void> {
 
 export async function createScene(
   campaignId: Id,
-  input: Partial<Pick<Scene, 'name' | 'imageId' | 'width' | 'height' | 'grid' | 'tokens' | 'source' | 'walls' | 'wallDoors' | 'lights'>> = {},
+  input: Partial<Pick<Scene, 'name' | 'imageId' | 'width' | 'height' | 'grid' | 'tokens' | 'source' | 'walls' | 'wallDoors' | 'lights' | 'floorGroupId' | 'floorLabel' | 'floorOrder'>> = {},
   opts: DraftOpts = {},
 ): Promise<Scene> {
   const ts = now()
@@ -906,6 +906,7 @@ export async function createScene(
     ...(input.walls?.length ? { walls: input.walls } : {}),
     ...(input.wallDoors?.length ? { wallDoors: input.wallDoors } : {}),
     ...(input.lights?.length ? { lights: input.lights } : {}),
+    ...(input.floorGroupId ? { floorGroupId: input.floorGroupId, floorLabel: input.floorLabel, floorOrder: input.floorOrder ?? 0 } : {}),
     createdAt: ts,
     updatedAt: ts,
   }

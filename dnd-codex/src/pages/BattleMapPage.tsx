@@ -17,6 +17,9 @@ import { CreditText } from '../components/CreditText'
 import { libraryAvailable } from '../lib/battleLibrary'
 import { useFromMyMaps } from '../components/MyMaps'
 import { useDd2vttImport } from '../components/Dd2vttImport'
+import { FloorBar } from '../components/FloorBar'
+import { floorName, floorsOf } from '../lib/floors'
+import { placeOnFloor } from '../lib/floorMove'
 import { DmBoardDoors } from '../components/DmBoardDoors'
 import { toggleWithSwing, useDoorSwings } from '../components/DoorArt'
 import { useWallEditor, WallEditBar } from '../components/WallEditor'
@@ -277,7 +280,17 @@ export function BattleMapPage() {
   const canBrowse = libraryAvailable()
   // "From My maps" (T-231): the user's own saved maps, copied into this campaign.
   const myMaps = useFromMyMaps(campaign.id, (scene) => pickScene(scene.id))
-  const dd2vtt = useDd2vttImport(campaign.id, (scene) => pickScene(scene.id))
+  const floorCtx = useMemo(() => (selected && scenes ? { scene: selected, scenes } : null), [selected, scenes])
+  const dd2vtt = useDd2vttImport(campaign.id, (scene) => pickScene(scene.id), floorCtx)
+  // Floors (T-274): a switch is a map change that players follow when the DM was showing the old floor.
+  const switchFloor = useCallback((id: string) => {
+    if (!selected || id === selected.id) return
+    carryTo(id)
+    setDoorNote(null)
+    setMoved(null)
+    setArrival({ id: crypto.randomUUID(), kind: 'floor', fromSceneId: selected.id, toSceneId: id, origin: null })
+    setSelectedId(id)
+  }, [selected, carryTo])
   const publisher = usePublisher()
   const [publishOpen, setPublishOpen] = useState(false)
   const [publishedNote, setPublishedNote] = useState<string | null>(null)
@@ -355,6 +368,7 @@ export function BattleMapPage() {
             panels={panels}
             doorBar={
               <>
+                {selected && scenes && <FloorBar scene={selected} scenes={scenes} onSwitch={switchFloor} onAddFloor={dd2vtt.openAsFloor} />}
                 {doorNote && <p className="bm-door-note" role="status" data-testid="door-note">{doorNote}</p>}
                 {trail.length > 0 && (
                   <div className="bm-trail" data-testid="door-trail">
@@ -1007,6 +1021,17 @@ export function SceneEditor({
         setSelectedToken((s) => (s === id ? null : s))
       },
     })
+  }
+  // Floors (T-274): the token leaves this floor and appears on the other at the same grid cell (or the nearest free one).
+  const floors = floorsOf(scene, scenes ?? [])
+  const otherFloors = floors.filter((f) => f.id !== scene.id)
+  function sendToFloor(t: SceneToken, targetId: string) {
+    const target = scenes?.find((s) => s.id === targetId)
+    if (!target) return
+    void updateScene(target.id, { tokens: placeOnFloor(target, t) })
+    touch()
+    setTokens((ts) => ts.filter((x) => x.id !== t.id))
+    setSelectedToken(null)
   }
   function removeToken(id: string) {
     deleteStep(id, pushHistory)
@@ -1751,6 +1776,16 @@ export function SceneEditor({
                   onHeal={(n) => current.combatantId && combat.adjustHp(current.combatantId, n)}
                   onConditions={(conds) => current.combatantId && combat.patch(current.combatantId, { conditions: conds })}
                 />}
+                {otherFloors.length > 0 && (
+                  <label className="field" style={{ margin: 0 }}>
+                    <span className="faint" style={{ fontSize: 12 }}>Move token to floor</span>
+                    <select className="select" style={{ minHeight: 44 }} value="" data-testid="move-to-floor" aria-label="Move token to floor"
+                      onChange={(e) => e.target.value && sendToFloor(current, e.target.value)}>
+                      <option value="">Choose a floor…</option>
+                      {otherFloors.map((f) => <option key={f.id} value={f.id}>{floorName(f, floors)}</option>)}
+                    </select>
+                  </label>
+                )}
                 <div className="row" style={{ gap: 6 }}>
                   {current.npcId && (
                     <button className="btn small" onClick={() => openToken(current)}>View NPC</button>
