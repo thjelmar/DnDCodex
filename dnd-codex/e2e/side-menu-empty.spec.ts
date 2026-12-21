@@ -64,3 +64,37 @@ test('the Switch campaign button comes back with the first campaign, then goes w
   })
   await expect(nav.getByRole('button', { name: 'Switch campaign' })).toHaveCount(0)
 })
+
+// T-276: archived campaigns don't count. Home still lists them.
+async function seedArchived(page: Page, withActive: boolean): Promise<void> {
+  await page.evaluate(async (active) => {
+    const repo = await window.__load('/src/db/repo.ts')
+    const old = await repo.createCampaign({ name: 'Old Keep' })
+    await repo.updateCampaign(old.id, { archived: true })
+    if (active) await repo.createCampaign({ name: 'Fresh Vale' })
+  }, withActive)
+}
+
+for (const collapsed of [false, true]) {
+  test(`only archived campaigns: no Switch campaign or tile (${collapsed ? 'strip' : 'expanded'}), and Home still lists them`, async ({ page }) => {
+    await openEmpty(page, collapsed)
+    await seedArchived(page, false)
+    const nav = menu(page)
+    await expect(page.getByRole('heading', { name: 'Old Keep' })).toBeVisible() // on Home, under Archived
+    await expect(nav.getByRole('button', { name: /Switch campaign/ })).toHaveCount(0)
+    await expect(nav.locator('.camp-tile')).toHaveCount(0)
+    await expect(nav.locator('.camp-menu')).toHaveCount(0)
+    await expect(nav.getByRole('button', { name: 'Dice roller' })).toBeVisible()
+    await expect(nav.getByRole('link', { name: 'My characters' })).toBeVisible()
+  })
+}
+
+test('an archived campaign and an active one: the switch list leaves the archived one out', async ({ page }) => {
+  await openEmpty(page, false)
+  await seedArchived(page, true)
+  const nav = menu(page)
+  await nav.getByRole('button', { name: 'Switch campaign' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Switch campaign' })
+  await expect(dialog.getByText('Fresh Vale')).toBeVisible()
+  await expect(dialog.getByText('Old Keep')).toHaveCount(0)
+})
