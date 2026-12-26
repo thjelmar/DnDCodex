@@ -84,6 +84,21 @@ function blobToDataUrl(blob: Blob): Promise<string | null> {
   })
 }
 
+/** File names in one campaign's folder, a page at a time. Throws so a delete can retry. */
+export async function listCampaignMapFiles(campaignId: string, limit: number, offset: number): Promise<string[]> {
+  if (!supabase) return []
+  const { data, error } = await supabase.storage.from(BUCKET).list(campaignId, { limit, offset })
+  if (error) throw new Error(error.message)
+  return (data ?? []).map((f) => f.name)
+}
+
+/** Remove several map objects. Unlike `deleteMapImage`, a failure throws. */
+export async function deleteMapImages(paths: string[]): Promise<void> {
+  if (!supabase) return
+  const { error } = await supabase.storage.from(BUCKET).remove(paths)
+  if (error) throw new Error(error.message)
+}
+
 /** Remove a map object (e.g. one the DM replaced). Best-effort. */
 export async function deleteMapImage(path: string): Promise<void> {
   if (!supabase) return

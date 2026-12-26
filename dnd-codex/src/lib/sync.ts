@@ -1,6 +1,8 @@
 import { db, now } from '../db/db'
 import { supabase } from './supabase'
 import { holdBack } from './drafts'
+import { removeCloudCampaign } from './campaignMapFiles'
+import { deleteMapImages, listCampaignMapFiles } from './mapStorage'
 import { SYNC_TABLES, kindForTable, tableForKind } from './syncKinds'
 import {
   addSyncedCampaign,
@@ -203,17 +205,45 @@ export async function optInToSync(campaign: { id: string; name: string }, ownerI
 
 // ---- push -----------------------------------------------------------------
 
+/** Map paths under `<campaignId>/` that other campaigns point at, here or in the cloud. */
+async function mapPathsUsedElsewhere(campaignId: string): Promise<string[]> {
+  if (!supabase) return []
+  const folder = `${campaignId}/`
+  const local = await db.images
+    .filter((i) => i.campaignId !== campaignId && Boolean(i.storagePath?.startsWith(folder)))
+    .toArray()
+  const { data, error } = await supabase
+    .from('records')
+    .select('path:data->>storagePath')
+    .eq('kind', kindForTable('images'))
+    .eq('deleted', false)
+    .neq('campaign_id', campaignId)
+    .like('data->>storagePath', `${folder}%`)
+  if (error) throw error
+  return [...local.map((i) => i.storagePath!), ...((data ?? []) as unknown as { path: string }[]).map((r) => r.path)]
+}
+
 /** Drains the outbox for one campaign, upserting records + tombstones. */
 async function pushCampaign(campaignId: string, ownerId: string): Promise<void> {
   if (!supabase) return
   const pend = await db.pending.where('campaignId').equals(campaignId).toArray()
   if (pend.length === 0) return
 
-  // A queued delete of the campaign itself means "delete everything" — drop the
-  // cloud campaigns row (records cascade) and tear down local sync state.
+  // A queued delete of the campaign itself means "delete everything" — remove its map
+  // files, drop the cloud campaigns row (records cascade) and tear down local sync state.
+  // If either fails, the queued delete stays and the next sync retries it.
   const campaignDel = pend.find((p) => p.table === 'campaigns' && p.op === 'del')
   if (campaignDel) {
-    await supabase.from('campaigns').delete().eq('id', campaignId).eq('owner_id', ownerId)
+    const client = supabase
+    await removeCloudCampaign(campaignId, {
+      list: listCampaignMapFiles,
+      pathsUsedElsewhere: mapPathsUsedElsewhere,
+      remove: deleteMapImages,
+      deleteRow: async () => {
+        const { error } = await client.from('campaigns').delete().eq('id', campaignId).eq('owner_id', ownerId)
+        if (error) throw error
+      },
+    })
     unsubscribeCampaign(campaignId)
     await db.pending.where('campaignId').equals(campaignId).delete()
     await db.syncState.delete(campaignId)
