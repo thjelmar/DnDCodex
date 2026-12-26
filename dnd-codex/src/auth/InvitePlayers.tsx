@@ -2,12 +2,15 @@ import { useEffect, useState } from 'react'
 import { useAuth } from './AuthProvider'
 import {
   enableCampaignSharing,
+  getCalendarToken,
   getCampaignInvite,
   getCampaignMembers,
   removeCampaignMember,
+  replaceCalendarToken,
   replaceJoinCode,
   type Member,
 } from './cloud'
+import { CalendarSubscribe } from '../components/CalendarSubscribe'
 import { useConfirm } from '../components/ConfirmDialog'
 import { Icon } from '../components/Icon'
 import { relativeTime, formatDate } from '../lib/format'
@@ -27,6 +30,9 @@ export function PlayersPanel({ campaign }: { campaign: { id: string; name: strin
   const [copied, setCopied] = useState(false)
   const [linkCopied, setLinkCopied] = useState(false)
   const [error, setError] = useState('')
+  const [hasCalendar, setHasCalendar] = useState(false)
+  const [calendarReplaced, setCalendarReplaced] = useState(false)
+  const [calendarError, setCalendarError] = useState('')
   const confirm = useConfirm()
 
   // If this campaign is already registered, know its code straight away.
@@ -39,6 +45,17 @@ export function PlayersPanel({ campaign }: { campaign: { id: string; name: strin
         setCode(invite.code)
         setOwnerId(invite.ownerId)
       })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [campaign.id, user])
+
+  useEffect(() => {
+    if (!user) return
+    let cancelled = false
+    getCalendarToken(campaign.id)
+      .then((token) => !cancelled && setHasCalendar(!!token))
       .catch(() => {})
     return () => {
       cancelled = true
@@ -82,6 +99,29 @@ export function PlayersPanel({ campaign }: { campaign: { id: string; name: strin
       cancelLabel: 'Keep this code',
     })
     if (ok) await newCode()
+    await offerNewCalendarLink(`${name} may still have the calendar link, which keeps showing your session dates.`)
+  }
+
+  // One link per campaign (T-294), so replacing it affects everyone who subscribed.
+  async function offerNewCalendarLink(why: string) {
+    // Read it now: the link may have been created after this panel loaded.
+    if (!(await getCalendarToken(campaign.id))) return
+    const ok = await confirm({
+      title: 'Make a new calendar link?',
+      message: `${why} A new link stops the old one getting your schedule. Everyone who stays has to add the calendar again, including you.`,
+      confirmLabel: 'New calendar link',
+      cancelLabel: 'Keep this link',
+    })
+    if (!ok) return
+    setCalendarError('')
+    setCalendarReplaced(false)
+    try {
+      await replaceCalendarToken(campaign.id)
+      setHasCalendar(true)
+      setCalendarReplaced(true)
+    } catch (e) {
+      setCalendarError(e instanceof Error ? e.message : 'Couldn’t make a new calendar link.')
+    }
   }
 
   async function invite() {
@@ -168,6 +208,28 @@ export function PlayersPanel({ campaign }: { campaign: { id: string; name: strin
                 <button className="btn ghost small" style={{ marginTop: 6 }} onClick={confirmNewCode}>
                   <Icon name="key" size={13} /> New invite code
                 </button>
+              )}
+              {isOwner && hasCalendar && (
+                <button
+                  className="btn ghost small"
+                  style={{ marginTop: 6 }}
+                  onClick={() => offerNewCalendarLink('Use this if someone who left still has your calendar link.')}
+                >
+                  <Icon name="calendar" size={13} /> New calendar link
+                </button>
+              )}
+              {calendarReplaced && (
+                <div role="status" style={{ fontSize: 12, marginTop: 8 }}>
+                  <p style={{ margin: '0 0 6px' }}>
+                    New calendar link made. Copy it and send it to your players. The old link can take up to an hour to stop updating.
+                  </p>
+                  <CalendarSubscribe campaignId={campaign.id} manage />
+                </div>
+              )}
+              {calendarError && (
+                <div className="danger-text" role="alert" style={{ fontSize: 12, marginTop: 8 }}>
+                  {calendarError}
+                </div>
               )}
               <MemberList campaignId={campaign.id} canRemove={isOwner} onRemoved={offerNewCode} />
             </>

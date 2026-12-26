@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 import type { Page, Route } from '@playwright/test'
 
-// The campaign owner removes a player and replaces the invite code (T-212), and the removed
+// The campaign owner removes a player, replaces the invite code (T-212) and the calendar link (T-294), and the removed
 // player's app lets the campaign go without losing their notes. Supabase is mocked: every
 // request to the placeholder host is aborted unless a test routes it.
 
@@ -11,6 +11,7 @@ const DM = '33333333-3333-4333-8333-333333333333'
 const PLAYER = '44444444-4444-4444-8444-444444444444'
 const AUTH_KEY = 'sb-e2e-placeholder-auth-token'
 const T = '2026-01-01T00:00:00Z'
+const OLD_LINK = '55555555-5555-4555-8555-555555555555'
 
 test.use({ viewport: { width: 390, height: 844 } })
 
@@ -63,7 +64,18 @@ const json = (route: Route, body: unknown) => route.fulfill({ contentType: 'appl
 
 /** A cloud campaign with one player. Records the writes the page makes. */
 async function mockCloud(page: Page, ownerId: string) {
-  const cloud = { code: 'OLDCDE', removed: [] as string[], codes: [] as string[], deleteFails: false }
+  const cloud = { code: 'OLDCDE', removed: [] as string[], codes: [] as string[], deleteFails: false, calendar: null as string | null, calendarWrites: 0, calendarFails: false }
+  await page.route('**/rest/v1/campaign_calendar_tokens?*', (route) => {
+    const req = route.request()
+    if (req.method() === 'GET') return json(route, cloud.calendar ? [{ token: cloud.calendar }] : [])
+    if (req.method() === 'POST') {
+      if (cloud.calendarFails) return route.abort()
+      cloud.calendar = req.postDataJSON().token
+      cloud.calendarWrites++
+      return json(route, [{ token: cloud.calendar }])
+    }
+    return route.abort()
+  })
   await page.route('**/rest/v1/campaigns?*', (route) => {
     const req = route.request()
     if (req.method() === 'PATCH') {
@@ -91,9 +103,10 @@ async function mockCloud(page: Page, ownerId: string) {
   return cloud
 }
 
-async function openInvite(page: Page, userId: string, ownerId: string) {
+async function openInvite(page: Page, userId: string, ownerId: string, calendar: string | null = null) {
   await blockSupabase(page)
   const cloud = await mockCloud(page, ownerId)
+  cloud.calendar = calendar
   await signIn(page, userId)
   await page.goto('/')
   await seed(page, 'campaigns', campaignRow({}))
@@ -154,9 +167,62 @@ test.describe('the owner manages players', () => {
   })
 
   test('shows neither button to someone who does not own the campaign', async ({ page }) => {
-    await openInvite(page, PLAYER, DM)
+    await openInvite(page, PLAYER, DM, OLD_LINK)
     await expect(page.getByRole('button', { name: /^Remove / })).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'New invite code' })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'New calendar link' })).toHaveCount(0)
+  })
+
+  test('offers a new calendar link after removing a player, when the campaign has one', async ({ page }) => {
+    const cloud = await openInvite(page, DM, DM, OLD_LINK)
+    const dialog = page.getByRole('dialog')
+
+    await page.getByRole('button', { name: 'Remove Robin' }).click()
+    await dialog.getByRole('button', { name: 'Remove player' }).click()
+    await dialog.getByRole('button', { name: 'Keep this code' }).click()
+
+    await expect(dialog).toContainText('Robin')
+    await expect(dialog).toContainText('add the calendar again')
+    expect(cloud.calendarWrites).toBe(0)
+    await dialog.getByRole('button', { name: 'New calendar link' }).click()
+
+    await expect(page.getByText('New calendar link made.')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Copy calendar link' })).toBeVisible()
+    expect(cloud.calendarWrites).toBe(1)
+    expect(cloud.calendar).not.toBe(OLD_LINK)
+    expect(cloud.calendar).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
+  })
+
+  test('replaces the calendar link from its own button, and says when that fails', async ({ page }) => {
+    const cloud = await openInvite(page, DM, DM, OLD_LINK)
+    const button = page.getByRole('button', { name: 'New calendar link' })
+    const dialog = page.getByRole('dialog')
+
+    await button.click()
+    await dialog.getByRole('button', { name: 'Keep this link' }).click()
+    expect(cloud.calendarWrites).toBe(0)
+
+    cloud.calendarFails = true
+    await button.click()
+    await dialog.getByRole('button', { name: 'New calendar link' }).click()
+    await expect(page.getByRole('alert')).toContainText('Couldn’t make a new calendar link.')
+    await expect(page.getByText('New calendar link made.')).toHaveCount(0)
+
+    cloud.calendarFails = false
+    await button.click()
+    await dialog.getByRole('button', { name: 'New calendar link' }).click()
+    await expect(page.getByText('New calendar link made.')).toBeVisible()
+    await expect(page.getByRole('alert')).toHaveCount(0)
+  })
+
+  test('offers no calendar link when the campaign never had one', async ({ page }) => {
+    await openInvite(page, DM, DM)
+    const dialog = page.getByRole('dialog')
+    await page.getByRole('button', { name: 'Remove Robin' }).click()
+    await dialog.getByRole('button', { name: 'Remove player' }).click()
+    await dialog.getByRole('button', { name: 'Keep this code' }).click()
+    await expect(dialog).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'New calendar link' })).toHaveCount(0)
   })
 })
 

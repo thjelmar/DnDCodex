@@ -527,6 +527,20 @@ export async function ensureCalendarToken(campaignId: string): Promise<string | 
   return getCalendarToken(campaignId)
 }
 
+/**
+ * Gives the campaign a new calendar token, so links made with the old one stop
+ * getting the schedule. Only the owner may (RLS).
+ */
+export async function replaceCalendarToken(campaignId: string): Promise<void> {
+  if (demoSkipsCloud()) return
+  if (!supabase) throw new Error('Not signed in')
+  const { data, error } = await supabase
+    .from('campaign_calendar_tokens')
+    .upsert({ campaign_id: campaignId, token: crypto.randomUUID() }, { onConflict: 'campaign_id' })
+    .select('token')
+  if (error || !data?.length) throw new Error('Couldn’t make a new calendar link.')
+}
+
 /** The schedule for a campaign the user belongs to, or null when none is set. */
 export async function getSessionSchedule(
   cloudCampaignId: string,
