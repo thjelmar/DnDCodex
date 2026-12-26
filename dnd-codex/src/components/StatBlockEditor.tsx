@@ -6,7 +6,7 @@ import { useRevealConfirm } from './ConfirmDialog'
 import { safeHttpUrl } from '../lib/safeUrl'
 import { normalizeUrl } from '../lib/url'
 import type { StatBlock, StatBlockEntry, StatBlockReference, StatBlockSectionSpoilers } from '../db/types'
-import { fetchOpen5eMonster, searchOpen5e, searchSrd } from '../lib/monsters'
+import { fetchOpen5eMonster, searchSrd } from '../lib/monsters'
 import type { Monster } from '../lib/monsters'
 import {
   ABILITIES,
@@ -104,23 +104,17 @@ function StatBlockEmpty({
 }) {
   const [picking, setPicking] = useState(false)
   const [query, setQuery] = useState('')
-  const [online, setOnline] = useState<Monster[] | null>(null)
-  const [searching, setSearching] = useState(false)
   const [importing, setImporting] = useState<string | null>(null)
   const [showPaste, setShowPaste] = useState(false)
   const [pasted, setPasted] = useState('')
   const [error, setError] = useState('')
 
   const srdResults = picking && query.trim() ? searchSrd({ query }).slice(0, 8) : []
-  // Online results that aren't already in the SRD list (SRD comes first).
-  const srdSlugs = new Set(srdResults.map((m) => m.slug))
-  const onlineExtra = (online ?? []).filter((m) => !srdSlugs.has(m.slug)).slice(0, 12)
-  const noResults = query.trim() !== '' && srdResults.length === 0 && onlineExtra.length === 0
-  const searchedOnline = online != null
+  const noResults = query.trim() !== '' && srdResults.length === 0
 
   const reset = () => {
-    setPicking(false); setQuery(''); setOnline(null)
-    setSearching(false); setShowPaste(false); setPasted(''); setError('')
+    setPicking(false); setQuery('')
+    setShowPaste(false); setPasted(''); setError('')
   }
 
   // Pull the full record and map a complete stat block; fall back to a
@@ -139,20 +133,6 @@ function StatBlockEmpty({
     }
   }
 
-  const searchMoreOnline = async () => {
-    const q = query.trim()
-    if (!q) return
-    setSearching(true)
-    setError('')
-    try {
-      setOnline(await searchOpen5e(q))
-    } catch {
-      setError('Couldn’t reach Open5e. Check your connection and try again.')
-    } finally {
-      setSearching(false)
-    }
-  }
-
   const importPasted = () => {
     const block = parseStatBlockText(pasted)
     if (!statBlockHasContent(block)) {
@@ -162,10 +142,10 @@ function StatBlockEmpty({
     onPrefill(block)
   }
 
-  const Result = ({ m, badge }: { m: Monster; badge?: string }) => (
+  const Result = ({ m }: { m: Monster }) => (
     <button key={m.slug} className="sb-result" disabled={importing != null} onClick={() => importMonster(m)}>
       <span>{m.name}{importing === m.slug ? ' — importing…' : ''}</span>
-      <span className="faint" style={{ fontSize: 12 }}>{m.type} · CR {m.cr}{badge ? ` · ${badge}` : ''}</span>
+      <span className="faint" style={{ fontSize: 12 }}>{m.type} · CR {m.cr}</span>
     </button>
   )
 
@@ -182,16 +162,16 @@ function StatBlockEmpty({
 
   return (
     <div className="sb-empty">
-      <form className="row" style={{ gap: 8, marginBottom: 8 }} onSubmit={(e) => { e.preventDefault(); void searchMoreOnline() }}>
+      <div className="row" style={{ gap: 8, marginBottom: 8 }}>
         <input
           className="input"
           autoFocus
           value={query}
-          onChange={(e) => { setQuery(e.target.value); setOnline(null) }}
+          onChange={(e) => setQuery(e.target.value)}
           placeholder="Search a monster (e.g. Archmage)…"
         />
         <button type="button" className="btn small" onClick={reset}>Cancel</button>
-      </form>
+      </div>
       {error && <p className="faint" style={{ fontSize: 13, color: 'var(--danger, #e2857f)' }}>{error}</p>}
 
       {query.trim() === '' ? (
@@ -203,27 +183,12 @@ function StatBlockEmpty({
               {srdResults.map((m) => <Result key={m.slug} m={m} />)}
             </div>
           )}
-          {onlineExtra.length > 0 && (
-            <>
-              <div className="faint" style={{ fontSize: 12, margin: '8px 0 4px' }}>More from Open5e</div>
-              <div className="sb-results">
-                {onlineExtra.map((m) => <Result key={m.slug} m={m} badge="online" />)}
-              </div>
-            </>
-          )}
 
-          {/* Not found yet: offer the wider online search, then fall back to paste. */}
+          {/* Not an SRD monster: paste its stat block instead. */}
           {noResults && (
             <p className="faint" style={{ fontSize: 13 }}>
-              {searchedOnline
-                ? `No match for “${query}” in the SRD or Open5e. If it’s from another source, paste its stat block below.`
-                : `No SRD monster matches “${query}”.`}
+              No SRD monster matches “{query}”. If it’s from another source, paste its stat block below.
             </p>
-          )}
-          {!searchedOnline && (
-            <button className="btn ghost small" style={{ marginTop: 8, marginRight: 8 }} disabled={searching} onClick={() => void searchMoreOnline()}>
-              <Icon name="search" size={13} /> {searching ? 'Searching Open5e…' : 'Search all of Open5e'}
-            </button>
           )}
           {noResults && !showPaste && (
             <button className="btn ghost small" style={{ marginTop: 8 }} onClick={() => { setShowPaste(true); setError('') }}>

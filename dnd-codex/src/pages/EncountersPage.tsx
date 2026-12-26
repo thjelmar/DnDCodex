@@ -8,7 +8,6 @@ import { useConfirm } from '../components/ConfirmDialog'
 import {
   SRD_MONSTERS,
   searchSrd,
-  searchOpen5e,
   crToXp,
   crLabel,
   CR_VALUES,
@@ -264,28 +263,11 @@ function MonsterBrowser({ onAdd }: { onAdd: (m: Monster) => void }) {
   const [query, setQuery] = useState('')
   const [minCr, setMinCr] = useState<number | ''>('')
   const [maxCr, setMaxCr] = useState<number | ''>('')
-  const [online, setOnline] = useState<Monster[]>([])
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
 
-  const results = useMemo(() => {
-    const srd = searchSrd({ query, minCr: minCr === '' ? undefined : minCr, maxCr: maxCr === '' ? undefined : maxCr })
-    const seen = new Set(srd.map((m) => m.slug))
-    return [...srd, ...online.filter((m) => !seen.has(m.slug))]
-  }, [query, minCr, maxCr, online])
-
-  async function searchMore() {
-    if (!query.trim()) return
-    setLoading(true)
-    setError('')
-    try {
-      setOnline(await searchOpen5e(query))
-    } catch {
-      setError('Could not reach Open5e (offline?). Showing SRD results only.')
-    } finally {
-      setLoading(false)
-    }
-  }
+  const results = useMemo(
+    () => searchSrd({ query, minCr: minCr === '' ? undefined : minCr, maxCr: maxCr === '' ? undefined : maxCr }),
+    [query, minCr, maxCr],
+  )
 
   const shown = results.slice(0, MAX_ROWS)
 
@@ -293,7 +275,7 @@ function MonsterBrowser({ onAdd }: { onAdd: (m: Monster) => void }) {
     <div className="card" style={{ cursor: 'default', padding: 0, overflow: 'hidden' }}>
       <div style={{ padding: 12, borderBottom: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: 10 }}>
         <input className="input" placeholder="Search monsters (e.g. goblin, dragon)…" value={query}
-          onChange={(e) => { setQuery(e.target.value); setOnline([]) }} />
+          onChange={(e) => setQuery(e.target.value)} />
         <div className="row" style={{ gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
           <span className="faint" style={{ fontSize: 12 }}>CR</span>
           <select className="select" value={minCr} onChange={(e) => setMinCr(e.target.value === '' ? '' : Number(e.target.value))} style={{ width: 90 }}>
@@ -305,16 +287,16 @@ function MonsterBrowser({ onAdd }: { onAdd: (m: Monster) => void }) {
             <option value="">max</option>
             {CR_VALUES.map((cr) => <option key={cr} value={cr}>{crLabel(cr)}</option>)}
           </select>
-          <span className="faint" style={{ fontSize: 12, marginLeft: 'auto' }}>{results.length} of {SRD_MONSTERS.length}+</span>
+          <span className="faint" style={{ fontSize: 12, marginLeft: 'auto' }}>{results.length} of {SRD_MONSTERS.length}</span>
         </div>
       </div>
 
       <div style={{ maxHeight: '60vh', overflowY: 'auto' }}>
         {shown.map((m) => (
-          <div key={m.source + ':' + m.slug} className="row between" style={{ gap: 10, alignItems: 'center', padding: '8px 12px', borderBottom: '1px solid var(--border)' }}>
+          <div key={m.slug} className="row between" style={{ gap: 10, alignItems: 'center', padding: '8px 12px', borderBottom: '1px solid var(--border)' }}>
             <div style={{ minWidth: 0 }}>
               <div className="title" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {m.name} {m.source === 'open5e' && <span className="tag" style={{ fontSize: 10 }}>Open5e</span>}
+                {m.name}
               </div>
               <div className="faint" style={{ fontSize: 11 }}>{m.size} {m.type} · CR {crLabel(m.cr)} · {crToXp(m.cr).toLocaleString()} XP</div>
             </div>
@@ -327,11 +309,8 @@ function MonsterBrowser({ onAdd }: { onAdd: (m: Monster) => void }) {
         )}
       </div>
 
-      <div style={{ padding: 10, borderTop: '1px solid var(--border)' }} className="row between">
-        <span className="faint" style={{ fontSize: 12 }}>{error || 'Bundled SRD monsters work offline.'}</span>
-        <button className="btn ghost small" onClick={searchMore} disabled={!query.trim() || loading}>
-          {loading ? 'Searching…' : <><Icon name="search" size={14} /> Search Open5e</>}
-        </button>
+      <div style={{ padding: 10, borderTop: '1px solid var(--border)' }}>
+        <span className="faint" style={{ fontSize: 12 }}>Bundled SRD monsters work offline.</span>
       </div>
     </div>
   )

@@ -2,11 +2,11 @@ import srdData from '../data/srdMonsters.json'
 
 // Monster data for the encounter builder + (later) combat tracker.
 //
-// Two sources, per the design decision:
-// - BUNDLED SRD (src/data/srdMonsters.json): ~322 openly-licensed SRD monsters
-//   compiled from Open5e. Works fully offline; no network, no CORS.
-// - LIVE Open5e (api.open5e.com): optional "search more online" for monsters
-//   beyond the SRD (also openly licensed). CORS-open, so we can fetch directly.
+// SRD 5.1 monsters only (T-301). Open5e also serves other publishers' books, whose
+// licenses require notices the app doesn't show, so don't add them back without those.
+// - BUNDLED list (src/data/srdMonsters.json): 322 SRD monsters compiled from
+//   Open5e. Search works fully offline.
+// - Importing a full stat block fetches that one SRD monster from api.open5e.com.
 
 export interface Monster {
   slug: string
@@ -21,14 +21,10 @@ export interface Monster {
   ac: number | null
   /** Dexterity score (initiative modifier for the combat tracker). */
   dex: number | null
-  /** Where this record came from. */
-  source: 'srd' | 'open5e'
 }
 
-export const SRD_MONSTERS: Monster[] = (srdData as Omit<Monster, 'source'>[]).map((m) => ({
-  ...m,
-  source: 'srd' as const,
-}))
+export const SRD_MONSTERS: Monster[] = srdData as Monster[]
+const SRD_SLUGS = new Set(SRD_MONSTERS.map((m) => m.slug))
 
 // --- CR ↔ XP -------------------------------------------------------------
 
@@ -106,49 +102,6 @@ export function searchSrd({ query, minCr, maxCr }: MonsterFilter): Monster[] {
   })
 }
 
-interface Open5eRow {
-  slug: string
-  name: string
-  size?: string
-  type?: string
-  cr?: number
-  hit_points?: number
-  armor_class?: number
-  dexterity?: number
-}
-
-/**
- * Live search across ALL of Open5e (not just the SRD document). Used for the
- * optional "search more online" action. Throws on network error so the caller
- * can fall back to the offline set.
- */
-export async function searchOpen5e(query: string): Promise<Monster[]> {
-  const url = `https://api.open5e.com/v1/monsters/?limit=50&search=${encodeURIComponent(query.trim())}`
-  // Bound the request so a slow/blocked network fails gracefully instead of
-  // leaving the UI stuck "Searching…" forever.
-  const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), 10000)
-  let res: Response
-  try {
-    res = await fetch(url, { signal: controller.signal })
-  } finally {
-    clearTimeout(timer)
-  }
-  if (!res.ok) throw new Error(`Open5e request failed (${res.status})`)
-  const data: { results?: Open5eRow[] } = await res.json()
-  return (data.results ?? []).map((m) => ({
-    slug: m.slug,
-    name: m.name,
-    size: m.size ?? '',
-    type: m.type ?? '',
-    cr: m.cr ?? 0,
-    hp: m.hit_points ?? null,
-    ac: m.armor_class ?? null,
-    dex: m.dexterity ?? null,
-    source: 'open5e' as const,
-  }))
-}
-
 /** One named block (action, trait, reaction…) in an Open5e monster record. */
 export interface Open5eAction {
   name?: string
@@ -193,11 +146,12 @@ export interface Open5eFullMonster {
 }
 
 /**
- * Fetch one monster's full record from Open5e by slug (both the bundled SRD set
- * and live search use Open5e slugs). Bounded so a slow/blocked network fails
+ * Fetch one SRD monster's full record from Open5e by slug. Refuses any slug that
+ * isn't in the bundled SRD set. Bounded so a slow/blocked network fails
  * gracefully; throws on error so the caller can fall back to a basics-only fill.
  */
 export async function fetchOpen5eMonster(slug: string): Promise<Open5eFullMonster> {
+  if (!SRD_SLUGS.has(slug)) throw new Error(`Not an SRD monster: ${slug}`)
   const url = `https://api.open5e.com/v1/monsters/${encodeURIComponent(slug)}/`
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), 10000)
