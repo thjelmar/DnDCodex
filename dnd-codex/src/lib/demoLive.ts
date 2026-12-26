@@ -117,6 +117,7 @@ function initial(): DemoLiveState {
       mapPath: null,
       fog: null,
       templates: null,
+      drawings: null,
       transition: null,
       doors: null,
       lighting: null,

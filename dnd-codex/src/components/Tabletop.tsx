@@ -1,6 +1,8 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react'
 import { tokenGlyphId, useTokenIconPaths } from '../lib/tokenIcons'
-import type { SceneFog, SceneGrid, SceneTemplate, SceneToken, TemplateShape, TokenCombat } from '../db/types'
+import type { SceneDrawing, SceneFog, SceneGrid, SceneTemplate, SceneToken, TemplateShape, TokenCombat } from '../db/types'
+import { hitDrawing, makeDrawing, type DrawTool } from '../lib/drawings'
+import { DrawingLayer } from './DrawingLayer'
 import {
   MAX_TOKEN_SIZE,
   MIN_CELL_SCREEN,
@@ -54,6 +56,7 @@ type Drag =
   | { kind: 'align'; x1: number; y1: number }
   | { kind: 'resize'; id: string; left: number; top: number }
   | { kind: 'fog'; reveal: boolean }
+  | { kind: 'draw' }
   | { kind: 'measure'; x1: number; y1: number }
   | { kind: 'template'; col: number; row: number }
   // Moving or turning a placed template (T-137). `ox`/`oy` is the origin's offset from the grab point (board px).
@@ -113,6 +116,12 @@ interface Props {
   onPlaceTemplate?: (t: { shape: TemplateShape; col: number; row: number; sizeFt: number; dir?: number; color: string; widthFt?: number; label?: string }) => void
   /** When true, dragging the board measures a distance in feet (ephemeral). */
   measureTool?: boolean
+  /** Lines and shapes drawn on this map (T-268). */
+  drawings?: SceneDrawing[] | null
+  /** When set, one finger or the mouse draws or erases instead of panning. */
+  drawTool?: DrawTool | null
+  onDraw?: (drawing: SceneDrawing) => void
+  onErase?: (ids: string[]) => void
   /** Content for a small card floated just above the selected token (its quick
    *  combat info / actions). Returning null shows nothing. The card is hidden
    *  while a board tool is active or the token is being dragged or resized. */
@@ -216,6 +225,10 @@ export function Tabletop({
   onChangeTemplate,
   onRemoveTemplate,
   measureTool = false,
+  drawings,
+  drawTool,
+  onDraw,
+  onErase,
   renderTokenPanel,
   showGroups = false,
   focus = null,
@@ -253,6 +266,12 @@ export function Tabletop({
   // Cell under the cursor while in fog mode (for the brush-size preview outline).
   const [fogHover, setFogHover] = useState<{ col: number; row: number } | null>(null)
   const fogLastCell = useRef<string | null>(null)
+  // The stroke being drawn (board px), or the drawings an eraser swipe has touched so far.
+  // Refs hold the truth between renders; the state redraws the board.
+  const strokeRef = useRef<[number, number][]>([])
+  const erasedRef = useRef<Set<string>>(new Set())
+  const [stroke, setStroke] = useState<[number, number][] | null>(null)
+  const [erased, setErased] = useState<Set<string> | null>(null)
   // Live ruler endpoints (board px) while measuring; null when idle.
   const [measure, setMeasure] = useState<{ x1: number; y1: number; x2: number; y2: number } | null>(null)
   // The placed template picked for moving and turning, and its live position mid-drag.
@@ -452,10 +471,42 @@ export function Tabletop({
     })
   }
 
+  /** Mark every drawing the eraser passes over on its way from the last point to (x, y). */
+  function eraseTo(x: number, y: number) {
+    const from = strokeRef.current[0] ?? [x, y]
+    strokeRef.current = [[x, y]]
+    // A finger-sized reach on screen, whatever the zoom.
+    const radius = 12 / transform.k / grid.cellPx
+    const steps = Math.max(1, Math.ceil(Math.hypot(x - from[0], y - from[1]) / (radius * grid.cellPx)))
+    let found = false
+    for (let i = 0; i <= steps; i++) {
+      const cx = (from[0] + ((x - from[0]) * i) / steps - grid.offsetX) / grid.cellPx
+      const cy = (from[1] + ((y - from[1]) * i) / steps - grid.offsetY) / grid.cellPx
+      for (const d of drawings ?? []) {
+        if (erasedRef.current.has(d.id) || !hitDrawing(d, cx, cy, radius)) continue
+        erasedRef.current.add(d.id)
+        found = true
+      }
+    }
+    if (found) setErased(new Set(erasedRef.current))
+  }
+
   function onBgPointerDown(e: React.PointerEvent) {
     if (e.button !== 0) return
     wrapRef.current?.focus({ preventScroll: true })
     ;(e.currentTarget as Element).setPointerCapture?.(e.pointerId)
+    if (drawTool) {
+      const p = toBoard(e.clientX, e.clientY)
+      drag.current = { kind: 'draw' }
+      strokeRef.current = []
+      erasedRef.current = new Set()
+      if (drawTool.tool === 'erase') eraseTo(p.x, p.y)
+      else {
+        strokeRef.current = [[p.x, p.y]]
+        setStroke([[p.x, p.y]])
+      }
+      return
+    }
     if (measureTool) {
       const p = toBoard(e.clientX, e.clientY)
       drag.current = { kind: 'measure', x1: p.x, y1: p.y }
@@ -500,6 +551,8 @@ export function Tabletop({
     setBox(null)
     setResizing(null)
     setFogStroke(null)
+    setStroke(null)
+    setErased(null)
     setMeasure(null)
     setTemplateAim(null)
     setTplDrag(null)
@@ -537,8 +590,8 @@ export function Tabletop({
   useBoardPings(wrapRef, {
     pings,
     toBoard,
-    blocked: aligning || !!fogTool || measureTool || !!templateTool,
-    editing: aligning || !!fogTool || measureTool || !!templateTool || !!wallTool,
+    blocked: aligning || !!fogTool || !!drawTool || measureTool || !!templateTool,
+    editing: aligning || !!fogTool || !!drawTool || measureTool || !!templateTool || !!wallTool,
     claim: () => {
       cancelStroke()
       pointers.current.clear()
@@ -590,7 +643,7 @@ export function Tabletop({
   function onTokenPointerDown(e: React.PointerEvent, t: SceneToken) {
     // In a board tool mode (fog paint, measure, template) let the press fall
     // through to the background handler instead of grabbing the token.
-    if (e.button !== 0 || aligning || fogTool || measureTool || templateTool || wallTool) return
+    if (e.button !== 0 || aligning || fogTool || drawTool || measureTool || templateTool || wallTool) return
     // Non-movable tokens can't be dragged, but a tap still selects one (to show
     // its status card) while a drag still pans the board.
     if (!movable(t)) {
@@ -618,7 +671,7 @@ export function Tabletop({
 
   // A placed template the viewer may change (T-137): its drag state overrides the stored position.
   const tplLive = (tpl: SceneTemplate): SceneTemplate => (tplDrag && tplDrag.id === tpl.id ? { ...tpl, col: tplDrag.col, row: tplDrag.row, dir: tplDrag.dir } : tpl)
-  const toolBusy = aligning || !!fogTool || measureTool || !!templateTool || !!wallTool
+  const toolBusy = aligning || !!fogTool || !!drawTool || measureTool || !!templateTool || !!wallTool
 
   function onTemplatePointerDown(e: React.PointerEvent, tpl: SceneTemplate) {
     if (e.button !== 0 || toolBusy || !canEditTemplate?.(tpl)) return
@@ -695,6 +748,14 @@ export function Tabletop({
         for (const k of brushKeys(c.col, c.row)) next.add(k)
         return { ...s, cells: next }
       })
+    } else if (d.kind === 'draw') {
+      const p = toBoard(e.clientX, e.clientY)
+      if (drawTool?.tool === 'erase') eraseTo(p.x, p.y)
+      else {
+        // A shape needs only its two ends; the pen keeps the whole path.
+        strokeRef.current = drawTool?.tool === 'pen' ? [...strokeRef.current, [p.x, p.y]] : [strokeRef.current[0], [p.x, p.y]]
+        setStroke(strokeRef.current)
+      }
     } else if (d.kind === 'measure') {
       const p = toBoard(e.clientX, e.clientY)
       setMeasure({ x1: d.x1, y1: d.y1, x2: p.x, y2: p.y })
@@ -775,6 +836,15 @@ export function Tabletop({
     } else if (d.kind === 'fog') {
       if (fogStroke && fogStroke.cells.size) onPaintFog?.([...fogStroke.cells], fogStroke.reveal)
       setFogStroke(null)
+    } else if (d.kind === 'draw') {
+      if (drawTool?.tool === 'erase') {
+        if (erasedRef.current.size) onErase?.([...erasedRef.current])
+      } else if (drawTool) {
+        const made = makeDrawing(crypto.randomUUID(), drawTool.tool, strokeRef.current, drawTool, grid)
+        if (made) onDraw?.(made)
+      }
+      setStroke(null)
+      setErased(null)
     } else if (d.kind === 'measure') {
       setMeasure(null) // ephemeral: the ruler shows while dragging, then clears
     } else if (d.kind === 'template') {
@@ -905,7 +975,7 @@ export function Tabletop({
   // is active or that token is mid-drag/resize (then the card would fight the
   // interaction). Positioned in screen px below.
   const panelToken =
-    renderTokenPanel && selectedId && !aligning && !fogTool && !templateTool && !measureTool && dragPos?.id !== selectedId && resizing?.id !== selectedId
+    renderTokenPanel && selectedId && !aligning && !fogTool && !drawTool && !templateTool && !measureTool && dragPos?.id !== selectedId && resizing?.id !== selectedId
       ? tokens.find((t) => t.id === selectedId) ?? null
       : null
   const panelContent = panelToken ? renderTokenPanel!(panelToken) : null
@@ -981,7 +1051,7 @@ export function Tabletop({
     <div className="tabletop">
       <div
         ref={wrapRef}
-        className={`tabletop-view${aligning ? ' aligning' : ''}${fogTool ? ' fogging' : ''}${measureTool || templateTool || wallTool ? ' crosshair' : ''}${pings?.enabled ? ' pingable' : ''}`}
+        className={`tabletop-view${aligning ? ' aligning' : ''}${fogTool ? ' fogging' : ''}${drawTool || measureTool || templateTool || wallTool ? ' crosshair' : ''}${pings?.enabled ? ' pingable' : ''}`}
         tabIndex={0}
         onPointerDownCapture={onViewPointerDownCapture}
         onPointerDown={onBgPointerDown}
@@ -1008,6 +1078,13 @@ export function Tabletop({
                 pointerEvents="none"
               />
             )}
+
+            {/* The stroke in progress previews exactly as it will be saved. */}
+            {(() => {
+              const draft = stroke && drawTool && drawTool.tool !== 'erase' ? makeDrawing('draft', drawTool.tool, stroke, drawTool, grid) : null
+              const shown = (drawings ?? []).filter((d) => !erased?.has(d.id))
+              return <DrawingLayer grid={grid} drawings={draft ? [...shown, draft] : shown} />
+            })()}
 
             {overlays}
 

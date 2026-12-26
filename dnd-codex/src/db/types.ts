@@ -1028,6 +1028,19 @@ export interface SceneTemplate {
 }
 
 /** A battle map (VTT scene): a map image, its grid, and the tokens on it. */
+/** A mark the Game Master draws on a battle map (T-268). Points are in grid cells, measured
+ *  like templates, from the grid's offset. */
+export type DrawingShape = 'pen' | 'line' | 'arrow' | 'rect' | 'circle'
+export interface SceneDrawing {
+  id: Id
+  shape: DrawingShape
+  /** pen: the stroke. line and arrow: start and end. rect: two corners. circle: center and edge. */
+  pts: [number, number][]
+  color: string
+  /** Line width in grid cells. */
+  width: number
+}
+
 export interface Scene extends BaseRecord {
   campaignId: Id
   name: string
@@ -1042,6 +1055,8 @@ export interface Scene extends BaseRecord {
   fog?: SceneFog
   /** Placed area templates; absent/undefined = none. */
   templates?: SceneTemplate[]
+  /** Freehand lines and shapes the Game Master drew (T-268); absent = none. */
+  drawings?: SceneDrawing[]
   /** Monster groups built while prepping (DM-only; never sent to players). */
   groups?: SceneGroup[]
   /** Set when the scene was copied from the battle map library. A plain local

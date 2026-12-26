@@ -130,6 +130,7 @@ function KeeperFor({ campaign, scene }: { campaign: Campaign; scene: Scene }) {
       tokens,
       fog: scene.fog ?? null,
       templates: scene.templates ?? null,
+      drawings: scene.drawings,
       wallDoors: scene.wallDoors,
       walls: scene.walls,
       lights: scene.lights,
