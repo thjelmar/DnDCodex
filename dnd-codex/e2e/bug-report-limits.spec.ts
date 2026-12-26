@@ -53,8 +53,12 @@ test.afterEach(() => {
   globalThis.fetch = realFetch
 })
 
-function post(body: string | Record<string, unknown>, headers: Record<string, string> = {}) {
-  const request = new Request('https://app.example.test/api/bug-report', {
+function post(
+  body: string | Record<string, unknown>,
+  headers: Record<string, string> = {},
+  url = 'https://app.squonkstable.com/api/bug-report',
+) {
+  const request = new Request(url, {
     method: 'POST',
     headers: { 'content-type': 'application/json', ...headers },
     body: typeof body === 'string' ? body : JSON.stringify(body),
@@ -71,6 +75,16 @@ test.describe('bug report limits (H5)', () => {
     expect(sent.email?.reply_to).toBe('someone@example.test')
     expect(String(sent.email?.text)).toContain('someone@example.test (unverified)')
     expect(sent.authChecks).toEqual([])
+  })
+
+  test('a report sent to any other address is refused', async () => {
+    for (const host of ['dndcodex.pages.dev', 'abc123.dndcodex.pages.dev', 'dev.dndcodex.pages.dev']) {
+      const res = await post({ description: 'x' }, {}, `https://${host}/api/bug-report`)
+      expect(res.status).toBe(403)
+      expect(((await res.json()) as { error: string }).error).toContain('https://app.squonkstable.com')
+    }
+    expect(sent.stored).toBeNull()
+    expect(sent.email).toBeNull()
   })
 
   test('a declared Content-Length over the cap is refused before reading', async () => {

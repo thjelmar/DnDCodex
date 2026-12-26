@@ -26,9 +26,11 @@
 //     report is refused; its stored and attached type come from that check;
 //   * the client's `userId` is ignored. The account id comes only from a valid
 //     Supabase bearer token, which this function checks with Supabase Auth.
-// A Cloudflare rate-limiting rule on POST /api/bug-report sits in front of this.
+// A Cloudflare rate-limiting rule on POST /api/bug-report sits in front of this. It covers
+// only the app address, so reports sent to any other address are refused (T-292).
 
 import { readScreenshot, SCREENSHOT_ERROR } from '../../src/lib/imageType'
+import { APP_ORIGIN } from '../_site'
 
 interface Env {
   RESEND_API_KEY?: string
@@ -168,6 +170,9 @@ export const onRequestPost: (context: { request: Request; env: Env }) => Promise
   request,
   env,
 }) => {
+  if (new URL(request.url).origin !== APP_ORIGIN) {
+    return json(403, { error: `Reports can only be sent from ${APP_ORIGIN}.` })
+  }
   const declared = Number(request.headers.get('content-length'))
   if (Number.isFinite(declared) && declared > MAX_BODY) return json(413, { error: 'Report too large.' })
   const body = await readCapped(request, MAX_BODY)
