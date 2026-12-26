@@ -32,6 +32,16 @@ async function join(table: Table, page: Page) {
   await page.route('**/rest/v1/live_sessions*', (route) =>
     route.fulfill({ contentType: 'application/json', body: JSON.stringify({ campaign_id: LINKED, session_id: null, title: 'Dice night', session_date: '', started_at: table.startedAt, discord_voice: null }) }),
   )
+  // The member list each screen takes a sender's name and DM flag from (T-284).
+  await page.route('**/rest/v1/campaign_members*', (route) =>
+    route.fulfill({
+      contentType: 'application/json',
+      body: JSON.stringify([
+        { user_id: DM, role: 'dm', profiles: null },
+        { user_id: PLAYER, role: 'player', profiles: null },
+      ]),
+    }),
+  )
   await page.routeWebSocket(/realtime\/v1\/websocket/, (ws) => {
     ws.onMessage((data) => {
       const frame = typeof data === 'string' ? data : data.toString('utf8')
@@ -132,12 +142,16 @@ test('bad messages from the channel are dropped or cut down', async ({ page }) =
   await openPlayer(page, table)
   await expect.poll(() => table.sockets.size).toBe(1)
   const socket = table.sockets.get(page)!
-  const good = { t: 'r', id: '1', k: 'x', n: '<img src=x>'.repeat(20), d: false, x: 'd20', l: 'z'.repeat(500), total: 9, g: [{ l: '1d20', r: [9] }] }
+  const good = { t: 'r', id: '1', k: PLAYER, n: '<img src=x>'.repeat(20), d: true, x: 'd20', l: 'z'.repeat(500), total: 9, g: [{ l: '1d20', r: [9] }] }
   deliver(socket, { ...good, id: 'bad', total: 'lots' })
   deliver(socket, { ...good, id: 'bad2', g: 'nope' })
+  deliver(socket, { ...good, id: 'bad3', k: 'not-a-member' })
   deliver(socket, good)
   await expect(page.getByTestId('table-roll')).toHaveCount(1)
   await expect(page.getByTestId('table-roll').locator('img')).toHaveCount(0)
+  // The name and DM flag are the member's, whatever the message says.
+  await expect(page.getByTestId('table-roll')).toContainText('Player')
+  await expect(page.getByTestId('table-roll').locator('.roll-tag')).toHaveCount(0)
   expect((await page.getByTestId('table-roll').innerText()).length).toBeLessThan(140)
 })
 

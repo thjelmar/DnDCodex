@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from './supabase'
 import { isDemo } from './demo'
+import { checkedListener } from './campaignRoster'
 import { emitDemoPing, isDemoCloud, onDemoPing } from './demoLive'
 import { useAuth } from '../auth/AuthProvider'
 import { createPingRegistry, type ChannelLike, type ClientLike, type Shared } from './pingChannel'
@@ -216,7 +217,7 @@ export function usePings({ campaignId, sceneId, userId, name, savedColor, isDm }
 
   // Join the channel.
   useEffect(() => {
-    if (!topic) {
+    if (!topic || !campaignId) {
       setOnline(false)
       return
     }
@@ -236,13 +237,15 @@ export function usePings({ campaignId, sceneId, userId, name, savedColor, isDm }
         setDrags([])
       }
     }
-    const onMsg = (m: PingMsg) => receive(m)
+    const checked = checkedListener(campaignId, receive)
+    const onMsg = checked.listen
     s.onStatus.add(onStatus)
     s.onMsg.add(onMsg)
     onStatus(s.online)
     return () => {
       s.onStatus.delete(onStatus)
       s.onMsg.delete(onMsg)
+      checked.stop()
       sharedRef.current = null
       pingRegistry.release(topic)
       setOnline(false)

@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react'
 import { useAuth } from '../auth/AuthProvider'
+import { checkedListener } from './campaignRoster'
 import { isDemo } from './demo'
 import { isDemoCloud } from './demoLive'
 import { pingTopic, type PingMsg } from './pings'
@@ -34,7 +35,7 @@ export function useTableDiceHost({ campaignId, startedAt, userId, name, isDm }: 
   const topic = usable && startedAt && userId ? pingTopic(campaignId) : null
 
   useEffect(() => {
-    if (!topic || !userId) return
+    if (!topic || !userId || !campaignId) return
     try {
       if (!isDemo()) void supabase!.realtime.setAuth(token)
     } catch {
@@ -42,8 +43,11 @@ export function useTableDiceHost({ campaignId, startedAt, userId, name, isDm }: 
     }
     const shared = pingRegistry.acquire(topic)
     if (!shared) return
-    const onMsg = (m: PingMsg) => {
+    const checked = checkedListener(campaignId, (m) => {
       if (m.t === 'r') receiveRoll(m)
+    })
+    const onMsg = (m: PingMsg) => {
+      if (m.t === 'r') checked.listen(m)
     }
     shared.onMsg.add(onMsg)
     const disconnect = connectTable({
@@ -55,8 +59,9 @@ export function useTableDiceHost({ campaignId, startedAt, userId, name, isDm }: 
     })
     return () => {
       disconnect()
+      checked.stop()
       shared.onMsg.delete(onMsg)
       pingRegistry.release(topic)
     }
-  }, [topic, startedAt, userId, name, isDm, token])
+  }, [topic, campaignId, startedAt, userId, name, isDm, token])
 }
