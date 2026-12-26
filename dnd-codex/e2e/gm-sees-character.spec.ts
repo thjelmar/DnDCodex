@@ -115,6 +115,16 @@ test.describe('the Game Master sees the shared character', () => {
     await expect(dialog).toHaveCount(0)
   })
 
+  test('a damaged sheet is skipped and the page still works', async ({ page }) => {
+    await openJoined(page, [
+      { user_id: PLAYER, snapshot: { name: 'Vara', sheet } },
+      { user_id: PLAYER2, snapshot: { name: 'Broken', sheet: { ...sheet, inventory: [null] } } },
+    ])
+    await expect(page.getByTestId('member-character')).toHaveCount(1)
+    await expect(page.getByTestId('member-card').filter({ hasText: 'Sam' }).getByTestId('member-no-character')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Remove Sam' })).toBeVisible()
+  })
+
   test('shows cards without a character when the table is missing', async ({ page }) => {
     await openJoined(page, 'fail')
     await expect(page.getByTestId('member-no-character')).toHaveCount(2)
