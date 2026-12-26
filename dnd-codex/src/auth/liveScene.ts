@@ -4,6 +4,7 @@ import { DEMO_PLAYER_ID, isDemo } from '../lib/demo'
 import { demoPlayer, isDemoCloud, useDemoLive } from '../lib/demoLive'
 import { useAuth } from './AuthProvider'
 import { downloadMapObjectUrl } from '../lib/mapStorage'
+import { createMapLoader } from '../lib/mapLoader'
 import type { LiveDoor } from '../lib/liveDoors'
 import { playerVisibleTokens } from '../lib/tabletop'
 import { transitionFromRow, transitionToColumns, type LiveTransition } from '../lib/liveDoor'
@@ -405,38 +406,18 @@ export function useLiveScene(cloudCampaignId: string | null | undefined) {
   const [tokens, setTokens] = useState<LiveToken[]>([])
   const [mapUrl, setMapUrl] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
-  // Dedup key for the current map (its Storage path or legacy id), plus the
-  // object URL we made for a Storage map so we can revoke it when it changes.
-  const mapKeyRef = useRef<string | null>(null)
   const demo = useDemoLive()
-  const objectUrlRef = useRef<string | null>(null)
-
-  const revokeObjectUrl = () => {
-    if (objectUrlRef.current) {
-      URL.revokeObjectURL(objectUrlRef.current)
-      objectUrlRef.current = null
-    }
-  }
+  // Keyed by the map's Storage path or legacy id; only the newest request reaches the board.
+  const [maps] = useState(() => createMapLoader(setMapUrl))
 
   const loadMap = useRef<(s: LiveScene | null) => Promise<void>>(async () => {})
-  loadMap.current = async (s: LiveScene | null) => {
+  loadMap.current = (s: LiveScene | null) =>
     // Prefer the Storage object (migration 0021); fall back to legacy base64.
-    const key = s?.mapPath ?? s?.mapImageId ?? null
-    if (key === mapKeyRef.current) return
-    mapKeyRef.current = key
-    revokeObjectUrl()
-    if (!key) {
-      setMapUrl(null)
-      return
-    }
-    if (s?.mapPath) {
+    maps.load(s?.mapPath ?? s?.mapImageId ?? null, async () => {
+      if (!s?.mapPath) return { url: await getLiveMap(s!.mapImageId!) }
       const url = await downloadMapObjectUrl(s.mapPath)
-      objectUrlRef.current = url
-      setMapUrl(url)
-    } else {
-      setMapUrl(await getLiveMap(s!.mapImageId!))
-    }
-  }
+      return { url, release: url ? () => URL.revokeObjectURL(url) : undefined }
+    })
 
   const refresh = useRef(async () => {})
   refresh.current = async () => {
@@ -451,9 +432,8 @@ export function useLiveScene(cloudCampaignId: string | null | undefined) {
     if (!cloudCampaignId || !supabase || !token) {
       setScene(null)
       setTokens([])
-      revokeObjectUrl()
+      maps.reset()
       setMapUrl(null)
-      mapKeyRef.current = null
       setLoading(false)
       return
     }
@@ -499,8 +479,7 @@ export function useLiveScene(cloudCampaignId: string | null | undefined) {
     return () => {
       cancelled = true
       supabase!.removeChannel(channel)
-      revokeObjectUrl()
-      mapKeyRef.current = null
+      maps.reset()
     }
   }, [cloudCampaignId, token])
 
