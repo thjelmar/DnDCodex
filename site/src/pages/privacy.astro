@@ -5,7 +5,7 @@ const description =
 ---
 <Layout title="Privacy" description={description}>
   <h1>Privacy</h1>
-  <p class="meta">Last updated: November 30, 2026</p>
+  <p class="meta">Last updated: December 26, 2026</p>
   <p class="lead">
     Squonk's Table™ keeps your data in your own browser unless you sign in. This page explains what is
     stored, where, and how you can remove it.
@@ -92,6 +92,15 @@ const description =
         through our server to D&amp;D Beyond to fetch the character sheet.
       </li>
     </ul>
+  </section>
+  <section class="panel">
+    <h2>Daily Duel</h2>
+    <p>
+      A finished Daily Duel sends its result to our server, such as whether you won and how many rounds it took,
+      with a random ID that your browser creates. It isn’t linked to your account. To limit repeat submissions,
+      the server also keeps a scrambled, one-way code made from your IP address. It doesn’t store the address
+      itself, and it deletes the code after the day ends, the next time a result arrives.
+    </p>
   </section>
   <section class="panel">
     <h2>Cookies, analytics, and advertising</h2>
