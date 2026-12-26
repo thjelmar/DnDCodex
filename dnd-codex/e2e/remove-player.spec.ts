@@ -136,7 +136,7 @@ test.describe('the owner manages players', () => {
     await expect(page.getByText('No players have joined yet.')).toBeVisible()
     expect(cloud.codes).toHaveLength(1)
     await expect(page.locator('code')).toHaveText(cloud.codes[0])
-    expect(cloud.codes[0]).toMatch(/^[A-HJKMNP-Z2-9]{6}$/)
+    expect(cloud.codes[0]).toMatch(/^[A-HJKMNP-Z2-9]{10}$/)
   })
 
   test('replaces the invite code only after a confirmation', async ({ page }) => {

@@ -117,7 +117,7 @@ export function JoinCampaignModal({ onClose }: { onClose: () => void }) {
             className="input"
             autoFocus
             value={code}
-            placeholder="e.g. 7KQP2M"
+            placeholder="e.g. 7KQP2MXD4R"
             onChange={(e) => {
               setCode(e.target.value.toUpperCase())
               setError('')

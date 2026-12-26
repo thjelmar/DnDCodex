@@ -4,6 +4,7 @@ import { demoPlayer, getDemoLive, isDemoCloud } from '../lib/demoLive'
 import type { RevealedEntity } from '../lib/reveal'
 import type { ExternalLink, WorldPin } from '../db/types'
 import { db } from '../db/db'
+import { generateJoinCode } from '../lib/joinCode'
 import { LINKS_KIND, linksSnapshot, linksFromSnapshot } from '../lib/sharedLinks'
 import {
   toAppNotification,
@@ -23,15 +24,6 @@ function demoSkipsCloud(): boolean {
 // Cloud-side helpers for Phase 2: registering a DM's campaign for sharing,
 // generating/reading its join code, and letting a player join by code. These
 // are thin wrappers over Supabase; all access rules live in the DB (RLS).
-
-// Ambiguous characters (I/O/0/1/L) removed so codes are easy to read aloud.
-const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
-
-function generateJoinCode(): string {
-  let code = ''
-  for (let i = 0; i < 6; i++) code += CODE_ALPHABET[Math.floor(Math.random() * CODE_ALPHABET.length)]
-  return code
-}
 
 /**
  * Registers a DM's campaign in the cloud (idempotent) and ensures the DM is a
