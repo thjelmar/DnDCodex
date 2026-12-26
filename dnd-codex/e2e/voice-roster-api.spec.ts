@@ -174,6 +174,42 @@ test('member fields are cleaned: long names cut, odd avatars dropped, unknown fi
   expect(m2.avatar).toBeUndefined()
 })
 
+const only = (ids: string) => ({ ...env, VOICE_ROSTER_CAMPAIGNS: ids })
+
+test('with a campaign list set, only listed campaigns receive the roster', async () => {
+  const res = await post(roster(), `Bearer ${SECRET}`, only(` ${CAMP_REC.toUpperCase()}, not-an-id `))
+  expect(await res.json()).toEqual({ ok: true, campaigns: 1 })
+  expect(seen.broadcasts[0].messages.map((m) => m.topic)).toEqual([`voice:${CAMP_REC}`])
+  // The list also narrows the lookup, so other links can't fill the result limit.
+  expect(seen.lookups).toHaveLength(2)
+  expect(seen.lookups.every((u) => u.includes(`campaign_id=in.(${CAMP_REC})`))).toBe(true)
+})
+
+test('an unset or blank campaign list leaves every linked campaign receiving', async () => {
+  for (const value of ['', '   ']) {
+    const res = await post(roster(), `Bearer ${SECRET}`, only(value))
+    expect(await res.json()).toEqual({ ok: true, campaigns: 2 })
+  }
+  expect(seen.lookups.some((u) => u.includes('campaign_id=in.'))).toBe(false)
+})
+
+test('a campaign list with no usable id is reported as a setup error', async () => {
+  const res = await post(roster(), `Bearer ${SECRET}`, only('not-an-id'))
+  expect(res.status).toBe(503)
+  expect(seen.broadcasts).toHaveLength(0)
+})
+
+test('a channel linked only to unlisted campaigns is refused, not silently dropped', async () => {
+  const res = await post(roster(), `Bearer ${SECRET}`, only('cccccccc-0000-4000-8000-000000000003'))
+  expect(res.status).toBe(403)
+  expect(seen.broadcasts).toHaveLength(0)
+
+  liveRows = []
+  recRows = []
+  const none = await post(roster(), `Bearer ${SECRET}`, only('cccccccc-0000-4000-8000-000000000003'))
+  expect(await none.json()).toEqual({ ok: true, campaigns: 0 })
+})
+
 test('a lookup or broadcast failure answers 502', async () => {
   globalThis.fetch = (async () => new Response('down', { status: 500 })) as typeof fetch
   expect((await post(roster())).status).toBe(502)

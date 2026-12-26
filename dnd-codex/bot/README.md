@@ -51,7 +51,16 @@ value as the Cloudflare Pages environment variable of that name). See
 
 A campaign receives the roster when its DM links this voice channel in the
 campaign's Discord settings (or forwards it on a live session). The campaign must
-be synced to the cloud, because only its members can join its private channel. Once it's filled in:
+be synced to the cloud, because only its members can join its private channel.
+
+To limit who can receive the roster, add the `VOICE_ROSTER_CAMPAIGNS` variable to
+the Cloudflare Pages project (Production) with your campaign IDs, separated by
+commas, then redeploy. A campaign ID is the last part of the app's address in Run
+mode (`/run/<campaign id>`). Without this variable, every campaign that links the
+channel receives the roster. If the ID is wrong, the bot logs
+`the app answered 403`.
+
+Once it's filled in:
 
 ```bash
 npm start

@@ -19,6 +19,9 @@
 //   VOICE_ROSTER_SECRET        - shared secret; the bot sends it (below)
 // Optional:
 //   SUPABASE_URL               - defaults to the known project
+//   VOICE_ROSTER_CAMPAIGNS     - campaign ids (comma or space separated) that may
+//                                receive the roster. Unset or blank: every linked
+//                                campaign receives it, so set this in Production.
 //
 // Auth: send the secret as `Authorization: Bearer <VOICE_ROSTER_SECRET>`.
 // Body: { guildId, channelId, members: [{ id, name, avatar?, bot?, muted?,
@@ -28,6 +31,7 @@ interface Env {
   SUPABASE_URL?: string
   SUPABASE_SERVICE_ROLE_KEY?: string
   VOICE_ROSTER_SECRET?: string
+  VOICE_ROSTER_CAMPAIGNS?: string
 }
 
 const DEFAULT_SUPABASE_URL = 'https://hxdrkifgwrbqpcevvbit.supabase.co'
@@ -153,14 +157,32 @@ export function cleanRoster(raw: unknown): { guildId: string; roster: VoiceRoste
   }
 }
 
-/** The campaigns linked to this Discord channel, read with the service role. */
-async function linkedCampaigns(base: string, key: string, guildId: string, channelId: string): Promise<string[] | null> {
+/** The configured campaign list, or null when none is set (no restriction). */
+function allowedCampaigns(value: string | undefined): string[] | null {
+  const raw = value?.trim()
+  if (!raw) return null
+  return raw.split(/[\s,]+/).filter((id) => UUID.test(id)).map((id) => id.toLowerCase())
+}
+
+/**
+ * The campaigns linked to this Discord channel, read with the service role.
+ * `allowed` (non-empty, or null for all) limits which ones are returned.
+ */
+async function linkedCampaigns(
+  base: string,
+  key: string,
+  guildId: string,
+  channelId: string,
+  allowed: string[] | null,
+): Promise<string[] | null> {
   const headers = { apikey: key, authorization: `Bearer ${key}` }
-  // Both ids are digits only (checked in cleanRoster), so they are safe in a filter.
-  const liveUrl = `${base}/rest/v1/live_sessions?select=campaign_id&discord_voice=eq.${guildId}/${channelId}&limit=${MAX_CAMPAIGNS}`
+  // Both ids are digits only (checked in cleanRoster) and allowed ids are UUIDs, so
+  // all are safe in a filter.
+  const narrow = allowed ? `&campaign_id=in.(${allowed.join(',')})` : ''
+  const liveUrl = `${base}/rest/v1/live_sessions?select=campaign_id&discord_voice=eq.${guildId}/${channelId}${narrow}&limit=${MAX_CAMPAIGNS}`
   const recUrl =
     `${base}/rest/v1/records?select=campaign_id&kind=eq.campaign&deleted=eq.false` +
-    `&data->>discordGuildId=eq.${guildId}&data->>discordVoiceChannelId=eq.${channelId}&limit=${MAX_CAMPAIGNS}`
+    `&data->>discordGuildId=eq.${guildId}&data->>discordVoiceChannelId=eq.${channelId}${narrow}&limit=${MAX_CAMPAIGNS}`
   try {
     const [live, rec] = await Promise.all([fetch(liveUrl, { headers }), fetch(recUrl, { headers })])
     if (!live.ok || !rec.ok) return null
@@ -168,7 +190,8 @@ async function linkedCampaigns(base: string, key: string, guildId: string, chann
     const ids = new Set<string>()
     for (const row of rows) {
       const id = (row as { campaign_id?: unknown })?.campaign_id
-      if (typeof id === 'string' && UUID.test(id)) ids.add(id.toLowerCase())
+      if (typeof id !== 'string' || !UUID.test(id)) continue
+      if (!allowed || allowed.includes(id.toLowerCase())) ids.add(id.toLowerCase())
     }
     return [...ids].slice(0, MAX_CAMPAIGNS)
   } catch {
@@ -203,8 +226,16 @@ export const onRequestPost: (context: { request: Request; env: Env }) => Promise
   if (!clean) return json({ error: 'Invalid roster.' }, 400)
 
   const base = env.SUPABASE_URL || DEFAULT_SUPABASE_URL
-  const campaigns = await linkedCampaigns(base, key, clean.guildId, clean.roster.channelId)
+  const allowed = allowedCampaigns(env.VOICE_ROSTER_CAMPAIGNS)
+  // A list with nothing usable in it is a typo: say so instead of going quiet.
+  if (allowed?.length === 0) return json({ error: 'VOICE_ROSTER_CAMPAIGNS holds no campaign id.' }, 503)
+  const campaigns = await linkedCampaigns(base, key, clean.guildId, clean.roster.channelId, allowed)
   if (campaigns === null) return json({ error: 'Could not look up linked campaigns.' }, 502)
+  // Linked, but none listed: probably a wrong id in the setting. The bot logs the 403.
+  if (allowed && campaigns.length === 0) {
+    const linked = await linkedCampaigns(base, key, clean.guildId, clean.roster.channelId, null)
+    if (linked?.length) return json({ error: 'No linked campaign is in VOICE_ROSTER_CAMPAIGNS.' }, 403)
+  }
   // A channel no campaign links to is not an error: the bot keeps running quietly.
   if (campaigns.length === 0) return json({ ok: true, campaigns: 0 })
 
