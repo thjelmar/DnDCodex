@@ -7,7 +7,7 @@ import { downloadMapObjectUrl } from '../lib/mapStorage'
 import type { LiveDoor } from '../lib/liveDoors'
 import { playerVisibleTokens } from '../lib/tabletop'
 import { transitionFromRow, transitionToColumns, type LiveTransition } from '../lib/liveDoor'
-import type { SceneFog, SceneGrid, SceneTemplate, SceneToken, TemplateShape, TokenCombat, TokenLight, TokenTerrain, TokenVision } from '../db/types'
+import type { SceneDrawing, SceneFog, SceneGrid, SceneTemplate, SceneToken, TemplateShape, TokenCombat, TokenLight, TokenTerrain, TokenVision } from '../db/types'
 import type { LiveLighting } from '../lib/liveLighting'
 
 // Live battle maps (migration 0015). The DM shows ONE battle map per campaign to
@@ -31,6 +31,8 @@ export interface LiveScene {
   fog: SceneFog | null
   /** Placed area templates shared with players, or null for none. */
   templates: SceneTemplate[] | null
+  /** Lines and shapes the DM drew (migration 0062), or null for none. */
+  drawings: SceneDrawing[] | null
   /** How the DM got to this map through a door (migration 0056), or null for a plain
    *  show. It stays on the row, so a late joiner compares `at` to tell old from new. */
   transition: LiveTransition | null
@@ -85,6 +87,7 @@ export function sceneFromRow(r: Row): LiveScene {
     mapPath: (r.map_path as string) ?? null,
     fog: (r.fog as SceneFog) ?? null,
     templates: (r.templates as SceneTemplate[]) ?? null,
+    drawings: Array.isArray(r.drawings) && r.drawings.length ? (r.drawings as SceneDrawing[]) : null,
     transition: transitionFromRow(r),
     doors: Array.isArray(r.doors) && r.doors.length ? (r.doors as LiveDoor[]) : null,
     lighting: (r.lighting as LiveLighting) ?? null,
@@ -112,6 +115,8 @@ export function sceneToRow(s: LiveScene): Row {
     doors: s.doors,
     // Migration 0060 column. Left off on a database without it (see writeLit).
     lighting: s.lighting,
+    // Migration 0062 column. Left off on a database without it, like 0060's.
+    drawings: s.drawings,
     updated_at: new Date().toISOString(),
   }
 }
@@ -224,16 +229,20 @@ function check(error: { message: string } | null) {
   if (error) throw new Error(error.message)
 }
 
-/** Set once the database turns out not to have migration 0060, so live maps keep working
- *  without the lighting until it's run. A reload tries again. */
-let noLightingColumns = false
-const LIT_COLUMNS = ['lighting', 'light', 'vision']
+/** Columns by migration (0060 lighting, 0062 drawings) that a database may not have yet. */
+const OPTIONAL_COLUMNS = [['lighting', 'light', 'vision'], ['drawings']]
+/** Columns the database turned out not to have, so live maps keep working without them
+ *  until the SQL is run. A reload tries again. */
+const missingColumns = new Set<string>()
 
 async function writeLit(rows: Row[], write: (rows: Row[]) => PromiseLike<{ error: { code?: string; message: string } | null }>) {
-  const bare = () => rows.map((r) => Object.fromEntries(Object.entries(r).filter(([k]) => !LIT_COLUMNS.includes(k))))
-  let { error } = await write(noLightingColumns ? bare() : rows)
-  if (error && !noLightingColumns && error.code === 'PGRST204' && /'(lighting|light|vision)' column/.test(error.message)) {
-    noLightingColumns = true
+  const bare = () => rows.map((r) => Object.fromEntries(Object.entries(r).filter(([k]) => !missingColumns.has(k))))
+  let { error } = await write(bare())
+  while (error?.code === 'PGRST204') {
+    const column = /'(\w+)' column/.exec(error.message)?.[1]
+    const group = OPTIONAL_COLUMNS.find((g) => column && g.includes(column))
+    if (!group || missingColumns.has(column!)) break
+    group.forEach((c) => missingColumns.add(c))
     ;({ error } = await write(bare()))
   }
   check(error)

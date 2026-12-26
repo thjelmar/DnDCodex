@@ -657,6 +657,7 @@ export function PlayerLiveBoardView({
           fog={live.scene.fog ?? null}
           combat={board.combat}
           templates={allTemplates}
+          drawings={live.scene.drawings}
           templateTool={spellTool}
           onPlaceTemplate={placeTemplate}
           canEditTemplate={(t) => canEditTemplate(t as { createdBy?: string | null }, { isDm: false, userId: user?.id })}

@@ -29,6 +29,8 @@ import { PublishToLibraryModal } from '../components/LibraryPublish'
 import { EntityImage } from '../components/EntityImage'
 import { NumberField } from '../components/NumberField'
 import { useConfirm } from '../components/ConfirmDialog'
+import { DrawBar } from '../components/battlemap/DrawBar'
+import { DRAW_COLORS, DRAW_WIDTHS, type DrawTool } from '../lib/drawings'
 import { Icon } from '../components/Icon'
 import { BmIcon, type BmIconName } from '../components/battlemap/BmIcon'
 import { BmMenu } from '../components/battlemap/BmMenu'
@@ -107,7 +109,7 @@ import type { DoorArrival } from '../lib/liveDoor'
 import { moveParty } from '../lib/doorParty'
 import { play, reducedMotion } from '../components/WorldMapStage'
 import { clipBoard, doorBoard } from '../lib/doorZoom'
-import type { Campaign, Id, Scene, SceneFog, SceneGrid, SceneGroup, SceneLightSource, SceneTemplate, SceneToken, SceneWall, SceneWallDoor, TemplateShape, TokenCombat, TokenKind, TokenShape, TokenTerrain } from '../db/types'
+import type { Campaign, Id, Scene, SceneFog, SceneDrawing, SceneGrid, SceneGroup, SceneLightSource, SceneTemplate, SceneToken, SceneWall, SceneWallDoor, TemplateShape, TokenCombat, TokenKind, TokenShape, TokenTerrain } from '../db/types'
 
 /** Quick-add palette for non-NPC object tokens (T-21). Each drops a labeled,
  *  emoji-faced token; squares read better for built things (boats, doors). */
@@ -544,6 +546,8 @@ export function SceneEditor({
   const [fog, setFog] = useState<SceneFog>(scene.fog ?? { enabled: false, revealed: [] })
   const [templates, setTemplates] = useState<SceneTemplate[]>(scene.templates ?? [])
   const [groups, setGroups] = useState<SceneGroup[]>(scene.groups ?? [])
+  // Freehand lines and shapes on this map (T-268). Players see them; fog covers them.
+  const [drawings, setDrawings] = useState<SceneDrawing[]>(scene.drawings ?? [])
   // Wall doors open and close from the board (T-246). Walls and lights are only read here.
   const [wallDoors, setWallDoors] = useState<SceneWallDoor[]>(scene.wallDoors ?? [])
   // The wall editor (T-247) changes all three lists, so they live here with the rest of the scene.
@@ -561,14 +565,14 @@ export function SceneEditor({
   const unsaved = useRef<Partial<Scene> | null>(null)
   useEffect(() => {
     if (!dirty.current) return
-    const patch = { name, grid, tokens, imageId, width: size.width, height: size.height, fog, templates, groups, ...(wallStored || hasWallData ? { walls, wallDoors, lights } : {}) }
+    const patch = { name, grid, tokens, imageId, width: size.width, height: size.height, fog, templates, drawings, groups, ...(wallStored || hasWallData ? { walls, wallDoors, lights } : {}) }
     unsaved.current = patch
     const t = setTimeout(() => {
       unsaved.current = null
       updateScene(scene.id, patch)
     }, 400)
     return () => clearTimeout(t)
-  }, [name, grid, tokens, imageId, size, fog, templates, groups, wallDoors, walls, lights, scene.id])
+  }, [name, grid, tokens, imageId, size, fog, templates, drawings, groups, wallDoors, walls, lights, scene.id])
   useEffect(
     () => () => {
       if (unsaved.current) updateScene(scene.id, unsaved.current)
@@ -621,7 +625,7 @@ export function SceneEditor({
   }
   // The tokens with their senses read from stat blocks and characters (T-249).
   const sensed = useSensedTokens(scene.campaignId, tokens)
-  const sightDraft = { sceneId: scene.id, name, grid, width: size.width, height: size.height, imageId, tokens: sensed, fog, templates, wallDoors, walls, lights, drag: dragCell }
+  const sightDraft = { sceneId: scene.id, name, grid, width: size.width, height: size.height, imageId, tokens: sensed, fog, templates, drawings, wallDoors, walls, lights, drag: dragCell }
   const sight = useMemo(
     () => draftSight(sightDraft),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -681,6 +685,7 @@ export function SceneEditor({
     setTemplateShape(null)
     setFog((f) => ({ ...f, enabled: true }))
     setFogTool('reveal')
+    setDrawOn(false)
   }
   function exitFog() {
     setFogTool(null)
@@ -708,6 +713,42 @@ export function SceneEditor({
     setFog(({ paused, ...f }) => (paused ? f : { ...f, paused: true }))
   }
 
+  // Drawing (T-268). `drawOn` is the tool being on; the pick is remembered between uses.
+  const [drawOn, setDrawOn] = useState(false)
+  const [drawPick, setDrawPick] = useState<DrawTool>({ tool: 'pen', color: DRAW_COLORS[0].value, width: DRAW_WIDTHS[0].value })
+  function addDrawing(d: SceneDrawing) {
+    touch()
+    setDrawings((all) => [...all, d])
+  }
+  function eraseDrawings(ids: string[]) {
+    touch()
+    setDrawings((all) => all.filter((d) => !ids.includes(d.id)))
+  }
+  function undoDrawing() {
+    touch()
+    setDrawings((all) => all.slice(0, -1))
+  }
+  async function clearDrawings() {
+    const ok = await confirm({ title: 'Clear all drawings?', message: 'This removes every drawing on this map. Other floors keep theirs.', confirmLabel: 'Clear all', danger: true })
+    if (!ok) return
+    touch()
+    setDrawings([])
+  }
+  function toggleDraw() {
+    if (drawOn) return setDrawOn(false)
+    setAligning(false)
+    setPreview(false)
+    setFogTool(null)
+    setDrawOn(false)
+    setMeasuring(false)
+    setTemplatesOpen(false)
+    setTemplateShape(null)
+    setWallsEditing(false)
+    lightTool.setActive(false)
+    setSelectedToken(null)
+    setDrawOn(true)
+  }
+
   // Measurement & area templates. The ruler (measuring) is an ephemeral DM tool;
   // placed templates persist on the scene and sync to players like fog.
   const [measuring, setMeasuring] = useState(false)
@@ -728,6 +769,7 @@ export function SceneEditor({
       setAligning(false)
       setPreview(false)
       setFogTool(null)
+      setDrawOn(false)
       setTemplatesOpen(false)
       setTemplateShape(null)
       return true
@@ -742,6 +784,7 @@ export function SceneEditor({
       setAligning(false)
       setPreview(false)
       setFogTool(null)
+      setDrawOn(false)
       setMeasuring(false)
       return true
     })
@@ -1146,7 +1189,8 @@ export function SceneEditor({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scene.id])
   const historyActions = useRef({ undo, redo, enabled: !preview })
-  historyActions.current = { undo, redo, enabled: !preview && !wallsEditing }
+  // While drawing, Ctrl+Z takes back the newest drawing, not the last token change.
+  historyActions.current = { undo: drawOn ? undoDrawing : undo, redo: drawOn ? () => {} : redo, enabled: !preview && !wallsEditing }
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!(e.metaKey || e.ctrlKey) || e.altKey) return
@@ -1545,6 +1589,7 @@ export function SceneEditor({
                   onClick={() => {
                     setAlignNote(null)
                     setFogTool(null)
+                    setDrawOn(false)
                     setAligning((a) => !a)
                   }}
                   title="Draw a box around map squares to match the grid to them"
@@ -1836,6 +1881,8 @@ export function SceneEditor({
         </div>
   )
 
+  const drawBar = <DrawBar value={drawPick} onChange={setDrawPick} count={drawings.length} onUndo={undoDrawing} onClear={clearDrawings} />
+
   const measureBar = (
         <div className="battlemap-fogbar">
           <span className="battlemap-fogbar-label"><Icon name="ruler" size={14} style={{ verticalAlign: '-2px' }} /> Ruler</span>
@@ -1968,6 +2015,7 @@ export function SceneEditor({
     setAligning(false)
     setPreview(false)
     setFogTool(null)
+    setDrawOn(false)
     setMeasuring(false)
     setTemplatesOpen(false)
     setTemplateShape(null)
@@ -1986,6 +2034,7 @@ export function SceneEditor({
     setAligning(false)
     setPreview(false)
     setFogTool(null)
+    setDrawOn(false)
     setMeasuring(false)
     setTemplatesOpen(false)
     setTemplateShape(null)
@@ -2064,9 +2113,9 @@ export function SceneEditor({
                   walls={wallsEditing && !preview ? wallEditor.display.walls : walls}
                   wallDoors={wallsEditing && !preview ? wallEditor.display.wallDoors : preview ? wallDoors.filter((d) => !d.secret) : wallDoors}
                   lights={lights}
-                  onToggleDoor={wallsEditing || preview ? undefined : toggleWallDoor}
-                  onLockDoor={wallsEditing || preview ? undefined : toggleWallDoorLock}
-                  onPickLight={wallsEditing || preview || aligning || measuring || fogTool || templatesOpen ? undefined : pickLight}
+                  onToggleDoor={wallsEditing || preview || drawOn ? undefined : toggleWallDoor}
+                  onLockDoor={wallsEditing || preview || drawOn ? undefined : toggleWallDoorLock}
+                  onPickLight={wallsEditing || preview || aligning || measuring || fogTool || drawOn || templatesOpen ? undefined : pickLight}
                 />
               )}
               {preview && lightingLayer}
@@ -2106,6 +2155,10 @@ export function SceneEditor({
           onChangeTemplate={changeTemplate}
           onRemoveTemplate={preview ? undefined : removeTemplateOnBoard}
           measureTool={!preview && measuring}
+          drawings={drawings}
+          drawTool={preview || !drawOn ? null : drawPick}
+          onDraw={addDrawing}
+          onErase={eraseDrawings}
           showGroups={studio && !preview}
           renderTokenPanel={(t) =>
             preview ? (
@@ -2208,6 +2261,7 @@ export function SceneEditor({
   const preview0 = preview
   function selectTool() {
     setFogTool(null)
+    setDrawOn(false)
     setMeasuring(false)
     setTemplatesOpen(false)
     setTemplateShape(null)
@@ -2288,7 +2342,7 @@ export function SceneEditor({
       touch()
       setTokens((ts) => ts.map((t) => (ids.has(t.id) ? { ...t, hidden } : t)))
     }
-    const tool = fogTool ? 'fog' : measuring ? 'measure' : templatesOpen ? 'templates' : 'select'
+    const tool = fogTool ? 'fog' : drawOn ? 'draw' : measuring ? 'measure' : templatesOpen ? 'templates' : 'select'
     const railBtn = (id: string, icon: BmIconName, label: string, short: string, on: boolean, onClick: () => void) => (
       <button
         key={id}
@@ -2573,7 +2627,7 @@ export function SceneEditor({
       inspVisible && inspectorEl
     )
 
-    const flyoutBar = preview ? null : wallsEditing ? <WallEditBar ed={wallEditor} onToggleDoor={swingDoor} /> : lightTool.active ? <LightBar tool={lightTool} /> : fogTool ? fogBar : measuring ? measureBar : templatesOpen ? templateBar : null
+    const flyoutBar = preview ? null : wallsEditing ? <WallEditBar ed={wallEditor} onToggleDoor={swingDoor} /> : lightTool.active ? <LightBar tool={lightTool} /> : fogTool ? fogBar : drawOn ? drawBar : measuring ? measureBar : templatesOpen ? templateBar : null
     const campBase = `/campaign/${campaign.id}`
     const liveEl = live.available &&
     (live.isShowing ? (
@@ -3028,6 +3082,7 @@ export function SceneEditor({
             <hr />
             {railBtn('fog', 'fog', 'Fog of war', 'Fog', tool === 'fog', toggleFog)}
             {railBtn('templates', 'templates', 'Area templates', 'Areas', tool === 'templates', toggleTemplates)}
+            {railBtn('draw', 'draw', 'Draw on the map', 'Draw', tool === 'draw', toggleDraw)}
             <hr />
             <BmMenu
               label="Add token"
@@ -3345,6 +3400,7 @@ export function SceneEditor({
               setSelectedToken(null)
               setAligning(false)
               setFogTool(null)
+              setDrawOn(false)
               setMeasuring(false)
               setTemplatesOpen(false)
               setTemplateShape(null)
@@ -3359,6 +3415,13 @@ export function SceneEditor({
             title="Fog of war: cover the map and reveal only where the party has been"
           >
             <Icon name="cloud" size={14} color={fogTool ? 'inherit' : undefined} /> {tight ? null : fogTool ? 'Done' : 'Fog'}
+          </button>
+          <button
+            className={`btn small${drawOn ? ' primary' : ''}`}
+            onClick={toggleDraw}
+            title="Draw lines and shapes on the map that players can see"
+          >
+            <Icon name="pencil" size={14} color={drawOn ? 'inherit' : undefined} /> {tight ? null : drawOn ? 'Done' : 'Draw'}
           </button>
           <button
             className={`btn small${measuring ? ' primary' : ''}`}
@@ -3429,6 +3492,7 @@ export function SceneEditor({
       {wallsEditing && !preview && <WallEditBar ed={wallEditor} onToggleDoor={swingDoor} />}
       {placingLights && <LightBar tool={lightTool} />}
       {fogTool && fogBar}
+      {drawOn && !preview && drawBar}
       {measuring && measureBar}
       {templatesOpen && templateBar}
       {mapImage && (

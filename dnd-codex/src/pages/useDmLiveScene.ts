@@ -28,7 +28,8 @@ import { liveDoorsOf } from '../lib/liveDoors'
 import { exploredOf, liveLightingOf, liveTokenLighting } from '../lib/liveLighting'
 import { addSeen, sightFor } from '../lib/sight'
 import { sensedTokens } from '../lib/useSensed'
-import type { Campaign, Id, Scene, SceneFog, SceneGrid, SceneLightSource, SceneTemplate, SceneToken, SceneWall, SceneWallDoor } from '../db/types'
+import { liveDrawingsOf } from '../lib/drawings'
+import type { Campaign, Id, Scene, SceneFog, SceneDrawing, SceneGrid, SceneLightSource, SceneTemplate, SceneToken, SceneWall, SceneWallDoor } from '../db/types'
 
 // The DM half of live battle maps. While the edited map is the one being shown
 // to players, every (debounced) change is mirrored to the cloud: the scene row,
@@ -46,6 +47,8 @@ export interface Draft {
   tokens: SceneToken[]
   fog: SceneFog | null
   templates: SceneTemplate[] | null
+  /** Drawn lines and shapes (T-268); covered ones are left out. */
+  drawings?: SceneDrawing[]
   /** Wall doors: only animated, non-secret ones reach players (see liveDoorsOf). */
   wallDoors?: SceneWallDoor[]
   /** Never sent to players: only used to work out what they can see (automatic fog). */
@@ -146,6 +149,7 @@ export function liveSceneOf(campaignId: Id, d: Draft, transition: LiveTransition
     mapPath: d.imageId ? mapObjectPath(campaignId, d.imageId) : null,
     fog: d.fog,
     templates: d.templates,
+    drawings: liveDrawingsOf(d.drawings, d.fog),
     transition,
     doors: liveDoorsOf(d.wallDoors, exploredOf(d)?.seen),
     lighting: liveLightingOf(d),
@@ -175,6 +179,7 @@ export async function showSceneToPlayers(campaign: Campaign, scene: Scene, userI
     tokens: scene.tokens,
     fog: scene.fog ?? null,
     templates: scene.templates ?? null,
+    drawings: scene.drawings,
     wallDoors: scene.wallDoors,
     walls: scene.walls,
     lights: scene.lights,
@@ -329,7 +334,7 @@ export function useDmLiveScene(
 
   // Debounced mirror while this map is the one on show. A push still waiting
   // on the debounce is flushed if the editor unmounts (switching panes/maps).
-  const { sceneId, name, width, height, imageId, tokens, fog, templates, wallDoors, walls, lights, drag, combat } = draft
+  const { sceneId, name, width, height, imageId, tokens, fog, templates, drawings, wallDoors, walls, lights, drag, combat } = draft
   // Players get the DM's "Reduce effects for everyone" inside the grid (T-250).
   const grid = useMemo(() => gridForTable(draft.grid, campaign), [draft.grid, campaign.reduceEffects]) // eslint-disable-line react-hooks/exhaustive-deps
   const pending = useRef<Draft | null>(null)
@@ -343,7 +348,7 @@ export function useDmLiveScene(
   }, [tokens])
   useEffect(() => {
     if (!isShowing || !seeded) return
-    const d = { sceneId, name, grid, width, height, imageId, tokens, fog, templates, wallDoors, walls, lights, drag, combat }
+    const d = { sceneId, name, grid, width, height, imageId, tokens, fog, templates, drawings, wallDoors, walls, lights, drag, combat }
     pending.current = d
     const t = setTimeout(() => {
       pending.current = null
@@ -351,7 +356,7 @@ export function useDmLiveScene(
     }, PUSH_DELAY)
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isShowing, seeded, sceneId, name, grid, width, height, imageId, tokens, fog, templates, wallDoors, walls, lights, drag, combat, members, npcArtKey])
+  }, [isShowing, seeded, sceneId, name, grid, width, height, imageId, tokens, fog, templates, drawings, wallDoors, walls, lights, drag, combat, members, npcArtKey])
   useEffect(
     () => () => {
       if (pending.current) enqueuePush(pending.current)
