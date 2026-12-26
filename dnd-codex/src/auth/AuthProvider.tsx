@@ -4,6 +4,8 @@ import { supabase, isSupabaseConfigured } from '../lib/supabase'
 import { DEMO_PLAYER_ID, isDemo } from '../lib/demo'
 import { setTheme, normalizeTheme, normalizeAccent } from '../lib/theme'
 import { markChosenSignOut } from '../lib/accountScope'
+import { evictCloudGlobalData } from '../lib/globalSync'
+import { logSyncError } from '../lib/errorLog'
 
 export type OAuthProvider = 'discord' | 'google'
 
@@ -141,6 +143,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   async function signOut() {
+    // Before the session ends, while the account can still be read (T-296).
+    if (session?.user) {
+      await evictCloudGlobalData(session.user.id).catch((e: unknown) => {
+        logSyncError(`sign out: kept the account data on this device: ${e instanceof Error ? e.message : String(e)}`)
+      })
+    }
     // Mark it as chosen, so sync evicts this account's cached campaigns (T-178).
     markChosenSignOut()
     await supabase?.auth.signOut()

@@ -1,6 +1,7 @@
 import { db } from '../db/db'
 import type { MyMap, MyMapImage } from '../db/types'
 import { loadSyncedCampaigns, removeSyncedCampaign } from './syncQueue'
+import { SYNC_TABLES } from './syncKinds'
 
 // ---------------------------------------------------------------------------
 // Account isolation.
@@ -21,20 +22,9 @@ import { loadSyncedCampaigns, removeSyncedCampaign } from './syncQueue'
 const LAST_USER_KEY = 'codex.lastUserId'
 
 // Campaign-scoped data tables (everything keyed by `campaignId`), minus the
-// `campaigns` table itself which is keyed by `id` and handled separately.
-const CHILD_TABLES = [
-  'sessions',
-  'locations',
-  'npcs',
-  'items',
-  'notes',
-  'rollTables',
-  'playerNotes',
-  'images',
-  'links',
-  'encounters',
-  'scenes',
-] as const
+// `campaigns` table itself which is keyed by `id` and handled separately. Taken from
+// the sync list, so a new synced table is also cleared on Sign out (T-296).
+const CHILD_TABLES = SYNC_TABLES.filter((t) => t !== 'campaigns')
 
 /** The last account to be active on this browser, or null if never signed in. */
 export function getLastUserId(): string | null {

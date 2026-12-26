@@ -3,6 +3,7 @@ import { supabase } from './supabase'
 import { GLOBAL_SYNC_TABLES, GLOBAL_TABLE_KEY, kindForGlobalTable, tableForGlobalKind } from './globalSyncKinds'
 import { cloudIdFor } from './globalSyncId'
 import { canSeeMyMap } from './accountScope'
+import { isDemo } from './demo'
 import { logSyncError } from './errorLog'
 import { setGlobalSyncOwner, onGlobalChange, enqueueGlobalPut } from './globalSyncQueue'
 import type { GlobalSyncTable, MyMap } from '../db/types'
@@ -251,6 +252,70 @@ async function reconcileGlobal(ownerId: string): Promise<boolean> {
   await db.globalSyncState.update(ownerId, { pullCursor: CURSOR_ZERO })
   await syncGlobal(ownerId)
   return true
+}
+
+// ---- sign-out -------------------------------------------------------------
+
+// My maps have their own rule (accountScope.evictCloudMyMaps): their images live apart.
+const EVICTABLE_TABLES = GLOBAL_SYNC_TABLES.filter((t) => t !== 'myMaps')
+const CHECK_TIMEOUT_MS = 3000
+
+/** A record as text with its keys in order, so key order never makes two copies differ. */
+function canonical(value: unknown): string {
+  return JSON.stringify(value, (_key, v: unknown) =>
+    v && typeof v === 'object' && !Array.isArray(v)
+      ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1)))
+      : v,
+  )
+}
+
+/**
+ * On Sign out, while the session still works: remove the account-level data that the
+ * account holds exactly as it is here (T-296). A record that differs, is missing from the
+ * account, or still waits to be sent stays. If the account can't be read, everything stays.
+ */
+export async function evictCloudGlobalData(ownerId: string): Promise<void> {
+  if (!supabase || isDemo()) return
+  const signal = AbortSignal.timeout(CHECK_TIMEOUT_MS)
+  const held = new Map<string, string>()
+  for (let from = 0; ; ) {
+    const { data, error } = await supabase
+      .from('user_records')
+      .select('kind, data')
+      .eq('owner_id', ownerId)
+      .eq('deleted', false)
+      .in('kind', EVICTABLE_TABLES.map(kindForGlobalTable))
+      .order('kind')
+      .order('id')
+      .range(from, from + PAGE - 1)
+      .abortSignal(signal)
+      .retry(false) // offline, Sign out must not wait through the retries
+    if (error) throw error
+    const rows = (data ?? []) as Pick<CloudRow, 'kind' | 'data'>[]
+    for (const row of rows) {
+      const table = tableForGlobalKind(row.kind)
+      if (table) held.set(`${table}|${String(row.data?.[GLOBAL_TABLE_KEY[table]])}`, canonical(row.data))
+    }
+    if (rows.length < PAGE) break
+    from += rows.length
+  }
+
+  const tables = [...EVICTABLE_TABLES.map((t) => db.table(t)), db.pendingGlobal, db.globalSyncState]
+  await db.transaction('rw', tables, async () => {
+    const pending = new Set((await db.pendingGlobal.toArray()).map((p) => `${p.table}|${p.recordId}`))
+    let evicted = 0
+    for (const table of EVICTABLE_TABLES) {
+      for (const rec of (await db.table(table).toArray()) as Record<string, unknown>[]) {
+        const key = String(rec[GLOBAL_TABLE_KEY[table]])
+        const id = `${table}|${key}`
+        if (pending.has(id) || held.get(id) !== canonical(rec)) continue
+        await db.table(table).delete(key)
+        evicted++
+      }
+    }
+    // The pull cursor only moves forward: rewind it so the next sign-in fetches them again.
+    if (evicted) await db.globalSyncState.update(ownerId, { pullCursor: CURSOR_ZERO })
+  })
 }
 
 // ---- orchestration --------------------------------------------------------
