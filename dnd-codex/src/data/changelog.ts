@@ -16,6 +16,20 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-28',
+    title: 'Drawing on battle maps',
+    changes: [
+      { kind: 'new', text: 'Game Masters can draw on a battle map, and players see it live. Use the pen, shapes, colors, eraser and undo. Fog hides what it covers.' },
+      { kind: 'new', text: 'Campaign owners can make a new calendar link, for example after removing a player.' },
+      { kind: 'improved', text: 'New invite codes are longer. Your current code keeps working until you make a new one.' },
+      { kind: 'improved', text: "Monster search now covers the 322 free-rules (SRD) monsters only. Monsters you've already imported stay." },
+      { kind: 'improved', text: 'The Credits page names the free rules the app uses, and the privacy page explains how visits are counted.' },
+      { kind: 'improved', text: 'Campaign map pictures can be up to 20 MB, in JPG, PNG, WebP or GIF.' },
+      { kind: 'fixed', text: "Signing out clears more of your account's data from the device." },
+      { kind: 'fixed', text: 'Deleting a campaign also removes its stored map pictures.' },
+    ],
+  },
+  {
     date: '2026-12-21',
     title: 'One menu, shared dice and multi-floor maps',
     changes: [
