@@ -182,6 +182,16 @@ async function join(table: Table, page: Page) {
   await page.route('**/rest/v1/live_sessions*', (route) =>
     route.fulfill({ contentType: 'application/json', body: JSON.stringify({ campaign_id: LINKED, session_id: null, title: 'Tap night', session_date: '', started_at: table.startedAt, discord_voice: null }) }),
   )
+  // The member list each screen takes a sender's name and DM flag from (T-284).
+  await page.route('**/rest/v1/campaign_members*', (route) =>
+    route.fulfill({
+      contentType: 'application/json',
+      body: JSON.stringify([
+        { user_id: DM, role: 'dm', profiles: null },
+        { user_id: PLAYER, role: 'player', profiles: null },
+      ]),
+    }),
+  )
   await page.routeWebSocket(/realtime\/v1\/websocket/, (ws) => {
     ws.onMessage((data) => {
       const frame = typeof data === 'string' ? data : data.toString('utf8')
