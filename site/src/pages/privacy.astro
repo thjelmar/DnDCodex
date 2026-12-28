@@ -5,7 +5,7 @@ const description =
 ---
 <Layout title="Privacy" description={description}>
   <h1>Privacy</h1>
-  <p class="meta">Last updated: December 26, 2026</p>
+  <p class="meta">Last updated: December 28, 2026</p>
   <p class="lead">
     Squonk's Table™ keeps your data in your own browser unless you sign in. This page explains what is
     stored, where, and how you can remove it.
@@ -105,11 +105,22 @@ const description =
   <section class="panel">
     <h2>Cookies, analytics, and advertising</h2>
     <p>
-      The app's code doesn't set cookies, and it doesn't load analytics, advertising, or tracking scripts.
-      Your sign-in session is kept in your browser's local storage. The Squonk's Table site uses system fonts
-      and doesn't load fonts from other companies.
+      Our code doesn't set cookies, and there is no advertising. Your sign-in session is kept in your
+      browser's local storage. The Squonk's Table site uses system fonts and doesn't load fonts from other
+      companies.
     </p>
-    <p>There isn't any analytics currently, and this page will be updated if that changes.</p>
+    <p>
+      We use <a href="https://developers.cloudflare.com/web-analytics/">Cloudflare Web Analytics</a> on this
+      website and in the app to count visits and to see how fast pages load. A small script from Cloudflare
+      reports the address of the page, the page you came from, your browser, operating system, device type,
+      and country, and page speed measurements. It leaves out anything after a <code>?</code> or
+      <code>#</code> in an address, so it doesn't report which campaign or screen you have open in the app.
+    </p>
+    <p>
+      Cloudflare says that this script doesn't use cookies or your browser's storage, doesn't fingerprint
+      you, and doesn't store your IP address. If you block it with a content blocker, the site and the app
+      still work.
+    </p>
   </section>
   <section class="panel">
     <h2>Demo mode</h2>

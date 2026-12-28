@@ -2,8 +2,9 @@
 
 A local-first web app for **Dungeons & Dragons** session notes and campaign
 building. Everything is stored privately in your browser by default — no account
-required, no tracking. Sign in (optional) to sync your campaigns across devices
+required, no advertising. Sign in (optional) to sync your campaigns across devices
 and share with your group. Runs as a static site, hosted on **Cloudflare Pages**.
+The hosted app counts visits with Cloudflare Web Analytics, which uses no cookies.
 
 ## Features (v1)
 
