@@ -28,8 +28,8 @@ instead of in Claude's memory. Keep this file short.
   it's shown. Older checks still open: Manage > Upload with the Credits box,
   and the door zoom for players and in phone full-screen. `docs/DEMO.md`
   doesn't mention the two new demo maps yet.
-- Releases run in the current Hub session; after one, the Hub archives its
-  workers and then itself.
+- A release gets its own Hub session; after one, the Hub offers to archive its
+  workers.
 - What's New: the owner reads and approves every draft before it's committed.
 - Tickets access: the live server also accepts the private Cloudflare secret
   `TICKETS_ADMIN_EMAIL` (T-169). The owner added it and confirmed access on
@@ -61,6 +61,16 @@ instead of in Claude's memory. Keep this file short.
 - Owner checks on the live site: the "After the release" items on the checklist.
 - Skipped on purpose: T-278 (`typecheck:e2e` needs @types/node and about 35 spec fixes).
 - Open: T-263, T-268 (draw on map), T-278, T-284.
+
+## v1.4 released (2026-12-28)
+
+- `main` is `f081a4b`, tag `v1.4` (local tag). Shipped T-268, T-284, T-290 to
+  T-302, T-305 and T-207: drawing on battle maps, longer invite codes, account,
+  calendar link and map file cleanup. SQL 0064 and 0065 have run.
+- Checks on `03e8204`: typecheck, build, 192 script tests, 1389 e2e passed, 23
+  skipped, 2 failed (an out-of-date dice test, fixed in PR 363 and passing; a
+  known flake, T-306). Deeper audit: passed with notes, no blockers.
+- Owner checks on the live site: the "After the release" items on the checklist.
 
 ## Next
 
