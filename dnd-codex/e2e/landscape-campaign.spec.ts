@@ -47,9 +47,9 @@ for (const size of LANDSCAPE) {
       await expect(page.locator('.camp-crumb-page')).toHaveText('NPCs')
       const run = (await page.getByRole('link', { name: /Run session/ }).boundingBox())!
       expect(run.height).toBeGreaterThanOrEqual(37.5)
-      // The space above the page content: banner, 40px bar and header stay well under a quarter of the screen.
+      // The space above the page content: banner, 45px bar (T-285) and header stay well under a quarter of the screen.
       const above = await page.evaluate(() => document.querySelector('.camp-head')!.getBoundingClientRect().bottom)
-      expect(above).toBeLessThanOrEqual(24 + 40 + 8 + 40 + 2)
+      expect(above).toBeLessThanOrEqual(24 + 45 + 8 + 40 + 2)
       await noSideScroll(page)
       await all.click()
       await expect(page).toHaveURL(/#\/$/)

@@ -1,7 +1,7 @@
 import { test, expect } from './fixtures'
 import type { Page } from '@playwright/test'
 
-// Landscape phone shell (T-97): a slim demo banner, a 40px top bar that hides on scroll down and
+// Landscape phone shell (T-97): a slim demo banner, a 45px top bar that hides on scroll down and
 // returns on scroll up, and unchanged desktop, tablet and portrait. Demo data only. These tests do
 // not cover a real iPhone (Safari's dynamic toolbar, safe areas, scroll feel).
 
@@ -60,13 +60,13 @@ for (const size of LANDSCAPE) {
       await noSideScroll(page)
     })
 
-    test('the top bar is 40px, hides on scroll down and returns on scroll up, at the top and with the drawer', async ({ page }) => {
+    test('the top bar is 45px, hides on scroll down and returns on scroll up, at the top and with the drawer', async ({ page }) => {
       await openDemo(page, size)
-      expect(await height(page, '.topbar')).toBe(40)
+      expect(await height(page, '.topbar')).toBe(45)
       for (const sel of ['.topbar-burger', '.topbar-icon']) {
         const b = (await page.locator(sel).boundingBox())!
-        expect(b.width).toBeGreaterThanOrEqual(37.5)
-        expect(b.height).toBeGreaterThanOrEqual(37.5)
+        expect(b.width).toBeGreaterThanOrEqual(43.5)
+        expect(b.height).toBeGreaterThanOrEqual(43.5)
       }
       const app = page.locator('.app')
       const mainH = await height(page, '.main')
@@ -113,13 +113,13 @@ for (const size of LANDSCAPE) {
   })
 }
 
-test('without the demo, the landscape bar is 40px and a notch adds only the top inset', async ({ page }) => {
+test('without the demo, the landscape bar is 45px and a notch adds only the top inset', async ({ page }) => {
   await page.setViewportSize({ width: 844, height: 390 })
   await page.goto('/#/')
   await expect(page.locator('.topbar')).toBeVisible()
-  expect(await height(page, '.topbar')).toBe(40)
+  expect(await height(page, '.topbar')).toBe(45)
   await page.addStyleTag({ content: ':root { --sat: 20px; }' })
-  expect(await height(page, '.topbar')).toBe(60)
+  expect(await height(page, '.topbar')).toBe(65)
 })
 
 test('portrait phone keeps the 40px banner and the 55px bar, and the bar never hides', async ({ page }) => {
