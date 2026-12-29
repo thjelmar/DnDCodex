@@ -1,9 +1,7 @@
 import { Icon } from '../components/Icon'
 import { Suspense, useCallback, useEffect, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { useLiveQuery } from 'dexie-react-hooks'
-import { db } from '../db/db'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { updateCampaign, deleteCampaign, saveOverviewLayout, resetOverviewLayout } from '../db/repo'
 import { useCampaign } from './CampaignLayout'
 import { RichTextEditor } from '../components/RichTextEditor'
@@ -11,13 +9,12 @@ import { LinksVoiceCard } from '../components/LinksVoiceCard'
 import { Modal } from '../components/Modal'
 import { NextSessionCard } from '../components/NextSessionCard'
 import { CampaignHero } from '../components/CampaignHero'
-import { PrepChecklistCard, RecentlyEditedCard } from '../components/CampaignPrep'
+import { PrepChecklistCard, RecentCard } from '../components/CampaignPrep'
 import { CountsCard, PrepCard, RunCard, WorldLoreCard, ReferenceCard } from '../components/HubCards'
 import { CampaignSettingsModal } from '../components/CampaignSettingsModal'
 import { CollapsePanel } from '../components/CollapsePanel'
 import { useConfirm } from '../components/ConfirmDialog'
 import { clearSessionSchedule } from '../auth/cloud'
-import { formatDate } from '../lib/format'
 import { useOverviewData } from '../lib/useOverviewData'
 import { DEFAULT_LAYOUT, cardDef, sameLayout, type CardId, type ResolvedLayout } from '../lib/overviewCards'
 import { isDemo } from '../lib/demo'
@@ -82,17 +79,6 @@ export function OverviewPage() {
   // One local read shared by the hub cards, the prep checklist and the feed.
   const data = useOverviewData(campaign.id)
 
-  const recentSessions = useLiveQuery(
-    () =>
-      db.sessions
-        .where('campaignId')
-        .equals(campaign.id)
-        .reverse()
-        .sortBy('date')
-        .then((s) => s.slice(0, 4)),
-    [campaign.id],
-  )
-
   async function handleDelete() {
     await deleteCampaign(campaign.id)
     navigate('/')
@@ -113,6 +99,9 @@ export function OverviewPage() {
   const [local, setLocal] = useState<ResolvedLayout | null>(null)
   const demo = isDemo()
   const layout = local ?? saved
+  // Scheduling is prompted by the "Next session" card alone (T-308). When the user has
+  // hidden it, the Prep card and checklist take the prompt back.
+  const hasNextCard = !layout || layout.cards.some((c) => c.id === 'next')
   useEffect(() => {
     if (!demo && local && saved && sameLayout(local, saved)) setLocal(null)
   }, [demo, local, saved])
@@ -156,41 +145,12 @@ export function OverviewPage() {
       </div>
     ),
     counts: <CountsCard data={data} />,
-    prep: <PrepCard campaign={campaign} data={data} />,
+    prep: <PrepCard campaign={campaign} data={data} hasNextCard={hasNextCard} />,
     run: <RunCard campaign={campaign} data={data} />,
     lore: <WorldLoreCard campaign={campaign} data={data} />,
     reference: <ReferenceCard campaign={campaign} data={data} />,
-    'recent-sessions': (
-      <section className="ov-panel ov-recent">
-        <div className="ov-panel-head">
-          <h3 className="mb-0">Recent sessions</h3>
-          <Link to="sessions" className="btn ghost small">
-            View all →
-          </Link>
-        </div>
-        <div className="ov-panel-body">
-          {recentSessions && recentSessions.length > 0 ? (
-            recentSessions.map((s) => (
-              <Link
-                key={s.id}
-                to="sessions"
-                className="list-row"
-                style={{ textDecoration: 'none', color: 'inherit', display: 'flex' }}
-              >
-                <div>
-                  <div className="title">{s.title}</div>
-                  <div className="sub">{formatDate(s.date)}</div>
-                </div>
-              </Link>
-            ))
-          ) : (
-            <p className="faint" style={{ margin: 0 }}>No sessions logged yet.</p>
-          )}
-        </div>
-      </section>
-    ),
-    'prep-checklist': <PrepChecklistCard campaign={campaign} data={data} />,
-    'recently-edited': <RecentlyEditedCard data={data} />,
+    'recent-sessions': <RecentCard data={data} />,
+    'prep-checklist': <PrepChecklistCard campaign={campaign} data={data} hasNextCard={hasNextCard} />,
     'links-voice': <LinksVoiceCard campaign={campaign} />,
   }
 
@@ -227,7 +187,7 @@ export function OverviewPage() {
         {layout?.cards.map((c) => {
           // Cards that read the local data render nothing until it loads; skip their cell
           // so an empty cell does not add a grid gap.
-          const waiting = !data && ['counts', 'prep', 'run', 'lore', 'reference', 'prep-checklist', 'recently-edited'].includes(c.id)
+          const waiting = !data && ['counts', 'prep', 'run', 'lore', 'reference', 'prep-checklist', 'recent-sessions'].includes(c.id)
           if (waiting) return null
           return (
             <div
@@ -251,6 +211,8 @@ export function OverviewPage() {
           )
         })}
       </div>
+
+      {!hasNextCard && <NextSessionCard campaign={campaign} plannerOnly />}
 
       {settingsOpen && (
         <CampaignSettingsModal

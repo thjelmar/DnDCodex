@@ -206,12 +206,15 @@ test.describe('hub cards, populated (demo)', () => {
 
     const prep = card(page, 'Prep')
     await expect(prep).toContainText(/\d+ pending|All set/)
-    await expect(prep.getByRole('link', { name: 'Plan next session' })).toHaveAttribute('href', /planner=1/)
+    // Scheduling is asked for once, on the Next session card (T-308).
+    await expect(prep.getByRole('link', { name: 'Plan next session' })).toHaveCount(0)
     await expect(prep.getByTestId('prep-previous')).toContainText('Session 3 — The Sunken Vault')
     await expect(prep.locator('.ov-tile', { hasText: 'Sessions' })).toContainText('3')
 
     const run = card(page, 'At the table')
-    await expect(run.getByRole('link', { name: 'Run session' })).toHaveAttribute('href', /\/run\/demo-campaign-0001$/)
+    // One "Run session" on the page, in the header (T-308).
+    await expect(page.getByRole('link', { name: 'Run session' })).toHaveCount(1)
+    await expect(page.getByRole('link', { name: 'Run session' })).toHaveAttribute('href', /\/run\/demo-campaign-0001$/)
     await expect(run.locator('.ov-tile', { hasText: 'Battle maps' })).not.toContainText('—')
     await expect(run.locator('.ov-tile', { hasText: 'Grid' })).toContainText('×')
 
@@ -242,7 +245,7 @@ test.describe('hub cards, populated (demo)', () => {
     expect(world.y).toBeGreaterThan(prep.y + prep.height - 1) // second row
     const ref = (await card(page, 'Reference').boundingBox())!
     const cardsBottom = Math.max(world.y + world.height, ref.y + ref.height)
-    // The cards sit above both columns: the Recent sessions column and the side column.
+    // The cards sit above both columns: the Recent column and the side column.
     const left = (await page.locator('.ov-recent').boundingBox())!
     const side = (await page.locator('.ov-side').boundingBox())!
     expect(left.y).toBeGreaterThan(cardsBottom - 1)
@@ -276,10 +279,11 @@ test.describe('hub cards, empty campaign', () => {
 
     await expect(card(page, 'Prep')).toContainText('No sessions yet')
     await expect(card(page, 'Prep').getByRole('link', { name: 'Log your first session' })).toBeVisible()
-    await expect(card(page, 'Prep')).toContainText('3 pending')
+    await expect(card(page, 'Prep')).toContainText('2 pending')
 
     await expect(card(page, 'At the table')).toContainText('No battle map yet')
-    await expect(card(page, 'At the table').getByRole('link', { name: 'Run session' })).toBeVisible()
+    await expect(card(page, 'At the table').getByRole('link', { name: 'Run session' })).toHaveCount(0)
+    await expect(page.getByRole('link', { name: 'Run session' })).toHaveCount(1)
     await expect(card(page, 'At the table').locator('.ov-tile', { hasText: 'Grid' })).toContainText('—')
     await expect(card(page, 'At the table')).not.toContainText('Ready to launch')
 
@@ -326,11 +330,11 @@ test.describe('hub cards at 375px', () => {
     await openDemo(page)
     const y = async (loc: ReturnType<Page['locator']>) => (await loc.first().boundingBox())!.y
     const world = page.getByRole('heading', { name: 'World overview' })
-    const recent = page.getByRole('heading', { name: 'Recent sessions' })
+    const recent = page.getByRole('heading', { name: 'Recent', exact: true })
     const links = page.getByRole('heading', { name: 'Links' })
     const prep = page.locator('.ov-bento').getByRole('heading', { name: 'Prep', exact: true })
 
-    // World overview, then the hub cards, then Recent sessions, then Links and Voice.
+    // World overview, then the hub cards, then Recent, then Links and Voice.
     const order = [await y(world), await y(prep), await y(recent), await y(links)]
     expect(order).toEqual([...order].sort((a, b) => a - b))
 
@@ -450,11 +454,11 @@ async function focusOrder(page: Page): Promise<string[]> {
 test.describe('hub cards, reading order and accessibility (desktop)', () => {
   test.use({ viewport: { width: 1440, height: 1000 } })
 
-  test('Tab order matches the visual order: World overview, next session, cards, then Recent sessions, Links and Voice, then the checklist', async ({ page }) => {
+  test('Tab order matches the visual order: World overview, next session, cards, then Recent, Links and Voice, then the checklist', async ({ page }) => {
     await openDemo(page)
     expect(await focusOrder(page)).toEqual(['world', 'next', 'hub', 'recent', 'side', 'prep'])
     // And the page really shows them in that order: World overview directly under the
-    // hero, then the next-session strip, then the cards, then Recent sessions with Links and Voice, then the checklist.
+    // hero, then the next-session strip, then the cards, then Recent with Links and Voice, then the checklist.
     const box = async (sel: string) => (await page.locator(sel).first().boundingBox())!
     const [hero, world, next, hub, recent, side] = [
       await box('.ov-hero'), await box('.ov-world'), await box('.ov-next'),
@@ -464,7 +468,7 @@ test.describe('hub cards, reading order and accessibility (desktop)', () => {
     expect(next.y).toBeGreaterThanOrEqual(world.y + world.height - 1)
     expect(hub.y).toBeGreaterThanOrEqual(next.y + next.height - 1)
     expect(recent.y).toBeGreaterThanOrEqual(hub.y + hub.height - 1)
-    // World overview spans the full width; Links and Voice sit beside Recent sessions.
+    // World overview spans the full width; Links and Voice sit beside Recent.
     expect(world.width).toBeGreaterThan(hub.width * 2)
     expect(side.x).toBeGreaterThan(recent.x + recent.width - 1)
   })
@@ -516,7 +520,7 @@ test.describe('hub cards, reading order and accessibility (desktop)', () => {
 test.describe('hub cards, reading order (375px)', () => {
   test.use({ viewport: { width: 375, height: 812 } })
 
-  test('Tab order reaches the World overview, the next session, the cards, then Recent sessions, Links and the checklist', async ({ page }) => {
+  test('Tab order reaches the World overview, the next session, the cards, then Recent, Links and the checklist', async ({ page }) => {
     await openDemo(page)
     expect(await focusOrder(page)).toEqual(['world', 'next', 'hub', 'recent', 'side', 'prep'])
   })

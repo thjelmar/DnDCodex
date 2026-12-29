@@ -1,4 +1,4 @@
-import { test, expect } from './fixtures'
+import { test, expect, heroAction } from './fixtures'
 import type { Page } from '@playwright/test'
 
 // The optional Counts card and the Preferences reset (T-91).
@@ -31,7 +31,7 @@ async function createCampaign(page: Page) {
   await expect(page.locator('.ov-hubcard')).toHaveCount(4)
 }
 const addCounts = async (page: Page) => {
-  await page.getByRole('button', { name: 'Edit layout' }).click()
+  await heroAction(page, 'Edit layout')
   await page.getByRole('button', { name: /^Add card/ }).click()
   await page.getByRole('button', { name: 'Add Counts back' }).click()
   await expect(page.locator('.ov-counts')).toBeVisible()
@@ -53,7 +53,7 @@ test.describe('Counts card', () => {
   test('is not on the page by default, is in the tray, and shows six counts that match the data', async ({ page }) => {
     await openDemo(page)
     await expect(page.locator('.ov-counts')).toHaveCount(0)
-    await page.getByRole('button', { name: 'Edit layout' }).click()
+    await heroAction(page, 'Edit layout')
     await page.getByRole('button', { name: /^Add card \(1\)/ }).click()
     await expect(page.locator('#ov-edit-tray')).toContainText('Sessions, world notes, NPCs')
     await page.getByRole('button', { name: 'Add Counts back' }).click()
@@ -89,7 +89,7 @@ test.describe('Counts card', () => {
     await page.getByRole('button', { name: 'Done' }).click()
     await page.reload()
     await expect(page.locator('.ov-counts')).toBeVisible()
-    await page.getByRole('button', { name: 'Edit layout' }).click()
+    await heroAction(page, 'Edit layout')
     await page.getByRole('button', { name: 'Reset layout' }).click()
     await expect(page.locator('.ov-counts')).toHaveCount(0)
     await expect(page.getByRole('button', { name: /^Add card \(1\)/ })).toBeVisible()
@@ -169,7 +169,7 @@ test.describe('Preferences: reset campaign home layout', () => {
     await expect(page.getByRole('dialog').getByRole('status').filter({ hasText: 'Layout reset' })).toBeVisible()
     expect(await stored(page)).toBeNull()
     await expect(reset).toBeDisabled()
-    await expect(page.locator('.ov-bento > .ov-cell')).toHaveCount(10)
+    await expect(page.locator('.ov-bento > .ov-cell')).toHaveCount(9)
     await page.getByRole('button', { name: 'Undo' }).click()
     await expect(page.locator('.ov-bento > .ov-cell')).toHaveCount(2)
     expect((await stored(page))?.cards).toEqual(['recent-sessions', 'run'])

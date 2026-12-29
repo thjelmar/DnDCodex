@@ -92,6 +92,8 @@ test.describe('campaign menu (desktop)', () => {
     const crumb = page.getByRole('navigation', { name: 'Breadcrumb' })
     await expect(crumb).toContainText('NPCs', { timeout: FIRST_LOAD })
     await expect(crumb).toContainText('You run it')
+    // The crumb carries the menu's name for the place (T-308).
+    await expect(crumb.locator('.camp-crumb-place')).toHaveText('World')
     await menu(page).getByRole('link', { name: /go to Home/ }).click()
     await expect(page).toHaveURL(/#\/$/)
   })

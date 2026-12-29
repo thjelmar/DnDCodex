@@ -69,6 +69,6 @@ test.describe('Overview layout sync (live backend)', () => {
     await page.getByPlaceholder('Curse of the Shattered Crown').fill(`E2E Layout Pull ${Date.now()}`)
     await page.getByRole('button', { name: 'Create', exact: true }).click()
     await expect(page).toHaveURL(/#\/campaign\/[^/]+/)
-    await expect.poll(() => titles(page), { timeout: 20_000 }).toEqual(['Recent sessions', 'Prep'])
+    await expect.poll(() => titles(page), { timeout: 20_000 }).toEqual(['Recent', 'Prep'])
   })
 })

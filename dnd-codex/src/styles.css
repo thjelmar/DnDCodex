@@ -4348,6 +4348,7 @@ button.duel-die:focus-visible { outline: 2px solid var(--accent); outline-offset
 .camp-crumb-link:hover { color: var(--text); text-decoration: none; }
 .camp-crumb-name { overflow: hidden; text-overflow: ellipsis; max-width: 30ch; color: var(--text); font-weight: 500; }
 .camp-crumb-page { color: var(--text); font-weight: 600; white-space: nowrap; }
+.camp-crumb-place { white-space: nowrap; }
 .camp-crumb-sep { color: var(--text-faint); }
 .camp-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; display: inline-block; }
 .camp-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -4367,7 +4368,6 @@ button.duel-die:focus-visible { outline: 2px solid var(--accent); outline-offset
   margin-bottom: 14px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  overflow: hidden;
   background:
     linear-gradient(135deg, color-mix(in srgb, var(--hero-color, var(--accent)) 30%, var(--bg-elev)), var(--bg-elev) 70%);
   background-size: cover;
@@ -4378,6 +4378,7 @@ button.duel-die:focus-visible { outline: 2px solid var(--accent); outline-offset
   content: '';
   position: absolute;
   inset: 0;
+  border-radius: inherit;
   background: linear-gradient(to top, rgba(10, 8, 16, 0.82), rgba(10, 8, 16, 0.15) 70%);
 }
 .ov-hero-body, .ov-hero-actions { position: relative; }
@@ -4401,7 +4402,7 @@ button.duel-die:focus-visible { outline: 2px solid var(--accent); outline-offset
 /* A solid fill, so the buttons stay readable over a cover image. */
 .ov-hero-actions .btn { background: var(--bg-elev); }
 .ov-hero-actions .btn:hover, .ov-hero-actions .btn.on { background: var(--bg-elev-2); }
-.ov-hero-btn { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.ov-hero-btn { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0; font-size: 18px; line-height: 1; }
 /* Over a cover: a small dark glass chip, readable on any image but see-through. */
 .ov-hero.has-cover .ov-hero-actions .btn {
   background: rgba(10, 8, 16, 0.55);
@@ -4412,7 +4413,6 @@ button.duel-die:focus-visible { outline: 2px solid var(--accent); outline-offset
 }
 .ov-hero.has-cover .ov-hero-actions .btn:hover,
 .ov-hero.has-cover .ov-hero-actions .btn.on { background: rgba(10, 8, 16, 0.78); }
-.ov-hero-actions .btn[aria-pressed='true'] { border-color: var(--accent); }
 .ov-hero-menu { position: relative; }
 .ov-hero-menu-panel {
   position: absolute;
@@ -4448,16 +4448,6 @@ button.duel-die:focus-visible { outline: 2px solid var(--accent); outline-offset
 .ov-hero-menu-panel [role='menuitem']:hover,
 .ov-hero-menu-panel [role='menuitem']:focus-visible { background: var(--bg-elev); outline: none; }
 .ov-hero-menu-panel [role='menuitem'].danger { color: var(--danger); }
-/* The rename pencil stays inline with the title instead of wrapping under it. */
-.ov-hero-rename { flex-shrink: 0; }
-.ov-hero.has-cover .ov-hero-rename { color: rgba(255, 255, 255, 0.85); }
-.ov-hero.has-cover .ov-hero-rename:hover { color: #fff; background: rgba(10, 8, 16, 0.45); }
-/* Phones: icon-only, 34px square tap targets (accessible names come from aria-label). */
-@media (max-width: 640px) {
-  .ov-hero-btn { justify-content: center; width: 34px; height: 34px; padding: 0; }
-  .ov-hero-btn-label { display: none; }
-}
-
 .ov-bento {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
@@ -4528,7 +4518,7 @@ button.duel-die:focus-visible { outline: 2px solid var(--accent); outline-offset
 }
 
 /* Overview: prep checklist and recently edited feed (T-70). Two panels stacked at the
-   bottom of the main column, under Recent sessions. */
+   bottom of the main column, under Recent. */
 .ov-prep-count { font-size: 12.5px; color: var(--text-faint); white-space: nowrap; }
 .ov-prep-list, .ov-feed { list-style: none; margin: 10px 0 0; padding: 0; }
 .ov-prep-row, .ov-feed-row {
@@ -6542,6 +6532,19 @@ a.player-character-card { text-decoration: none; color: inherit; }
 .camp-name small { display: block; font-family: var(--font); font-weight: 400; font-size: 11.5px; color: var(--text-dim); }
 .sidebar .camp-page { padding-left: 24px; font-size: 13.5px; }
 .camp-count { margin-left: auto; font-size: 11.5px; line-height: 18px; color: var(--text-faint); background: var(--bg-elev-2); border-radius: 9px; padding: 0 7px; }
+
+/* T-308: the app buttons carry their names in the open menu on a computer and a tablet. A
+   phone keeps the icons until the phone revamp (T-285): this query is the opposite of the
+   phone one. The collapsed strip stays icons too, as the names would make it scroll (T-265). */
+.icon-btn-lbl { display: none; }
+@media (min-width: 821px) and (min-height: 501px), (min-width: 821px) and (pointer: fine) {
+  .sidebar:not(.strip) .icon-btn-lbl { display: block; font-size: 12px; line-height: 1.2; white-space: nowrap; }
+  .sidebar:not(.strip) .sidebar-icons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sidebar:not(.strip) .sidebar-icons .icon-btn { width: 100%; justify-content: flex-start; gap: 6px; padding: 0 6px; }
+  .sidebar:not(.strip) .sidebar-icons .icon-btn[data-tip]::after { display: none; }
+  /* "Notifications" is too long for half the menu, so it takes a row. */
+  .sidebar:not(.strip) .sidebar-icons .notif-wrap { display: flex; grid-column: 1 / -1; }
+}
 
 .menu-tools { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; }
 .sidebar .menu-tools .nav-link { flex-direction: column; justify-content: flex-start; gap: 2px; padding: 5px 0; font-size: 11px; line-height: 1.2; text-align: center; min-width: 0; }

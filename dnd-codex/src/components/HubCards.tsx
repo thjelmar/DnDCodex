@@ -38,14 +38,14 @@ function Pill({ ok, children }: { ok?: boolean; children: string }) {
 
 const rarityLabel = (r: string) => r.charAt(0).toUpperCase() + r.slice(1)
 
-function deriveHub(campaign: Campaign, data: OverviewData) {
+function deriveHub(campaign: Campaign, data: OverviewData, hasNextCard = false) {
   const pending = derivePrepChecklist({
     campaign,
     sessions: data.sessions,
     npcs: data.npcs,
     locations: data.locations,
     today: todayISODate(),
-  }).filter((i) => !i.done).length
+  }).filter((i) => !i.done && !(hasNextCard && i.key === 'schedule')).length
 
   const hub = deriveHubCards({
     pendingTasks: pending,
@@ -87,9 +87,9 @@ export function CountsCard({ data }: { data: OverviewData | undefined }) {
   )
 }
 
-export function PrepCard({ campaign, data }: CardProps) {
+export function PrepCard({ campaign, data, hasNextCard }: CardProps & { hasNextCard: boolean }) {
   if (!data) return null
-  const { prep } = deriveHub(campaign, data)
+  const { prep } = deriveHub(campaign, data, hasNextCard)
   return (
   <CollapsePanel
     title="Prep"
@@ -99,9 +99,13 @@ export function PrepCard({ campaign, data }: CardProps) {
       prep.pendingTasks > 0 ? <Pill>{`${prep.pendingTasks} pending`}</Pill> : <Pill ok>All set</Pill>
     }
   >
-    <Link to="?planner=1" className="btn small ov-hub-cta">
-      <Icon name="calendar" size={13} /> Plan next session
-    </Link>
+    {/* The "Next session" card is the one scheduling prompt (T-308); this stands in for
+        it when that card is hidden. */}
+    {!hasNextCard && (
+      <Link to="?planner=1" className="btn small ov-hub-cta">
+        <Icon name="calendar" size={13} /> Plan next session
+      </Link>
+    )}
     {prep.upcoming && (
       <Link
         to={prep.upcoming.id ? `sessions?sel=${prep.upcoming.id}` : '?planner=1'}
@@ -150,9 +154,6 @@ export function RunCard({ campaign, data }: CardProps) {
     defaultOpenPhone
     actions={run.ready ? <Pill ok>Ready to launch</Pill> : undefined}
   >
-    <Link to={`/run/${campaign.id}`} className="btn primary small ov-hub-cta">
-      <Icon name="play" size={12} color="inherit" /> Run session
-    </Link>
     <BattleMapThumb scene={run.latestScene} />
     <div className="ov-tiles">
       <Tile to="battlemap" label="Battle maps" value={run.scenes} />

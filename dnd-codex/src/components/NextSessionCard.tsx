@@ -12,7 +12,14 @@ import type { Campaign } from '../db/types'
 // link, and the RSVP tally). Writes the campaign's local fields (works offline,
 // local-first) and mirrors to the cloud so players see it live.
 
-export function NextSessionCard({ campaign }: { campaign: Campaign }) {
+export function NextSessionCard({
+  campaign,
+  plannerOnly,
+}: {
+  campaign: Campaign
+  /** The card is hidden from the layout: only answer ?planner=1 links. */
+  plannerOnly?: boolean
+}) {
   const { user } = useAuth()
   const [open, setOpen] = useState(false)
   const status = sessionStatus(campaign, false)
@@ -28,6 +35,19 @@ export function NextSessionCard({ campaign }: { campaign: Campaign }) {
     setSearchParams(next, { replace: true })
   }, [searchParams, setSearchParams])
 
+  const planner = open && (
+    <SessionPlanner
+      mode="dm"
+      campaign={campaign}
+      cloudCampaignId={campaign.id}
+      schedule={campaign}
+      signedIn={!!user}
+      onClose={() => setOpen(false)}
+    />
+  )
+  if (plannerOnly) return <>{planner}</>
+
+  const unscheduled = status.kind === 'none'
   return (
     <div className="next-session">
       <button className="next-session-trigger" onClick={() => setOpen(true)}>
@@ -36,21 +56,12 @@ export function NextSessionCard({ campaign }: { campaign: Campaign }) {
           <SessionStatusBadge status={status} />
         </span>
         <span className="next-session-cta">
-          <Icon name={campaign.nextSessionDate ? 'pencil' : 'plus'} size={13} />
-          {campaign.nextSessionDate ? 'Manage' : 'Set date'}
+          <Icon name={unscheduled ? 'plus' : 'pencil'} size={13} />
+          {unscheduled ? 'Plan and set date' : 'Manage'}
         </span>
       </button>
 
-      {open && (
-        <SessionPlanner
-          mode="dm"
-          campaign={campaign}
-          cloudCampaignId={campaign.id}
-          schedule={campaign}
-          signedIn={!!user}
-          onClose={() => setOpen(false)}
-        />
-      )}
+      {planner}
     </div>
   )
 }

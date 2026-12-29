@@ -91,3 +91,29 @@ test.describe('overview layout model', () => {
     expect(ids(hidden)).not.toContain('counts')
   })
 })
+
+test.describe('"Recently edited" merged into "Recent" (T-308)', () => {
+  const old = (cards: { id: string; span: number }[], hidden: string[]): SavedLayout => ({
+    version: LAYOUT_VERSION,
+    cards,
+    hidden,
+    knownIds: [...CARDS.map((c) => c.id), 'recently-edited'],
+  })
+
+  test('a layout that showed only "Recently edited" keeps the list in its place and width', () => {
+    const r = reconcile(old([{ id: 'recently-edited', span: 6 }, { id: 'world', span: 12 }], ['recent-sessions']))
+    expect(r.cards).toEqual([{ id: 'recent-sessions', span: 6 }, { id: 'world', span: 12 }])
+    expect(r.hidden).not.toContain('recent-sessions')
+  })
+
+  test('a layout that showed both shows one, where "Recent sessions" was', () => {
+    const r = reconcile(old([{ id: 'recently-edited', span: 6 }, { id: 'recent-sessions', span: 12 }], []))
+    expect(r.cards).toEqual([{ id: 'recent-sessions', span: 12 }])
+  })
+
+  test('a layout that hid both keeps the list hidden', () => {
+    const r = reconcile(old([{ id: 'world', span: 12 }], ['recent-sessions', 'recently-edited']))
+    expect(r.cards.map((c) => c.id)).not.toContain('recent-sessions')
+    expect(r.hidden).toContain('recent-sessions')
+  })
+})
