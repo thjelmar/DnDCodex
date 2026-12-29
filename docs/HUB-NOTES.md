@@ -84,6 +84,13 @@ instead of in Claude's memory. Keep this file short.
   then delete `VOICE_ROSTER_CAMPAIGNS` in Cloudflare.
 - The owner is pausing updates after v1.5; no v1.6 date.
 
+## v1.5.1 released (2026-12-29)
+
+- `main` is `83e92ff`, tag `v1.5.1` (local tag). Shipped T-319: the side menu's
+  app buttons are icons only on computers again. Layout only.
+- Checks: typecheck, build and 217 targeted tests; the full e2e suite was
+  skipped with the owner's OK. No What's New entry.
+
 ## Next
 
 - Check on the live site with a second account: **Remove** and **New invite
