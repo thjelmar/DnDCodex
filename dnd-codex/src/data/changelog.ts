@@ -16,6 +16,19 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-29',
+    title: 'Better on phones, and voice for every table',
+    changes: [
+      { kind: 'new', text: "Any Game Master can add the voice bot to their own Discord server and link a campaign with a code, so the table sees who's in the voice channel." },
+      { kind: 'improved', text: "On a phone, the menu, buttons and small text are bigger and easier to tap." },
+      { kind: 'improved', text: "On a phone, the NPC, location, item and character editors show one field per line, and Items shows a card for each item." },
+      { kind: 'improved', text: "The campaign Overview is tidier: one Run session button, one place to plan the next session and one list of recent work. Less-used settings are in the ⋯ menu." },
+      { kind: 'improved', text: "Backups now include My characters, Daily Duel history and your Overview layout." },
+      { kind: 'fixed', text: "On a phone, buttons that were cut off or squeezed on the World map, Items and encounter screens now fit." },
+      { kind: 'fixed', text: "The voice list's \"who's speaking\" highlight works with Discord's newer voice encryption." },
+    ],
+  },
+  {
     date: '2026-12-28',
     title: 'Drawing on battle maps',
     changes: [
