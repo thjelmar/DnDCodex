@@ -181,8 +181,8 @@ export function BackupPage() {
       <div className="card" style={{ cursor: 'default', marginBottom: 16 }}>
         <h3>Export backup</h3>
         <p className="muted">
-          Download everything — campaigns, uploaded images, My characters, My maps and pinned
-          campaigns — as a single JSON file. Keep it safe or commit it to your repo. (Images make the file larger,
+          Download everything — campaigns, uploaded images, My characters, My maps, pinned
+          campaigns, Daily Duel history and your Overview layout — as a single JSON file. Keep it safe or commit it to your repo. (Images make the file larger,
           and each saved map adds about a third more than its image's size.)
         </p>
         {!!hiddenMaps && (

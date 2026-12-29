@@ -1325,7 +1325,7 @@ async function deleteEntity(kind: Exclude<EntityKind, never>, id: Id): Promise<v
 // Export / import (JSON backup)
 // ---------------------------------------------------------------------------
 
-export const SNAPSHOT_VERSION = 10
+export const SNAPSHOT_VERSION = 11
 
 export async function exportSnapshot(userId: Id | null = null): Promise<DatabaseSnapshot> {
   const [campaigns, sessions, locations, npcs, items, notes, playerNotes, rollTables, images, links, encounters, scenes, worldMaps, plotThreads, timelineEvents, families, raceGroups, genTables, templates] =
@@ -1360,6 +1360,8 @@ export async function exportSnapshot(userId: Id | null = null): Promise<Database
   )
   const campaignPins = await db.campaignPins.toArray()
   const characters = await db.characters.toArray()
+  const duelHistory = await db.duelHistory.toArray()
+  const overviewLayout = await db.overviewLayout.toArray()
   return {
     version: SNAPSHOT_VERSION,
     exportedAt: now(),
@@ -1367,6 +1369,8 @@ export async function exportSnapshot(userId: Id | null = null): Promise<Database
     myMapImages,
     campaignPins,
     characters,
+    duelHistory,
+    overviewLayout,
     campaigns,
     sessions,
     locations,
@@ -1430,6 +1434,21 @@ async function withoutStaleCharacters(snapshot: DatabaseSnapshot): Promise<Datab
 }
 
 /**
+ * What a Merge takes from the file for Daily Duel and the Overview layout (T-313): only duel
+ * days this device lacks, because a day's first finished result stands, and no layout older
+ * than the device's.
+ */
+async function withoutStaleGlobals(snapshot: DatabaseSnapshot): Promise<DatabaseSnapshot> {
+  const days = new Set((await db.duelHistory.toArray()).map((d) => d.day))
+  const layouts = new Map((await db.overviewLayout.toArray()).map((l) => [l.id, l.updatedAt]))
+  return {
+    ...snapshot,
+    duelHistory: snapshot.duelHistory?.filter((d) => !days.has(d.day)),
+    overviewLayout: snapshot.overviewLayout?.filter((l) => (layouts.get(l.id) ?? '') <= l.updatedAt),
+  }
+}
+
+/**
  * Imports a snapshot. In "replace" mode the whole database is wiped first; in
  * "merge" mode records are upserted by id (existing ids are overwritten).
  */
@@ -1443,9 +1462,9 @@ export async function importSnapshot(
   }
   await db.transaction(
     'rw',
-    [db.campaigns, db.sessions, db.locations, db.npcs, db.items, db.notes, db.rollTables, db.playerNotes, db.images, db.links, db.encounters, db.scenes, db.worldMaps, db.plotThreads, db.timelineEvents, db.families, db.raceGroups, db.genTables, db.templates, db.myMaps, db.myMapImages, db.campaignPins, db.characters],
+    [db.campaigns, db.sessions, db.locations, db.npcs, db.items, db.notes, db.rollTables, db.playerNotes, db.images, db.links, db.encounters, db.scenes, db.worldMaps, db.plotThreads, db.timelineEvents, db.families, db.raceGroups, db.genTables, db.templates, db.myMaps, db.myMapImages, db.campaignPins, db.characters, db.duelHistory, db.overviewLayout],
     async () => {
-      const data = mode === 'merge' ? await withoutStaleCharacters(snapshot) : snapshot
+      const data = mode === 'merge' ? await withoutStaleGlobals(await withoutStaleCharacters(snapshot)) : snapshot
       // A file without these (an older backup) leaves them alone. Replace never touches
       // another account's saved maps, or an image the file has no copy of.
       if (mode === 'replace' && snapshot.myMaps) {
@@ -1456,6 +1475,8 @@ export async function importSnapshot(
       }
       if (mode === 'replace' && snapshot.campaignPins) await db.campaignPins.clear()
       if (mode === 'replace' && snapshot.characters) await db.characters.clear()
+      if (mode === 'replace' && snapshot.duelHistory) await db.duelHistory.clear()
+      if (mode === 'replace' && snapshot.overviewLayout) await db.overviewLayout.clear()
       if (mode === 'replace') {
         await Promise.all([
           db.campaigns.clear(),
@@ -1503,6 +1524,8 @@ export async function importSnapshot(
         db.myMapImages.bulkPut(snapshot.myMapImages ?? []),
         db.campaignPins.bulkPut(snapshot.campaignPins ?? []),
         db.characters.bulkPut(data.characters ?? []),
+        db.duelHistory.bulkPut(data.duelHistory ?? []),
+        db.overviewLayout.bulkPut(data.overviewLayout ?? []),
       ])
     },
   )

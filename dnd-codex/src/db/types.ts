@@ -1287,6 +1287,9 @@ export interface DatabaseSnapshot {
   links: Link[]
   /** My characters (T-263). Missing from older files, which leave them alone. */
   characters?: LibraryCharacter[]
+  /** Daily Duel history and the Overview layout (T-313); older files lack them. */
+  duelHistory?: DuelRecord[]
+  overviewLayout?: OverviewLayoutRecord[]
   encounters?: Encounter[]
   scenes?: Scene[]
   worldMaps?: WorldMap[]
