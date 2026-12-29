@@ -27,7 +27,8 @@ test.use({ isMobile: true, hasTouch: true })
 
 async function open(page: Page, size: { width: number; height: number }, who: Who): Promise<void> {
   await page.setViewportSize(size)
-  await page.addInitScript(() => (window.__load = (p: string) => import(/* @vite-ignore */ p)))
+  // Absolute address: mobile WebKit can't resolve a root path from an injected script (T-312).
+  await page.addInitScript(() => (window.__load = (p: string) => import(/* @vite-ignore */ new URL(p, location.origin).href)))
   await page.route('**/api/bug-reports?probe=1', (r) => r.fulfill({ json: { admin: who === 'owner' } }))
   await openApp(page)
   if (who !== 'signed-out') await signInAs(page, ALICE)
@@ -136,7 +137,7 @@ test('a signed-in phone keeps the app name at 320px', async ({ page, supabaseReq
   await expect(page.locator('.topbar-brand > span').last()).toBeVisible()
 })
 
-test.describe('a computer', () => {
+test.describe('a computer', { tag: '@not-phone' }, () => {
   test.use({ isMobile: false, hasTouch: false })
   test('keeps Search in the menu and has no top bar', async ({ page }) => {
     await page.setViewportSize({ width: 1366, height: 768 })

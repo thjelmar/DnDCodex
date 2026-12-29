@@ -51,6 +51,8 @@ for (const size of SIZES) {
   test.describe(`player token card, ${size.n}`, { tag: size.n === 'desktop' ? '@not-phone' : [] }, () => {
     test.use({ isMobile: size.touch, hasTouch: size.touch })
     test('stays in view in the middle and in every corner, chips open', async ({ page }) => {
+      // Over 160 key presses: 16 to 32 seconds on the iPhone profile (T-312).
+      test.slow()
       await page.setViewportSize({ width: size.w, height: size.h })
       await joinDemo(page)
       await selectOwn(page)

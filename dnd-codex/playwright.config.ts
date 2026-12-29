@@ -17,7 +17,7 @@ if (process.env.E2E_LIVE === '1' && !liveIsLocal) {
 // Phone projects (T-312): the specs that make sense on a phone, plus device-screen.phone.ts.
 // Most of these specs set their own window size, which replaces the device's screen size. The
 // device's engine, touch, mobile mode, pixel density and user agent still apply.
-const PHONE_SPECS = /(battlemap-phone|battlemap-landscape|run-map-phone|safe-area|landscape-shell|landscape-campaign|player-landscape|player-notes-capture|player-notebook|token-card-in-view|campaign-pins|campaign-shell|campaign-cover-menu|demo-controls-phone|phone-sign-in)\.spec\.ts|device-screen\.phone\.ts/
+const PHONE_SPECS = /(battlemap-phone|battlemap-landscape|run-map-phone|safe-area|landscape-shell|landscape-campaign|player-landscape|player-notes-capture|player-notebook|token-card-in-view|campaign-pins|campaign-shell|campaign-cover-menu|demo-controls-phone|phone-sign-in|phone-menu)\.spec\.ts|device-screen\.phone\.ts/
 // Desktop, tablet and logic-only cases inside those specs carry this tag.
 const NOT_PHONE = /@not-phone/
 
