@@ -31,7 +31,8 @@ import { useKeepFullScreen } from '../lib/useFullscreen'
 import { useKeptStore } from '../lib/useKeptState'
 import { JoinVoiceButton } from '../components/JoinVoiceButton'
 import { VoiceRoster } from '../components/VoiceRoster'
-import { campaignVoiceRef } from '../lib/discord'
+import { useCampaignVoice } from '../lib/useDiscordLink'
+import type { DiscordChannelRef } from '../lib/discord'
 import { useAuth } from '../auth/AuthProvider'
 import { useLiveSessionState } from '../lib/useLiveSession'
 import { startLiveSession, endLiveSession } from '../auth/cloud'
@@ -193,6 +194,9 @@ export function RunPage() {
     isDm: true,
   })
 
+  // The verified Discord link, or the old pasted one (T-304).
+  const { voice, verified: voiceVerified } = useCampaignVoice(campaign)
+
   if (campaign === undefined || sessions === undefined) {
     return <div className="content faint">Loading…</div>
   }
@@ -285,7 +289,7 @@ export function RunPage() {
     play: { count: inPlay.length, content: inPlayBody },
     topMid: <RunTimer sessionId={session?.id ?? null} />,
     diceTabId: 'run-dice',
-    mapOverlay: <VoiceRoster campaignId={campaign.id} channelId={campaign.discordVoiceChannelId} />,
+    mapOverlay: <VoiceRoster campaignId={campaign.id} channelId={voice?.channelId} />,
     topStart: (
       <>
         <Link to={`/campaign/${campaign.id}`} className="bm-btn bm-sq" aria-label="Exit run mode" title="Exit run mode">
@@ -327,9 +331,10 @@ export function RunPage() {
     ),
     topEnd: (
       <>
-        <JoinVoiceButton channel={campaignVoiceRef(campaign)} />
+        <JoinVoiceButton channel={voice} />
         <LiveSessionControl
           campaign={campaign}
+          voice={voiceVerified ? null : voice}
           session={session}
           onShowMap={(sceneId) => {
             setRequestedMap(sceneId)
@@ -423,9 +428,10 @@ export function RunPage() {
           <Icon name="plus" size={13} /> New session
         </button>
         <div style={{ flex: 1 }} />
-        <JoinVoiceButton channel={campaignVoiceRef(campaign)} />
+        <JoinVoiceButton channel={voice} />
         <LiveSessionControl
           campaign={campaign}
+          voice={voiceVerified ? null : voice}
           session={session}
           onShowMap={(sceneId) => {
             setRequestedMap(sceneId)
@@ -437,7 +443,7 @@ export function RunPage() {
         </Link>
       </div>
 
-      <VoiceRoster campaignId={campaign.id} channelId={campaign.discordVoiceChannelId} />
+      <VoiceRoster campaignId={campaign.id} channelId={voice?.channelId} />
 
       <div className={`run-grid${center === 'map' ? ' map-mode' : ''}`}>
         {/* In play */}
@@ -842,10 +848,14 @@ function PinPicker({
  *  Prep happens in Run mode privately until the DM explicitly starts it. */
 function LiveSessionControl({
   campaign,
+  voice,
   session,
   onShowMap,
 }: {
   campaign: Campaign
+  /** The old-style channel to forward to players. A verified link isn't
+   *  forwarded: they read it from discord_links. */
+  voice: DiscordChannelRef | null
   session: Session | null
   /** Called after a map is shown from the offer, to open it in Run mode. */
   onShowMap: (sceneId: Id) => void
@@ -891,12 +901,11 @@ function LiveSessionControl({
   async function start() {
     setBusy(true); setErr(null)
     try {
-      const vref = campaignVoiceRef(campaign)
       await startLiveSession(campaignId, {
         sessionId: session?.id ?? null,
         title: session?.title || 'Session',
         sessionDate: session?.date || '',
-        discordVoice: vref ? `${vref.guildId}/${vref.channelId}` : null,
+        discordVoice: voice ? `${voice.guildId}/${voice.channelId}` : null,
       })
       await openOffer()
     } catch {

@@ -1,7 +1,6 @@
-// Discord voice-channel linking (T-42). Pure helpers: parse a channel link the
-// DM pastes, build the deep links the "Join voice" button uses, and read the
-// channel reference off a campaign. No network and no bot here — Phase 1 is
-// glue only. The live roster bot (T-43) is a separate, always-on process.
+// Discord voice-channel linking (T-42, T-304). Pure helpers: build the bot's
+// invite page and the deep links the "Join voice" button uses, and read an
+// old-style channel link (pasted before verified links existed). No network.
 
 export interface DiscordChannelRef {
   /** The Discord server (guild) snowflake. */
@@ -44,7 +43,18 @@ export function discordVoiceLinks(ref: DiscordChannelRef): { app: string; web: s
   return { app: `discord://-/${path}`, web: `https://discord.com/${path}` }
 }
 
-/** The voice-channel reference stored on a campaign, or null when unset. */
+/** A link code as shown to people: "K7MQ-2F9T". */
+export function formatLinkCode(code: string): string {
+  return `${code.slice(0, 4)}-${code.slice(4)}`
+}
+
+/** Discord's page for adding the bot to a server: View Channel, Connect, and slash commands. */
+export function botInviteUrl(botId: string | undefined): string | null {
+  if (!botId || !/^\d{15,20}$/.test(botId)) return null
+  return `https://discord.com/oauth2/authorize?client_id=${botId}&scope=bot%20applications.commands&permissions=1049600`
+}
+
+/** The old-style voice-channel reference stored on a campaign, or null when unset. */
 export function campaignVoiceRef(c: {
   discordGuildId?: string | null
   discordVoiceChannelId?: string | null

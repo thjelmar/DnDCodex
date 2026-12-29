@@ -18,6 +18,7 @@ import { Icon } from '../components/Icon'
 import { JoinVoiceButton } from '../components/JoinVoiceButton'
 import { VoiceRoster } from '../components/VoiceRoster'
 import { parseDiscordChannelLink } from '../lib/discord'
+import { useDiscordLink } from '../lib/useDiscordLink'
 import { useLiveSession } from '../lib/useLiveSession'
 import { useLiveCombat } from '../auth/liveCombat'
 import { useAuth } from '../auth/AuthProvider'
@@ -40,6 +41,7 @@ export function PlayerSessionPage() {
   // `?? null` so a missing campaign reads as "not found", not "still loading".
   const campaign = useLiveQuery(async () => (await db.campaigns.get(campaignId)) ?? null, [campaignId])
   const live = useLiveSession(campaign?.linkedCampaignId)
+  const { link: voiceLink } = useDiscordLink(campaign?.linkedCampaignId)
   const sessionRef = live ? live.sessionId ?? 'live' : null
   // While the Tabletop is full screen, its notes panel owns the notes editor.
   const [mapFull, setMapFull] = useState(false)
@@ -175,8 +177,9 @@ export function PlayerSessionPage() {
     />
   )
 
-  // The DM's voice channel, forwarded on the live session as "guildId/channelId".
-  const voice = parseDiscordChannelLink(live.discordVoice ?? '')
+  // The campaign's verified voice link (T-304), or else an old-style one the DM
+  // forwarded on the live session as "guildId/channelId".
+  const voice = voiceLink ?? parseDiscordChannelLink(live.discordVoice ?? '')
 
   return (
     <div className="session-page">

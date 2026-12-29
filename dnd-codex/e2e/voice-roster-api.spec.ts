@@ -1,5 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { onRequestPost, MAX_BODY, MAX_MEMBERS, MAX_NAME } from '../functions/api/voice-roster'
+import { onRequestPost as redeem, onRequestDelete as unlink } from '../functions/api/discord-link'
+import { onRequestGet as watchList } from '../functions/api/discord-links'
 
 // Security audit 2, N2: the voice bot posts its roster to POST /api/voice-roster with a
 // shared secret, and the function broadcasts it server-side to each linked campaign's
@@ -8,12 +10,16 @@ import { onRequestPost, MAX_BODY, MAX_MEMBERS, MAX_NAME } from '../functions/api
 
 const SUPABASE = 'https://supabase.test'
 const SECRET = 'voice-roster-test-secret'
-const env = { SUPABASE_URL: SUPABASE, SUPABASE_SERVICE_ROLE_KEY: 'service-role-test-key', VOICE_ROSTER_SECRET: SECRET }
+const bare = { SUPABASE_URL: SUPABASE, SUPABASE_SERVICE_ROLE_KEY: 'service-role-test-key', VOICE_ROSTER_SECRET: SECRET }
 
 const GUILD = '111111111111111111'
 const CHANNEL = '222222222222222222'
 const CAMP_LIVE = 'aaaaaaaa-0000-4000-8000-000000000001'
 const CAMP_REC = 'bbbbbbbb-0000-4000-8000-000000000002'
+const CAMP_NEW = 'cccccccc-0000-4000-8000-000000000003'
+const BOT = '999999999999999999'
+// Both old-style campaigns are listed, as the owner's setting is until they link.
+const env = { ...bare, VOICE_ROSTER_CAMPAIGNS: `${CAMP_LIVE},${CAMP_REC}` }
 
 interface Seen {
   lookups: string[]
@@ -25,26 +31,48 @@ let realFetch: typeof fetch
 let seen: Seen
 let liveRows: unknown[]
 let recRows: unknown[]
+let linkRows: { campaign_id: string; guild_id: string; channel_id: string; bot_id: string }[]
+let redeemed: unknown
+let writes: { method: string; url: string; body: Record<string, unknown> | null }[]
 
 test.beforeEach(() => {
   realFetch = globalThis.fetch
   seen = { lookups: [], broadcasts: [], authHeaders: [] }
-  liveRows = [{ campaign_id: CAMP_LIVE }]
-  recRows = [{ campaign_id: CAMP_REC }, { campaign_id: CAMP_LIVE }]
+  liveRows = [{ campaign_id: CAMP_LIVE, discord_voice: `${GUILD}/${CHANNEL}` }]
+  recRows = [
+    { campaign_id: CAMP_REC, guild: GUILD, channel: CHANNEL },
+    { campaign_id: CAMP_LIVE, guild: GUILD, channel: CHANNEL },
+  ]
+  linkRows = []
+  redeemed = 'Friday Heroes'
+  writes = []
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input)
+    const method = init?.method ?? 'GET'
     seen.authHeaders.push(new Headers(init?.headers).get('authorization') || '')
-    if (url.startsWith(`${SUPABASE}/rest/v1/live_sessions`)) {
-      seen.lookups.push(url)
-      return new Response(JSON.stringify(liveRows), { status: 200 })
-    }
-    if (url.startsWith(`${SUPABASE}/rest/v1/records`)) {
-      seen.lookups.push(url)
-      return new Response(JSON.stringify(recRows), { status: 200 })
-    }
+    const reply = (body: unknown) => new Response(JSON.stringify(body), { status: 200 })
     if (url === `${SUPABASE}/realtime/v1/api/broadcast`) {
       seen.broadcasts.push(JSON.parse(String(init?.body)))
       return new Response('', { status: 202 })
+    }
+    if (method !== 'GET') {
+      writes.push({ method, url, body: init?.body ? JSON.parse(String(init.body)) : null })
+      return reply(url.includes('/rpc/') ? redeemed : linkRows)
+    }
+    seen.lookups.push(url)
+    // Stand in for the database's campaign filter.
+    const wanted = /campaign_id=in\.\(([^)]*)\)/.exec(url)?.[1].split(',')
+    const only = (list: unknown[]) =>
+      wanted ? list.filter((r) => wanted.includes((r as { campaign_id: string }).campaign_id)) : list
+    if (url.startsWith(`${SUPABASE}/rest/v1/live_sessions`)) return reply(only(liveRows))
+    if (url.startsWith(`${SUPABASE}/rest/v1/records`)) return reply(only(recRows))
+    if (url.startsWith(`${SUPABASE}/rest/v1/discord_links`)) {
+      const q = new URL(url).searchParams
+      const eq = (k: 'guild_id' | 'channel_id' | 'bot_id', v: string) => !q.get(k) || q.get(k) === `eq.${v}`
+      return reply(only(linkRows).filter((r) => {
+        const l = r as (typeof linkRows)[number]
+        return eq('guild_id', l.guild_id) && eq('channel_id', l.channel_id) && eq('bot_id', l.bot_id)
+      }))
     }
     throw new Error(`unexpected fetch ${url}`)
   }) as typeof fetch
@@ -90,6 +118,7 @@ test('the right secret broadcasts a private roster to every linked campaign, onc
 
   // Both link sources are read, filtered on this guild and channel.
   expect(seen.lookups.some((u) => u.includes(`discord_voice=eq.${GUILD}/${CHANNEL}`))).toBe(true)
+  expect(seen.lookups.some((u) => u.includes(`discord_links?select=campaign_id&guild_id=eq.${GUILD}&channel_id=eq.${CHANNEL}`))).toBe(true)
   expect(seen.lookups.some((u) => u.includes(`data->>discordVoiceChannelId=eq.${CHANNEL}`) && u.includes(`data->>discordGuildId=eq.${GUILD}`))).toBe(true)
 
   expect(seen.broadcasts).toHaveLength(1)
@@ -174,43 +203,117 @@ test('member fields are cleaned: long names cut, odd avatars dropped, unknown fi
   expect(m2.avatar).toBeUndefined()
 })
 
-const only = (ids: string) => ({ ...env, VOICE_ROSTER_CAMPAIGNS: ids })
+const only = (ids: string) => ({ ...bare, VOICE_ROSTER_CAMPAIGNS: ids })
+const topics = () => seen.broadcasts.flatMap((b) => b.messages.map((m) => m.topic)).sort()
+const link = (campaign_id: string, channel_id = CHANNEL, bot_id = BOT) => ({ campaign_id, guild_id: GUILD, channel_id, bot_id })
 
-test('with a campaign list set, only listed campaigns receive the roster', async () => {
+test('with a campaign list set, only listed old-style links receive the roster', async () => {
   const res = await post(roster(), `Bearer ${SECRET}`, only(` ${CAMP_REC.toUpperCase()}, not-an-id `))
   expect(await res.json()).toEqual({ ok: true, campaigns: 1 })
-  expect(seen.broadcasts[0].messages.map((m) => m.topic)).toEqual([`voice:${CAMP_REC}`])
-  // The list also narrows the lookup, so other links can't fill the result limit.
-  expect(seen.lookups).toHaveLength(2)
-  expect(seen.lookups.every((u) => u.includes(`campaign_id=in.(${CAMP_REC})`))).toBe(true)
+  expect(topics()).toEqual([`voice:${CAMP_REC}`])
 })
 
-test('an unset or blank campaign list leaves every linked campaign receiving', async () => {
-  for (const value of ['', '   ']) {
+test('an unset, blank, or unusable campaign list lets no old-style link through', async () => {
+  for (const value of ['', '   ', 'not-an-id']) {
     const res = await post(roster(), `Bearer ${SECRET}`, only(value))
-    expect(await res.json()).toEqual({ ok: true, campaigns: 2 })
+    expect(await res.json(), `value=${value}`).toEqual({ ok: true, campaigns: 0 })
   }
-  expect(seen.lookups.some((u) => u.includes('campaign_id=in.'))).toBe(false)
+  expect(seen.broadcasts).toHaveLength(0)
+  expect(seen.lookups.some((u) => u.includes('live_sessions') || u.includes('records'))).toBe(false)
 })
 
-test('a campaign list with no usable id is reported as a setup error', async () => {
-  const res = await post(roster(), `Bearer ${SECRET}`, only('not-an-id'))
-  expect(res.status).toBe(503)
-  expect(seen.broadcasts).toHaveLength(0)
-})
-
-test('a channel linked only to unlisted campaigns is refused, not silently dropped', async () => {
-  const res = await post(roster(), `Bearer ${SECRET}`, only('cccccccc-0000-4000-8000-000000000003'))
-  expect(res.status).toBe(403)
-  expect(seen.broadcasts).toHaveLength(0)
-
-  liveRows = []
-  recRows = []
-  const none = await post(roster(), `Bearer ${SECRET}`, only('cccccccc-0000-4000-8000-000000000003'))
-  expect(await none.json()).toEqual({ ok: true, campaigns: 0 })
+test('a verified link needs no list, and replaces the campaign\u2019s old-style link', async () => {
+  linkRows = [link(CAMP_NEW), link(CAMP_LIVE, '555555555555555555')]
+  const res = await post(roster())
+  expect(res.status).toBe(200)
+  // CAMP_LIVE now points at another channel, so its old link here no longer counts.
+  expect(topics()).toEqual([`voice:${CAMP_REC}`, `voice:${CAMP_NEW}`].sort())
 })
 
 test('a lookup or broadcast failure answers 502', async () => {
   globalThis.fetch = (async () => new Response('down', { status: 500 })) as typeof fetch
   expect((await post(roster())).status).toBe(502)
+})
+
+// --- /api/discord-link and /api/discord-links (T-304) ----------------------
+
+function send(fn: typeof redeem, method: string, body: unknown, auth = `Bearer ${SECRET}`) {
+  const request = new Request('https://app.example.test/api/discord-link', {
+    method,
+    headers: { 'content-type': 'application/json', authorization: auth },
+    body: JSON.stringify(body),
+  })
+  return fn({ request, env })
+}
+const redeemBody = (over: Record<string, unknown> = {}) => ({
+  botId: BOT,
+  code: 'k7mq-2f9t',
+  guildId: GUILD,
+  channelId: CHANNEL,
+  guildName: 'Friday table',
+  channelName: 'game-night',
+  ...over,
+})
+const getList = (botId = BOT, auth = `Bearer ${SECRET}`, e: Record<string, string> = env) =>
+  watchList({
+    request: new Request(`https://app.example.test/api/discord-links?botId=${botId}`, { headers: { authorization: auth } }),
+    env: e,
+  })
+
+test('a wrong secret is refused by every Discord endpoint before anything is read or written', async () => {
+  expect((await send(redeem, 'POST', redeemBody(), 'Bearer nope')).status).toBe(401)
+  expect((await send(unlink, 'DELETE', { botId: BOT, guildId: GUILD }, 'Bearer nope')).status).toBe(401)
+  expect((await getList(BOT, 'Bearer nope')).status).toBe(401)
+  expect(writes).toHaveLength(0)
+  expect(seen.lookups).toHaveLength(0)
+})
+
+test('a code is hashed and redeemed, and the campaign name comes back', async () => {
+  const res = await send(redeem, 'POST', redeemBody())
+  expect(await res.json()).toEqual({ ok: true, campaign: 'Friday Heroes' })
+  expect(writes).toHaveLength(1)
+  expect(writes[0].url).toBe(`${SUPABASE}/rest/v1/rpc/redeem_discord_link_code`)
+  const body = writes[0].body!
+  // SHA-256 of "K7MQ2F9T": the typed code, upper case, without the dash.
+  expect(body.p_code_hash).toMatch(/^[0-9a-f]{64}$/)
+  expect(JSON.stringify(body)).not.toMatch(/k7mq/i)
+  expect(body).toMatchObject({ p_guild_id: GUILD, p_channel_id: CHANNEL, p_channel_name: 'game-night', p_bot_id: BOT })
+})
+
+test('a wrong, used, or expired code answers 404; a badly formed one never reaches the database', async () => {
+  redeemed = null
+  expect((await send(redeem, 'POST', redeemBody())).status).toBe(404)
+  writes = []
+  for (const code of ['', 'short', 'K7MQ-2F90', 'K7MQ-2F9TT', 12345678]) {
+    expect((await send(redeem, 'POST', redeemBody({ code }))).status, String(code)).toBe(404)
+  }
+  expect((await send(redeem, 'POST', redeemBody({ guildId: '1&x=y' }))).status).toBe(400)
+  expect(writes).toHaveLength(0)
+})
+
+test('unlink removes only this bot\u2019s links, for a server or one channel', async () => {
+  linkRows = [link(CAMP_NEW)]
+  const all = await send(unlink, 'DELETE', { botId: BOT, guildId: GUILD })
+  expect(await all.json()).toEqual({ ok: true, removed: 1 })
+  await send(unlink, 'DELETE', { botId: BOT, guildId: GUILD, channelId: CHANNEL })
+  expect(writes.map((w) => w.url)).toEqual([
+    `${SUPABASE}/rest/v1/discord_links?bot_id=eq.${BOT}&guild_id=eq.${GUILD}`,
+    `${SUPABASE}/rest/v1/discord_links?bot_id=eq.${BOT}&guild_id=eq.${GUILD}&channel_id=eq.${CHANNEL}`,
+  ])
+  expect((await send(unlink, 'DELETE', { botId: BOT, guildId: GUILD, channelId: 'x' })).status).toBe(400)
+  expect((await send(unlink, 'DELETE', { guildId: GUILD })).status).toBe(400)
+})
+
+test('the watch list holds this bot\u2019s verified links and the listed old-style links', async () => {
+  linkRows = [link(CAMP_NEW, '555555555555555555'), link(CAMP_NEW, '666666666666666666', '888888888888888888')]
+  const res = await getList()
+  expect(await res.json()).toEqual({
+    channels: [
+      { guildId: GUILD, channelId: '555555555555555555' },
+      { guildId: GUILD, channelId: CHANNEL },
+    ],
+  })
+  const bare2 = await getList(BOT, `Bearer ${SECRET}`, bare)
+  expect(await bare2.json()).toEqual({ channels: [{ guildId: GUILD, channelId: '555555555555555555' }] })
+  expect((await getList('nope')).status).toBe(400)
 })

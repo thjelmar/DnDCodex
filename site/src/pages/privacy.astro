@@ -5,7 +5,7 @@ const description =
 ---
 <Layout title="Privacy" description={description}>
   <h1>Privacy</h1>
-  <p class="meta">Last updated: December 28, 2026</p>
+  <p class="meta">Last updated: December 29, 2026</p>
   <p class="lead">
     Squonk's Table™ keeps your data in your own browser unless you sign in. This page explains what is
     stored, where, and how you can remove it.
@@ -61,6 +61,21 @@ const description =
       email address only to send these reminders. You can turn them off in your reminder preferences. A
       transactional email service, <a href="https://resend.com">Resend</a>, delivers the messages.
     </p>
+  </section>
+  <section class="panel">
+    <h2>Discord voice</h2>
+    <p>
+      A GM can link a campaign to a Discord voice channel. A person who manages that Discord server has to
+      approve the link with a code. When they do, the service stores the server's and channel's IDs and names.
+    </p>
+    <ul class="points">
+      <li>
+        While people are in that channel, the campaign's members see their Discord display names, pictures,
+        whether they're muted or deafened, and who's speaking.
+      </li>
+      <li>None of that is saved. No audio or messages are read or recorded.</li>
+      <li>Unlinking, or removing the bot from the server, deletes the stored link.</li>
+    </ul>
   </section>
   <section class="panel">
     <h2>Calendar feed</h2>

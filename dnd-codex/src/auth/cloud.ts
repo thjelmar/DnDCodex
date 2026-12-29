@@ -457,6 +457,63 @@ export async function readLiveSession(cloudCampaignId: string): Promise<LiveSess
   }
 }
 
+// --- Discord voice link (T-304) --------------------------------------------
+// A verified link is made only by the bot's /link command (migration 0066):
+// the app asks for a one-time code, and a Discord server manager redeems it.
+
+export interface DiscordLink {
+  guildId: string
+  channelId: string
+  guildName: string
+  channelName: string
+}
+
+/** The campaign's verified voice link, or null. Members and the owner can read
+ *  it. Demo never reaches Supabase. A failed read throws. */
+export async function readDiscordLink(cloudCampaignId: string): Promise<DiscordLink | null> {
+  if (!supabase || demoSkipsCloud()) return null
+  const { data, error } = await supabase
+    .from('discord_links')
+    .select('guild_id, channel_id, guild_name, channel_name')
+    .eq('campaign_id', cloudCampaignId)
+    .maybeSingle()
+  if (error) throw new Error(error.message)
+  if (!data) return null
+  return {
+    guildId: data.guild_id as string,
+    channelId: data.channel_id as string,
+    guildName: (data.guild_name as string) ?? '',
+    channelName: (data.channel_name as string) ?? '',
+  }
+}
+
+/** A new one-time link code (8 characters) — DM only. */
+export async function createDiscordLinkCode(campaignId: string): Promise<string> {
+  if (!supabase || demoSkipsCloud()) throw new Error('Not signed in.')
+  const { data, error } = await supabase.rpc('create_discord_link_code', { cid: campaignId })
+  if (error) throw new Error(error.message)
+  return data as string
+}
+
+/** Remove the campaign's verified link — DM only. */
+export async function deleteDiscordLink(campaignId: string): Promise<void> {
+  if (!supabase || demoSkipsCloud()) return
+  const { error } = await supabase.from('discord_links').delete().eq('campaign_id', campaignId)
+  if (error) throw new Error(error.message)
+}
+
+/** Drop the old-style channel forwarded on the live session, so an unlink can't
+ *  bring it back — DM only. */
+export async function clearLiveSessionVoice(campaignId: string): Promise<void> {
+  if (!supabase || demoSkipsCloud()) return
+  const { error } = await supabase
+    .from('live_sessions')
+    .update({ discord_voice: null })
+    .eq('campaign_id', campaignId)
+    .not('discord_voice', 'is', null)
+  if (error) throw new Error(error.message)
+}
+
 // --- Session schedule (next-session indicator) -----------------------------
 // The DM publishes when the next session is; players read it live. Mirrors the
 // live_sessions pattern: one row per campaign, owner-write / member-read.

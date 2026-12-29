@@ -42,6 +42,8 @@ export default defineConfig({
     env: {
       VITE_SUPABASE_URL: liveIsLocal ? liveUrl! : 'https://e2e-placeholder.supabase.co',
       VITE_SUPABASE_ANON_KEY: liveIsLocal ? (process.env.E2E_SUPABASE_ANON_KEY ?? '') : 'e2e-placeholder-anon-key',
+      // A made-up Discord application ID, so the invite button shows (T-304).
+      VITE_DISCORD_BOT_ID: '123456789012345678',
     },
   },
 })
