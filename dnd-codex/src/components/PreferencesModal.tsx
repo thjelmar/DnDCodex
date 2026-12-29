@@ -327,7 +327,7 @@ export function PreferencesModal({ onClose }: { onClose: () => void }) {
           </button>
         </div>
         <div className="faint" style={{ fontSize: 12, marginTop: 4 }}>
-          Export or import a full backup, download a session calendar (.ics), and see how much
+          Export or import a backup, download a session calendar (.ics), and see how much
           is stored in this browser.
         </div>
       </div>
