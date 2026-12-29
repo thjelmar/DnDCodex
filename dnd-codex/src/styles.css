@@ -4056,6 +4056,12 @@ kbd {
   border: 0;
 }
 
+/* Discord voice link settings (T-304). */
+.voice-link { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; }
+.voice-note { font-size: 13px; margin: 0; }
+.voice-code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 18px; letter-spacing: 0.06em; margin-left: 4px; user-select: all; }
+.voice-command { display: block; max-width: 100%; overflow-wrap: anywhere; font-size: 12px; padding: 6px 8px; border: 1px solid var(--border); border-radius: var(--radius-sm); user-select: all; }
+
 /* Live Discord voice roster (T-43). A slim bar under the Run/session header. */
 .voice-roster {
   display: flex;

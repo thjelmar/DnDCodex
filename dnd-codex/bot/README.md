@@ -1,12 +1,14 @@
 # D&D Codex voice bot
 
-A small always-on bot that mirrors one Discord **voice channel's roster** — who's
-connected, muted, deafened, and currently speaking — to the app. It posts the
-roster to the app's `/api/voice-roster` endpoint with a shared secret, and the app
-broadcasts it on a private Supabase Realtime channel for each campaign that links
-this voice channel (`voice:<campaign id>`). Only that campaign's members can
-receive it, and nobody else can send a roster. The bot holds no Supabase key. The
-app shows the live roster in Run mode and the player session (T-43).
+A small always-on bot that any DM can add to their own Discord server. It mirrors
+the roster of each linked **voice channel** — who's connected, muted, deafened,
+and speaking — to the app. It posts the roster to the app's `/api/voice-roster`
+endpoint with a shared secret, and the app broadcasts it on a private Supabase
+Realtime channel for each campaign linked to that voice channel
+(`voice:<campaign id>`). Only that campaign's members can receive it, and nobody
+else can send a roster. The bot holds no database key: it asks the app which
+channels to watch. The app shows the live roster in Run mode and the player
+session (T-43, T-304).
 
 It reads **no audio**. The bot joins the voice channel only to receive the
 "speaking" signal; it never subscribes to anyone's audio stream, so nothing is
@@ -20,16 +22,39 @@ automatically.
    and **New Application**.
 2. **Bot** → **Reset Token**, copy the token (this is your `DISCORD_BOT_TOKEN`).
    No privileged intents are needed.
-3. Invite it to your server with this URL (replace `CLIENT_ID` with your app's
-   Application ID). Scopes `bot` and `applications.commands` (the second one lets
-   the bot register `/roll`); permissions **View Channel** + **Connect**:
+3. Turn on **Public Bot** (**Bot** page), so other people can add it to their
+   servers. Set the **Privacy Policy URL** (**General Information** page) to the
+   site's privacy page.
+4. Invite it with this URL (replace `CLIENT_ID` with your app's Application ID).
+   Scopes `bot` and `applications.commands`; permissions **View Channel** +
+   **Connect**:
 
    ```
-   https://discord.com/api/oauth2/authorize?client_id=CLIENT_ID&scope=bot%20applications.commands&permissions=1049600
+   https://discord.com/oauth2/authorize?client_id=CLIENT_ID&scope=bot%20applications.commands&permissions=1049600
    ```
 
-   If the bot is already in your server, open this URL again. Discord adds the new
-   scope without removing the bot, and its roster keeps working.
+   The app's **Add the bot to your server** button opens the same page. It needs
+   the Application ID in the `VITE_DISCORD_BOT_ID` variable of the Cloudflare
+   Pages project (Production), set before the build.
+
+## Linking a channel
+
+1. The DM opens the campaign's Discord voice settings and selects **Link
+   Discord**. The app shows a code that works once, for 15 minutes.
+2. A person with **Manage Server** in the Discord server types
+   `/link code:<code> channel:#your-channel`.
+
+A channel can serve up to 20 campaigns, and a campaign has one channel.
+Linking again replaces the old link. To stop, the DM selects **Unlink**, a server
+manager runs `/unlink`, or someone removes the bot from the server.
+
+### Links made before codes existed
+
+A channel link pasted into the app (before T-304) still works only for the
+campaigns listed in the `VOICE_ROSTER_CAMPAIGNS` variable of the Cloudflare
+Pages project, and only until that campaign is linked with a code. A campaign ID
+is the last part of the app's address in Run mode (`/run/<campaign id>`). Unset
+or blank means no old link works.
 
 ## Run it
 
@@ -43,22 +68,13 @@ npm install
 cp .env.example .env
 ```
 
-Then open `.env` and fill in the values: the bot token, the guild +
-voice-channel IDs (right-click the voice channel → **Copy Link**), the app's
-address (`CODEX_APP_URL`), and the shared secret (`VOICE_ROSTER_SECRET`, the same
-value as the Cloudflare Pages environment variable of that name). See
-`.env.example` for the full list.
+Then open `.env` and fill in the values: the bot token, the app's address
+(`CODEX_APP_URL`), and the shared secret (`VOICE_ROSTER_SECRET`, the same value
+as the Cloudflare Pages environment variable of that name). See `.env.example`
+for the full list.
 
-A campaign receives the roster when its DM links this voice channel in the
-campaign's Discord settings (or forwards it on a live session). The campaign must
-be synced to the cloud, because only its members can join its private channel.
-
-To limit who can receive the roster, add the `VOICE_ROSTER_CAMPAIGNS` variable to
-the Cloudflare Pages project (Production) with your campaign IDs, separated by
-commas, then redeploy. A campaign ID is the last part of the app's address in Run
-mode (`/run/<campaign id>`). Without this variable, every campaign that links the
-channel receives the roster. If the ID is wrong, the bot logs
-`the app answered 403`.
+A campaign must be synced to the cloud to be linked, because only its members can
+join its private channel.
 
 Once it's filled in:
 
@@ -66,19 +82,26 @@ Once it's filled in:
 npm start
 ```
 
-The bot joins the channel while people are in it and leaves when it empties, so
-it isn't idling in an empty call.
+The bot joins a linked channel while people are in it and leaves when it
+empties. A Discord bot can be in only one voice channel per server: if two linked
+channels in one server are busy, both show who's there, and only the one the bot
+is in shows who's speaking.
 
 ## Slash commands
 
-| Command | What it does |
-| --- | --- |
-| `/roll dice:<expression> [mode]` | Rolls dice such as `2d6+3`, `d20+5`, or `1d8+1d6-1` (up to 100 dice with up to 1000 sides each) and posts the result. `mode` is **Advantage** or **Disadvantage**: every single d20 rolls twice and keeps one, and the dropped die is struck through. |
+| Command | Who | What it does |
+| --- | --- | --- |
+| `/roll dice:<expression> [mode]` | Everyone | Rolls dice such as `2d6+3`, `d20+5`, or `1d8+1d6-1` (up to 100 dice with up to 1000 sides each) and posts the result. `mode` is **Advantage** or **Disadvantage**: every single d20 rolls twice and keeps one, and the dropped die is struck through. |
+| `/link code:<code> channel:<voice channel>` | Manage Server | Links the channel to the campaign that made the code. |
+| `/unlink [channel]` | Manage Server | Unlinks one channel, or every channel in the server. |
 
-The bot registers its commands in your server each time it starts, so they appear
-within seconds. If the log says it could not register them, re-invite the bot with
-the URL in [Set up the Discord bot](#set-up-the-discord-bot). The dice rules match
-the app's roller in `src/lib/dice.ts`.
+The bot registers its commands for all servers each time it starts. A new command
+can take a while to appear; restarting Discord (Ctrl+R) shows it sooner. The dice
+rules match the app's roller in `src/lib/dice.ts`.
+
+To try changes without touching the live bot, create a second Discord
+application, invite it to a test server, and run the bot with its token. Each bot
+sees only the links it made (old pasted links go to every bot).
 
 Run the tests with `npm test`.
 
@@ -144,8 +167,12 @@ sudo systemctl restart codexbot
 journalctl -u codexbot -f
 ```
 
-With someone in the voice channel, the log should show
-`Voice connection ready: the speaking signal is live.` Discord requires
+When updating from a version that watched one channel, also delete the
+`DISCORD_GUILD_ID` and `DISCORD_VOICE_CHANNEL_ID` lines from `.env` (they're
+ignored now).
+
+With someone in a linked voice channel, the log should show
+`Listening for who's speaking in "<channel>".` Discord requires
 end-to-end encrypted (DAVE) voice connections, which
 `@discordjs/voice` 0.19 and later provides.
 
