@@ -527,7 +527,7 @@ button {
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 8px 12px;
+    padding: 5px 12px;
     min-height: 54px;
     box-sizing: border-box;
     background: var(--bg-elev);
@@ -539,8 +539,8 @@ button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 38px;
-    height: 38px;
+    width: 44px;
+    height: 44px;
     border-radius: var(--radius-sm);
     background: none;
     border: 1px solid transparent;
@@ -555,6 +555,11 @@ button {
     align-items: center;
     gap: 8px;
     margin-right: auto;
+    /* T-285: the name gives way before Sign in or Search leave the screen. */
+    min-width: 44px;
+    min-height: 44px;
+    overflow: hidden;
+    white-space: nowrap;
     font-family: var(--serif);
     font-size: 18px;
     font-weight: 700;
@@ -562,11 +567,13 @@ button {
   }
   .topbar-brand:hover { text-decoration: none; }
   .topbar-brand .glyph { font-size: 19px; }
+  .topbar-brand > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .topbar-signin {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    height: 38px;
+    height: 44px;
+    white-space: nowrap;
     padding: 0 12px;
     border-radius: var(--radius-sm);
     background: var(--bg-elev-2);
@@ -5225,7 +5232,7 @@ html { background: var(--bg); }
 @media (max-width: 820px), (pointer: coarse) and (max-height: 500px) {
   .topbar { padding-left: calc(12px + var(--sal)); padding-right: calc(12px + var(--sar)); }
   /* Without the banner, the top bar also clears the top inset (status bar). */
-  .app:not([data-demo]) .topbar { padding-top: calc(8px + var(--sat)); min-height: calc(54px + var(--sat)); }
+  .app:not([data-demo]) .topbar { padding-top: calc(5px + var(--sat)); min-height: calc(54px + var(--sat)); }
   .app:not([data-demo]) .sidebar { top: calc(54px + var(--sat)); }
   .content { padding-left: calc(16px + var(--sal)); padding-right: calc(16px + var(--sar)); padding-bottom: calc(72px + var(--sab)); }
 }
@@ -5236,7 +5243,7 @@ html { background: var(--bg); }
 @media (display-mode: standalone) and (max-width: 820px) and (orientation: portrait) {
   :root { --tb-fade: 10px; }
   .app:not([data-demo]) .topbar {
-    padding-top: calc(8px + var(--sat) + var(--tb-fade));
+    padding-top: calc(5px + var(--sat) + var(--tb-fade));
     min-height: calc(54px + var(--sat) + var(--tb-fade));
   }
   .app:not([data-demo]) .sidebar { top: calc(54px + var(--sat) + var(--tb-fade)); }
@@ -5452,7 +5459,7 @@ html[data-bm-fs] .app[data-demo='true'] .bm-studio.expanded { top: 0; }
 @media (pointer: coarse) and (max-height: 500px) and (orientation: landscape) {
   :root {
     --demo-h: calc(24px + var(--sat));
-    --tb-h: 40px;
+    --tb-h: 45px;
   }
   .demo-long { display: none; }
   .demo-short { display: inline; }
@@ -5463,7 +5470,7 @@ html[data-bm-fs] .app[data-demo='true'] .bm-studio.expanded { top: 0; }
   .demo-banner-exit::before { content: ''; position: absolute; inset: -2px -6px -16px; }
 
   .app { position: relative; grid-template-rows: 1fr; }
-  .app:not([data-demo]) { --tb-h: calc(40px + var(--sat)); }
+  .app:not([data-demo]) { --tb-h: calc(45px + var(--sat)); }
   .topbar,
   .app:not([data-demo]) .topbar {
     position: absolute;
@@ -5472,12 +5479,12 @@ html[data-bm-fs] .app[data-demo='true'] .bm-studio.expanded { top: 0; }
     right: 0;
     height: var(--tb-h);
     min-height: 0;
-    padding-top: 1px;
-    padding-bottom: 1px;
+    padding-top: 0;
+    padding-bottom: 0;
     transition: transform 0.2s ease;
   }
-  .app:not([data-demo]) .topbar { padding-top: calc(1px + var(--sat)); }
-  .topbar-brand { font-size: 16px; min-height: 38px; }
+  .app:not([data-demo]) .topbar { padding-top: var(--sat); }
+  .topbar-brand { font-size: 16px; }
   /* The drawer is fixed to the viewport, so with a banner it starts below banner and bar. */
   .sidebar { top: calc(var(--demo-h) + var(--tb-h)); }
   .app:not([data-demo]) .sidebar { top: var(--tb-h); }
@@ -6569,6 +6576,44 @@ a.player-character-card { text-decoration: none; color: inherit; }
 @media (pointer: coarse) {
   .sidebar .nav-link, .camp-row { min-height: 40px; }
   .camp-fold { width: 30px; }
+}
+
+/* T-285: the phone side menu (the drawer) and top bar. Targets are 44px or more, menu rows
+   48px with 16px text, and no text is under 12px. A computer and a full-size tablet keep the
+   sizes above. */
+@media (max-width: 820px), (pointer: coarse) and (max-height: 500px) {
+  .sidebar { width: 300px; max-width: 86vw; padding-right: 10px; padding-left: calc(10px + var(--sal)); }
+  /* The top bar's search button is always there. */
+  .sidebar .sidebar-search { display: none; }
+
+  /* The app buttons, named. Four fit in a row; with five or six (signed in) it's three. */
+  .sidebar .sidebar-icons { gap: 2px 0; }
+  .sidebar .sidebar-icons .icon-btn { flex: 1 1 auto; flex-direction: column; gap: 3px; width: auto; min-width: 44px; height: auto; min-height: 52px; padding: 6px 0; }
+  .sidebar .sidebar-icons .icon-btn[data-tip]::after { display: none; }
+  .sidebar .icon-btn-lbl { display: block; font-size: 12px; line-height: 1.2; white-space: nowrap; }
+  .sidebar .sidebar-icons .notif-wrap { display: flex; flex: 1 1 auto; flex-direction: column; }
+  .sidebar .sidebar-icons:has(> :nth-child(5)) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .sidebar .icon-btn .nav-dot,
+  .sidebar .notif-badge { right: calc(50% - 20px); }
+
+  .sidebar .nav-link { min-height: 48px; font-size: 16px; }
+  .camp-row { min-height: 48px; }
+  .camp-fold { width: 44px; }
+  .camp-name { display: flex; flex-direction: column; justify-content: center; min-height: 48px; font-size: 16px; }
+  .camp-name small { font-size: 12px; }
+  .camp-count { font-size: 12px; }
+  .camp-row .ctree-pin-btn { width: 44px; min-height: 48px; }
+  .sidebar .menu-tools .nav-link { font-size: 13px; }
+  /* The signed-in name, Sign out and the sync line. */
+  .menu-foot .account-name { min-height: 44px; font-size: 16px !important; }
+  .menu-foot .btn { min-height: 44px; min-width: 44px; }
+  .menu-foot .sync-line { font-size: 12px !important; }
+}
+
+/* T-285: with Sign in showing, a narrow bar has no room for the app name. The logo stays
+   and still goes Home. */
+@media (max-width: 389px) {
+  .topbar:has(.topbar-signin) .topbar-brand > span:last-child { display: none; }
 }
 
 .switcher h3 { margin: 12px 0 6px; }

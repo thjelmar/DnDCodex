@@ -29,7 +29,7 @@ export function AccountArea() {
       <div style={{ padding: '4px 8px' }}>
         <div className="row between" style={{ gap: 8, alignItems: 'center' }}>
           <button
-            className="row"
+            className="row account-name"
             onClick={() => setEditing(true)}
             title="Edit profile"
             style={{
@@ -266,7 +266,7 @@ function SyncStatusLine() {
 
   return (
     <div
-      className="row"
+      className="row sync-line"
       style={{ gap: 6, alignItems: 'center', fontSize: 11.5, color, padding: '2px 2px 0', minWidth: 0 }}
       title={status.error ?? undefined}
     >
