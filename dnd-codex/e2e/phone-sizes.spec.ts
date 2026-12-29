@@ -51,12 +51,8 @@ function problems(page: Page, where: string) {
     const targets = 'button, [role=tab], select, input:not([type=hidden], [type=file], [type=range], [type=checkbox], [type=radio]), .subtabs a, .subpills a, a.btn, a.tag-label, label:has(> input[type=checkbox]), label:has(> input[type=radio])'
     for (const el of Array.from(document.querySelectorAll(targets))) {
       if (!shown(el)) continue
-      // Pins sit on a spot of the world map (stage 5); a link inside a sentence stays a link.
+      // Pins sit on a spot of the world map; a link inside a sentence stays a link.
       if (el.matches('.worldmap-pin, .bm-link, .swatch-custom input')) continue
-      // The encounter builder squeezes its monster search; stage 5 (T-289) lays it out again.
-      if (el.matches('input[placeholder^="Search monsters"]')) continue
-      // The NPC editor crushes its fields; stage 5 (T-289) puts one on each line.
-      if (where === 'npc' && el.matches('input.input')) continue
       // A short screen's battle map tool column is rearranged in stage 3 (T-287).
       if (short && el.matches('.bm-tool')) continue
       // At 320px the map name has no room; stage 3 merges Edit and Preview to give it more.

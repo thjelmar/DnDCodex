@@ -158,7 +158,7 @@ export function EncountersPage() {
         {editingId ? 'Editing a saved encounter' : 'New encounter (unsaved)'}
       </div>
 
-      <div className="grid" style={{ gridTemplateColumns: 'minmax(280px, 360px) 1fr', gap: 18, alignItems: 'start' }}>
+      <div className="grid encounter-grid" style={{ gap: 18, alignItems: 'start' }}>
         {/* Left: party + current encounter */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div className="card" style={{ cursor: 'default' }}>

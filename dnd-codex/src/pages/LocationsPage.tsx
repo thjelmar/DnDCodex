@@ -396,7 +396,7 @@ function LocationEditor({
   const ruler = rulerNpcId ? npcs.find((n) => n.id === rulerNpcId) : null
 
   return (
-    <div>
+    <div className="phone-lines">
       <div className="share-bar">
         {isSettlement && (
           <button
@@ -533,7 +533,7 @@ function LocationEditor({
       )}
 
       <EntityImage campaignId={campaignId} imageId={imageId} onChange={setImageId} label="cover image" cover />
-      <div className="row" style={{ gap: 16, alignItems: 'flex-start', marginTop: 12 }}>
+      <div className="row entity-head" style={{ gap: 16, alignItems: 'flex-start', marginTop: 12 }}>
         <div style={{ flex: 1, minWidth: 0 }}>
       <div className="form-row">
         <div className="field">

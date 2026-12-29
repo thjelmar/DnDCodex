@@ -6868,3 +6868,36 @@ button.t2-atk-hit { min-width: 0; }
 
 /* T-286: a touch screen has no keyboard, so Search doesn't list keys. */
 @media (pointer: coarse) { .search-keys { display: none; } }
+
+/* ---------- T-289: the phone revamp's crowded screens ----------
+   The NPC, location, item and character editors put one field on each line, Items shows a card
+   for each item, and nothing is squeezed or cut off at 320px. */
+.grid.encounter-grid { grid-template-columns: minmax(280px, 360px) 1fr; }
+/* Too narrow for the party and the monster list side by side. A phone held sideways fits both. */
+@media (max-width: 700px) {
+  .grid.encounter-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 820px), (pointer: coarse) and (max-height: 500px) {
+  .row.entity-head { flex-direction: column; align-items: stretch !important; }
+  .entity-head > .entity-image { align-self: flex-start; }
+  .phone-lines .form-row { grid-template-columns: minmax(0, 1fr); }
+  .phone-lines .sb-ability-inputs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .phone-lines .sb-reference-edit .row { flex-wrap: wrap; }
+  .phone-lines .sb-reference-edit .input { flex: 1 1 100% !important; }
+
+  .items-bar .input { flex: 1; min-width: 0; max-width: none !important; }
+  .items-bar .btn { flex: none; }
+  .items-table, .items-table tbody { display: block; }
+  .items-table thead { display: none; }
+  .items-table tr { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin-bottom: 10px; padding: 12px 14px; background: var(--bg-elev); border: 1px solid var(--border) !important; border-radius: var(--radius-sm); overflow-wrap: anywhere; }
+  .items-table td { padding: 0 !important; font-size: 14px; }
+  .items-table .items-name { flex: 0 0 100%; font-size: 16px; }
+  /* Attunement is on the item's own page. */
+  .items-table .items-attune, .items-table .items-value.none { display: none; }
+
+  .worldmap-actions { flex-wrap: wrap; }
+  .wm-help summary { min-height: 44px; display: flex; align-items: center; gap: 6px; color: var(--text-dim); cursor: pointer; }
+  .wm-help summary::before { content: '▸'; }
+  .wm-help[open] summary::before { content: '▾'; }
+  .wm-help p { margin: 0 0 6px; }
+}

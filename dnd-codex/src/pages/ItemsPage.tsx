@@ -59,7 +59,7 @@ export function ItemsPage() {
 
   return (
     <div>
-      <div className="row between" style={{ marginBottom: 14 }}>
+      <div className="row between items-bar" style={{ marginBottom: 14 }}>
         <input
           className="input"
           style={{ maxWidth: 260 }}
@@ -79,7 +79,7 @@ export function ItemsPage() {
         </div>
       ) : (
         <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+          <table className="items-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead>
               <tr style={{ textAlign: 'left', color: 'var(--text-dim)', fontSize: 13 }}>
                 <th style={cellHead}>Name</th>
@@ -96,7 +96,7 @@ export function ItemsPage() {
                   onClick={() => setEditingId(i.id)}
                   style={{ cursor: 'pointer', borderTop: '1px solid var(--border)' }}
                 >
-                  <td style={cell}>
+                  <td style={cell} className="items-name">
                     <strong>{i.name}</strong>
                     {i.tags.length > 0 && (
                       <div style={{ marginTop: 4 }}>
@@ -104,12 +104,12 @@ export function ItemsPage() {
                       </div>
                     )}
                   </td>
-                  <td style={cell}>{i.category || '—'}</td>
-                  <td style={{ ...cell, color: RARITY_COLOR[i.rarity], textTransform: 'capitalize' }}>
+                  <td style={cell} className="items-type">{i.category || '—'}</td>
+                  <td className="items-rarity" style={{ ...cell, color: RARITY_COLOR[i.rarity], textTransform: 'capitalize' }}>
                     {i.rarity}
                   </td>
-                  <td style={cell}>{i.attunement ? 'Yes' : '—'}</td>
-                  <td style={cell}>{i.value || '—'}</td>
+                  <td style={cell} className="items-attune">{i.attunement ? 'Yes' : '—'}</td>
+                  <td style={cell} className={i.value ? 'items-value' : 'items-value none'}>{i.value || '—'}</td>
                 </tr>
               ))}
             </tbody>
@@ -181,11 +181,11 @@ function ItemModal({ item, onClose }: { item: Item; onClose: () => void }) {
         </>
       }
     >
-      <fieldset className="demo-ro" disabled={isDemo()}>
+      <fieldset className="demo-ro phone-lines" disabled={isDemo()}>
       <div className="share-bar">
         <ShareControl campaignId={item.campaignId} kind="item" entity={item} />
       </div>
-      <div className="row" style={{ gap: 16, alignItems: 'flex-start' }}>
+      <div className="row entity-head" style={{ gap: 16, alignItems: 'flex-start' }}>
         <EntityImage campaignId={item.campaignId} imageId={imageId} onChange={setImageId} label="image" />
         <div style={{ flex: 1, minWidth: 0 }}>
           <div className="form-row">

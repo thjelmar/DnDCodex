@@ -130,7 +130,7 @@ export function CharacterEditor({
         <NotesSaveStatus state={saveState} />
       </div>
 
-      <div className="row" style={{ gap: 16, alignItems: 'flex-start' }}>
+      <div className="row entity-head" style={{ gap: 16, alignItems: 'flex-start' }}>
         {library ? (
           <LibraryPortrait value={f.portrait} onChange={(portrait) => set({ portrait })} />
         ) : (

@@ -8,6 +8,7 @@ import { processImageFile } from '../lib/image'
 import { WorldMapStage, useDetailMapRoute, type StageMap } from '../components/WorldMapStage'
 import { Icon } from '../components/Icon'
 import { useConfirm } from '../components/ConfirmDialog'
+import { useIsPhone } from '../lib/usePhone'
 import { useAuth } from '../auth/AuthProvider'
 import { shareImageToCampaign, unshareImageFromCampaign, shareWorldMap, unshareWorldMap } from '../auth/cloud'
 import type { WorldPin, WorldMap } from '../db/types'
@@ -18,6 +19,7 @@ const PIN_COLORS = ['#e2504a', '#d4537e', '#7f77dd', '#378add', '#1d9e75', '#ba7
  *  Prep/reference, distinct from the live VTT Battle Map. One map per campaign. */
 export function WorldMapPage() {
   const campaign = useCampaign()
+  const phone = useIsPhone()
   const navigate = useNavigate()
   const confirm = useConfirm()
   const { user } = useAuth()
@@ -273,14 +275,26 @@ export function WorldMapPage() {
           <h2 className="mb-0" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <Icon name="map" size={18} /> World Map
           </h2>
-          <p className="muted" style={{ margin: '2px 0 0' }}>
-            A prep and reference map. Drag to pan. Turn on Add pins, then click the map to drop a pin and link it to a location, NPC, or race group.
-            To zoom into a town or other area, select a pin and add a detail map; click the pin, then Open detailed map.
-            For the best fit, use a landscape image around 16:10 (for example 2400×1500 px); other shapes
-            leave margins in the default view.
-          </p>
+          {phone ? (
+            <details className="wm-help">
+              <summary>How to use this map</summary>
+              <p className="muted">
+                A prep and reference map. Drag to pan. Turn on Add pins, then tap the map to drop a pin and link it to a location, NPC, or race group.
+                To zoom into a town or other area, select a pin and add a detail map; tap the pin, then Open detailed map.
+                For the best fit, use a landscape image around 16:10 (for example 2400×1500 px); other shapes
+                leave margins in the default view.
+              </p>
+            </details>
+          ) : (
+            <p className="muted" style={{ margin: '2px 0 0' }}>
+              A prep and reference map. Drag to pan. Turn on Add pins, then click the map to drop a pin and link it to a location, NPC, or race group.
+              To zoom into a town or other area, select a pin and add a detail map; click the pin, then Open detailed map.
+              For the best fit, use a landscape image around 16:10 (for example 2400×1500 px); other shapes
+              leave margins in the default view.
+            </p>
+          )}
         </div>
-        <div className="row" style={{ gap: 8, alignItems: 'center' }}>
+        <div className="row worldmap-actions" style={{ gap: 8, alignItems: 'center' }}>
           {user && map.imageId && (
             map.sharedWithPlayers ? (
               <>
@@ -435,7 +449,7 @@ export function WorldMapPage() {
             </>
           ) : (
             <>
-              <p className="faint" style={{ marginTop: 0 }}>Turn on Add pins, then click the map to drop a pin. Select a pin to edit it.</p>
+              <p className="faint" style={{ marginTop: 0 }}>Turn on Add pins, then {phone ? 'tap' : 'click'} the map to drop a pin. Select a pin to edit it.</p>
               {pins.length > 0 && (
                 <div className="worldmap-pinlist">
                   <div className="sidebar-heading" style={{ margin: '4px 0' }}>Pins ({pins.length})</div>
