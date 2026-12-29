@@ -2,7 +2,7 @@
 
 - **Date:** 2026-12-29
 - **Target release:** v1.5
-- **Status:** Waiting for owner approval
+- **Status:** Approved by the owner on 2026-12-29
 
 ## Intent
 
