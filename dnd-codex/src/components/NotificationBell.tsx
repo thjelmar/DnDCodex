@@ -97,7 +97,7 @@ function routeFor(campaigns: Campaign[], n: AppNotification): string | null {
   return null
 }
 
-export function NotificationBell() {
+export function NotificationBell({ strip = false }: { strip?: boolean }) {
   const { user } = useAuth()
   const userId = user?.id ?? null
   const items = useNotifications(userId)
@@ -214,7 +214,7 @@ export function NotificationBell() {
         ref={btnRef}
         className={`icon-btn${open ? ' active' : ''}`}
         onClick={() => setOpen((o) => !o)}
-        data-tip="Notifications"
+        {...(strip ? { title: 'Notifications' } : { 'data-tip': 'Notifications' })}
         aria-label={unread > 0 ? `Notifications, ${unread} unread` : 'Notifications'}
         aria-expanded={open}
       >
