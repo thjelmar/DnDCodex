@@ -170,6 +170,9 @@ function joinAndListen(channel) {
     console.error('Could not join the voice channel (is the Connect permission granted?):', err)
     return
   }
+  // Without a handler, a voice error would stop the whole bot.
+  conn.on('error', (err) => console.error('Voice connection error:', err.message))
+  conn.once(VoiceConnectionStatus.Ready, () => console.log('Voice connection ready: the speaking signal is live.'))
   // Receiver events are metadata only — we never call receiver.subscribe(), so
   // no audio stream is ever opened.
   conn.receiver.speaking.on('start', (userId) => {
