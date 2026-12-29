@@ -184,7 +184,7 @@ function NpcEditor({
   }, [name, role, race, imageId, tokenIcon, disposition, locationId, familyId, description, statBlockData, statBlock, tags, npc.id])
 
   return (
-    <div>
+    <div className="phone-lines">
       <div className="share-bar" style={{ gap: 8 }}>
         <button
           className="btn ghost small"
@@ -204,7 +204,7 @@ function NpcEditor({
           onClose={() => setSavingTemplate(false)}
         />
       )}
-      <div className="row" style={{ gap: 16, alignItems: 'flex-start' }}>
+      <div className="row entity-head" style={{ gap: 16, alignItems: 'flex-start' }}>
         <EntityImage campaignId={campaignId} imageId={imageId} onChange={setImageId} label="portrait" />
         <div style={{ flex: 1, minWidth: 0 }}>
       <div className="form-row">
