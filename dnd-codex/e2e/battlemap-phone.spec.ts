@@ -203,7 +203,7 @@ test.describe('board gestures', () => {
     expect(fit.tx).toBeGreaterThanOrEqual(0)
   })
 
-  test('mouse wheel zoom still zooms about the cursor', async ({ page }) => {
+  test('mouse wheel zoom still zooms about the cursor', { tag: '@not-phone' }, async ({ page }) => {
     await openStudioMap(page, 1280)
     const s = await emptySpot(page)
     const v = await viewBox(page)

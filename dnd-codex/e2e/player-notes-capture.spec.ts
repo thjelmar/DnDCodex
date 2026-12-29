@@ -14,7 +14,7 @@ async function openDemoPlayerNotes(page: import('@playwright/test').Page) {
   await page.getByRole('tab', { name: /Notes/ }).click()
 }
 
-test('demo player: quick capture adds typed cards, stamps the round, and keeps them', async ({ page, supabaseRequests }) => {
+test('demo player: quick capture adds typed cards, stamps the round, and keeps them', { tag: '@not-phone' }, async ({ page, supabaseRequests }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await openDemoPlayerNotes(page)
   const editor = page.locator('#pl-dock-body .ProseMirror')
@@ -59,7 +59,7 @@ test('demo player: quick capture adds typed cards, stamps the round, and keeps t
   expect(supabaseRequests, 'the demo must not send any request to the Supabase host').toEqual([])
 })
 
-test('demo player: an untyped capture is plain text, not a card', async ({ page }) => {
+test('demo player: an untyped capture is plain text, not a card', { tag: '@not-phone' }, async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await openDemoPlayerNotes(page)
   const editor = page.locator('#pl-dock-body .ProseMirror')
@@ -76,7 +76,7 @@ test('demo player: an untyped capture is plain text, not a card', async ({ page 
   await expect(editor.locator('.note-card')).toHaveCount(1)
 })
 
-test('demo player: the toolbar is labeled and has no spoiler lock', async ({ page }) => {
+test('demo player: the toolbar is labeled and has no spoiler lock', { tag: '@not-phone' }, async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await openDemoPlayerNotes(page)
   const toolbar = page.locator('#pl-dock-body').getByRole('toolbar', { name: 'Formatting' })
@@ -127,7 +127,7 @@ test.describe('touch screen', () => {
 
 // T-132: a typed leading character wins over a picked pill and lights its own pill; Add resets both.
 for (const [name, size] of [['desktop', { width: 1440, height: 900 }], ['phone', { width: 390, height: 780 }]] as const) {
-  test(`demo player: typed prefix selects its pill, and Add resets it (${name})`, async ({ page }) => {
+  test(`demo player: typed prefix selects its pill, and Add resets it (${name})`, { tag: name === 'desktop' ? '@not-phone' : [] }, async ({ page }) => {
     await page.setViewportSize(size)
     await openDemoPlayerNotes(page)
     const capture = page.getByTestId('capture-input')

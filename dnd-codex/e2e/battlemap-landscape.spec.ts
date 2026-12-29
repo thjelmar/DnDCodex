@@ -171,7 +171,7 @@ test.describe('portrait phone 390x844', () => {
   })
 })
 
-test.describe('tablet keeps the desktop layout', () => {
+test.describe('tablet keeps the desktop layout', { tag: '@not-phone' }, () => {
   for (const size of [
     { width: 1024, height: 768 },
     { width: 1180, height: 820 },

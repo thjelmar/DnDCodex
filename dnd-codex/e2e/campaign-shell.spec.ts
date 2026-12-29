@@ -21,7 +21,7 @@ async function createCampaign(page: Page): Promise<string> {
 
 const menu = (page: Page) => page.getByRole('navigation', { name: 'Menu' })
 
-test.describe('campaign menu (desktop)', () => {
+test.describe('campaign menu (desktop)', { tag: '@not-phone' }, () => {
   test('the five places open their pages, with a subtab each, and the old Map is Connections', async ({ page }) => {
     const id = await createCampaign(page)
     for (const [place, url, tabs] of [

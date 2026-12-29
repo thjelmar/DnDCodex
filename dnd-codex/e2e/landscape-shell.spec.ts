@@ -132,13 +132,13 @@ test('portrait phone keeps the 40px banner and the 55px bar, and the bar never h
   await noSideScroll(page)
 })
 
-test('a touch tablet (820x1180) keeps the phone portrait shell', async ({ page }) => {
+test('a touch tablet (820x1180) keeps the phone portrait shell', { tag: '@not-phone' }, async ({ page }) => {
   await openDemo(page, { width: 820, height: 1180 })
   expect(await height(page, '.demo-banner')).toBe(40)
   expect(await height(page, '.topbar')).toBe(55)
 })
 
-test.describe('desktop', () => {
+test.describe('desktop', { tag: '@not-phone' }, () => {
   test.use({ isMobile: false, hasTouch: false })
   test('keeps the 40px banner, a docked sidebar and no top bar', async ({ page }) => {
     await openDemo(page, { width: 1024, height: 768 })
