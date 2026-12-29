@@ -138,6 +138,38 @@ test('a signed-in phone keeps the app name at 320px', async ({ page, supabaseReq
 
 test.describe('a computer', () => {
   test.use({ isMobile: false, hasTouch: false })
+
+  // T-319: icons only, in one row, as in v1.4. The names show on hover.
+  test('shows the app buttons as one row of icons with tooltips, open or collapsed', async ({ page, supabaseRequests: _blocked }) => {
+    await page.setViewportSize({ width: 1366, height: 768 })
+    await openApp(page)
+    const buttons = page.locator('.sidebar-icons .icon-btn')
+    const names = ['Notifications', 'Preferences', 'What’s New', 'Roadmap', 'Report something']
+    // Signed out there is no bell.
+    const shown = names.slice(1)
+    await expect(buttons).toHaveCount(shown.length)
+    await expect(labels(page).first()).toBeHidden()
+    expect(await rows(page)).toEqual([shown.length])
+    for (const [i, name] of shown.entries()) {
+      await expect(buttons.nth(i)).toHaveAccessibleName(name)
+      await expect(buttons.nth(i)).toHaveAttribute('data-tip', name)
+    }
+    await page.getByRole('button', { name: 'Collapse menu' }).click()
+    await expect(labels(page).first()).toBeHidden()
+    for (const [i, name] of shown.entries()) await expect(buttons.nth(i)).toHaveAttribute('title', name)
+  })
+
+  test('signed in, the collapsed bell has a tooltip too', async ({ page, supabaseRequests: _blocked }) => {
+    await page.setViewportSize({ width: 1366, height: 768 })
+    await openApp(page)
+    await signInAs(page, ALICE)
+    await page.reload()
+    const bell = page.getByRole('button', { name: 'Notifications' })
+    await expect(bell).toHaveAttribute('data-tip', 'Notifications')
+    await expect(labels(page).first()).toBeHidden()
+    await page.getByRole('button', { name: 'Collapse menu' }).click()
+    await expect(bell).toHaveAttribute('title', 'Notifications')
+  })
   test('keeps Search in the menu and has no top bar', async ({ page }) => {
     await page.setViewportSize({ width: 1366, height: 768 })
     await page.goto('/#/')

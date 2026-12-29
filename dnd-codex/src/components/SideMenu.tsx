@@ -198,7 +198,7 @@ function AppButtons({ strip, onOpenPrefs, onOpenBug }: SideMenuProps) {
   const cls = ({ isActive }: { isActive: boolean }) => `icon-btn${isActive ? ' active' : ''}`
   return (
     <div className="sidebar-icons" role="group" aria-label="App">
-      <NotificationBell />
+      <NotificationBell strip={strip} />
       <button className="icon-btn" onClick={onOpenPrefs} {...tip('Preferences')} aria-label="Preferences">
         <Icon name="settings" />
         <span className="icon-btn-lbl">Preferences</span>

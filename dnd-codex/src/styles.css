@@ -6549,18 +6549,9 @@ a.player-character-card { text-decoration: none; color: inherit; }
 .sidebar .camp-page { padding-left: 24px; font-size: 13.5px; }
 .camp-count { margin-left: auto; font-size: 11.5px; line-height: 18px; color: var(--text-faint); background: var(--bg-elev-2); border-radius: 9px; padding: 0 7px; }
 
-/* T-308: the app buttons carry their names in the open menu on a computer and a tablet. A
-   phone keeps the icons until the phone revamp (T-285): this query is the opposite of the
-   phone one. The collapsed strip stays icons too, as the names would make it scroll (T-265). */
+/* The app buttons are icons only on a computer and a full-size tablet (T-319); the phone
+   menu below names them (T-285). */
 .icon-btn-lbl { display: none; }
-@media (min-width: 821px) and (min-height: 501px), (min-width: 821px) and (pointer: fine) {
-  .sidebar:not(.strip) .icon-btn-lbl { display: block; font-size: 12px; line-height: 1.2; white-space: nowrap; }
-  .sidebar:not(.strip) .sidebar-icons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .sidebar:not(.strip) .sidebar-icons .icon-btn { width: 100%; justify-content: flex-start; gap: 6px; padding: 0 6px; }
-  .sidebar:not(.strip) .sidebar-icons .icon-btn[data-tip]::after { display: none; }
-  /* "Notifications" is too long for half the menu, so it takes a row. */
-  .sidebar:not(.strip) .sidebar-icons .notif-wrap { display: flex; grid-column: 1 / -1; }
-}
 
 .menu-tools { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; }
 .sidebar .menu-tools .nav-link { flex-direction: column; justify-content: flex-start; gap: 2px; padding: 5px 0; font-size: 11px; line-height: 1.2; text-align: center; min-width: 0; }
