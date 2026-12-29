@@ -12,16 +12,18 @@ test('a new campaign shows an unticked checklist and an empty feed, then the fee
   await expect(page).toHaveURL(/#\/campaign\/[^/]+/)
 
   const prep = page.getByRole('region', { name: 'Prep checklist' })
-  await expect(prep).toContainText('0 of 3 done')
-  await expect(prep.getByRole('link', { name: /Schedule the next session/ })).toBeVisible()
+  await expect(prep).toContainText('0 of 2 done')
+  // Scheduling lives on the Next session card (T-308).
+  await expect(prep.getByRole('link', { name: /Schedule the next session/ })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /Plan and set date/ })).toHaveCount(1)
   await expect(prep.getByRole('link', { name: /Log your first session/ })).toBeVisible()
   await expect(prep.getByRole('link', { name: /Write the world overview/ })).toBeVisible()
 
-  // Placement: both panels sit in the main column under Recent sessions, and the
-  // World overview stays first.
+  // Placement: the checklist sits under the one "Recent" list, and the World overview
+  // stays first.
   const top = async (name: string) =>
-    (await page.getByRole('heading', { name }).boundingBox())!.y
-  const ys = [await top('World overview'), await top('Recent sessions'), await top('Prep checklist'), await top('Recently edited')]
+    (await page.getByRole('heading', { name, exact: true }).boundingBox())!.y
+  const ys = [await top('World overview'), await top('Recent'), await top('Prep checklist')]
   expect(ys).toEqual([...ys].sort((a, b) => a - b))
 
   // The world overview item opens the Edit campaign dialog.
@@ -31,7 +33,7 @@ test('a new campaign shows an unticked checklist and an empty feed, then the fee
   await expect(page.getByRole('dialog', { name: 'Edit Campaign' })).toBeHidden()
   await expect(page).toHaveURL(/#\/campaign\/[^/?]+$/)
 
-  const feed = page.getByRole('region', { name: 'Recently edited' })
+  const feed = page.getByRole('region', { name: 'Recent' })
   await expect(feed).toContainText('Nothing yet')
 
   // Add a session: the checklist now asks for its recap, and the feed lists it.

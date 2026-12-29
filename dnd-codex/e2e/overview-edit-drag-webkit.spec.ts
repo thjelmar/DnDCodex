@@ -1,4 +1,4 @@
-import { test, expect } from './fixtures'
+import { test, expect, heroAction } from './fixtures'
 import type { Page } from '@playwright/test'
 
 // The core of Overview pointer drag in WebKit, Safari's engine (T-90): move a card, resize
@@ -13,7 +13,7 @@ async function setup(page: Page) {
   await page.getByPlaceholder('Curse of the Shattered Crown').fill(`E2E Drag WebKit ${Date.now()}`)
   await page.getByRole('button', { name: 'Create', exact: true }).click()
   await expect(page.locator('.ov-hubcard')).toHaveCount(4)
-  await page.getByRole('button', { name: 'Edit layout' }).click()
+  await heroAction(page, 'Edit layout')
   await expect(page.getByRole('region', { name: 'Editing layout' })).toBeVisible()
 }
 const titles = (page: Page) => page.locator('.ov-edit-toolbar-name').evaluateAll((els) => els.map((e) => (e.textContent ?? '').trim()))
@@ -54,19 +54,19 @@ test('WebKit: Escape cancels a drag, and the resize handle snaps and saves', asy
   await page.mouse.up()
   expect((await titles(page))[3]).toBe('At the table')
 
-  const h = await centre(page.getByRole('button', { name: /^Resize Recent sessions,/ }))
+  const h = await centre(page.getByRole('button', { name: /^Resize Recent,/ }))
   const grid = (await page.locator('.ov-bento').boundingBox())!
-  const cell = (await cellOf(page, 'Recent sessions').boundingBox())!
+  const cell = (await cellOf(page, 'Recent').boundingBox())!
   const colW = (grid.width - 14 * 11) / 12
   await page.mouse.move(h.x, h.y)
   await page.mouse.down()
   await page.mouse.move(cell.x + 6 * colW + 5 * 14, h.y, { steps: 8 })
-  await expect.poll(() => span(page, 'Recent sessions')).toBe('span 6')
+  await expect.poll(() => span(page, 'Recent')).toBe('span 6')
   await page.mouse.up()
   await expect(page.locator('.ov-drag-ghost')).toHaveCount(0)
   // Saved, not just previewed: it survives a reload.
   await page.reload()
   await expect(page.locator('.ov-hubcard')).toHaveCount(4)
-  const w = await page.locator('.ov-bento > .ov-cell', { hasText: 'Recent sessions' }).first().evaluate((e) => getComputedStyle(e).gridColumnStart)
+  const w = await page.locator('.ov-bento > .ov-cell[data-card-id="recent-sessions"]').first().evaluate((e) => getComputedStyle(e).gridColumnStart)
   expect(w).toBe('span 6')
 })

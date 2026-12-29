@@ -73,7 +73,7 @@ test.describe('saved Overview layout', () => {
     await expect(page.locator('.ov-bento > .ov-cell')).toHaveCount(4)
 
     const cards = await onPage(page)
-    expect(cards.map((c) => c.title)).toEqual(['Recent sessions', 'At the table', 'Prep', 'World overview'])
+    expect(cards.map((c) => c.title)).toEqual(['Recent', 'At the table', 'Prep', 'World overview'])
     expect(cards.map((c) => c.span)).toEqual(['span 12', 'span 4', 'span 8', 'span 6'])
 
     // Row-major flow: each card starts below, or to the right of, the one before it.
@@ -99,7 +99,7 @@ test.describe('saved Overview layout', () => {
       })
       if (t && !seen.includes(t)) seen.push(t)
     }
-    expect(seen).toEqual(['Recent sessions', 'At the table', 'Prep', 'World overview'])
+    expect(seen).toEqual(['Recent', 'At the table', 'Prep', 'World overview'])
 
     // Signed out: the record is local, and nothing is queued for sync or sent to Supabase.
     const s = await stored(page)
@@ -118,7 +118,7 @@ test.describe('saved Overview layout', () => {
     await page.reload()
     await expect(page.locator('.ov-bento > .ov-cell').first()).toBeVisible()
     const cards = await onPage(page)
-    expect(cards.slice(0, 2).map((c) => c.title)).toEqual(['Recent sessions', 'World overview'])
+    expect(cards.slice(0, 2).map((c) => c.title)).toEqual(['Recent', 'World overview'])
     expect(cards.every((c) => c.end === '-1')).toBe(true)
   })
 
@@ -164,7 +164,7 @@ test.describe('saved Overview layout', () => {
       const { db } = await window.__load('/src/db/db.ts')
       await db.overviewLayout.update('0b6f2f5e-7a1c-4c3e-9d52-6f1a8e4c0001', { version: 99 })
     })
-    await expect(page.locator('.ov-bento > .ov-cell')).toHaveCount(10) // default, live
+    await expect(page.locator('.ov-bento > .ov-cell')).toHaveCount(9) // default, live
 
     await save(page, { cards: [{ id: 'run', span: 12 }], hidden: [] })
     await expect(page.locator('.ov-bento > .ov-cell')).toHaveCount(1)
@@ -172,7 +172,7 @@ test.describe('saved Overview layout', () => {
       const repo = await window.__load('/src/db/repo.ts')
       await repo.resetOverviewLayout()
     })
-    await expect(page.locator('.ov-bento > .ov-cell')).toHaveCount(10)
+    await expect(page.locator('.ov-bento > .ov-cell')).toHaveCount(9)
     expect((await stored(page)).layout).toBeNull()
   })
 

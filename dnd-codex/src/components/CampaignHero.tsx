@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type { ButtonHTMLAttributes, CSSProperties, KeyboardEvent } from 'react'
+import type { CSSProperties, KeyboardEvent, RefObject } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db/db'
 import { createImage, deleteImage, updateCampaign } from '../db/repo'
@@ -13,10 +13,8 @@ import type { Campaign } from '../db/types'
 // gradient from the campaign's own color, so the page never opens on an
 // "add an image" prompt. The cover is a StoredImage via campaign.coverImageId.
 //
-// T-165: the actions are one compact row in the top-right corner so the cover stays
-// visible. On a phone they're icon-only (accessible name via aria-label, tooltip via
-// title); wider screens also show the text. "Change cover" opens a small menu with
-// "Upload new cover" and "Remove cover" (behind a confirm).
+// T-165 / T-308: the banner stays clear. Cover, layout, rename and settings live in one
+// "⋯" menu in the top-right corner.
 
 export function CampaignHero({
   campaign,
@@ -31,6 +29,7 @@ export function CampaignHero({
   onToggleEditLayout?: () => void
 }) {
   const fileRef = useRef<HTMLInputElement>(null)
+  const menuTriggerRef = useRef<HTMLButtonElement>(null)
   const [busy, setBusy] = useState(false)
   const [renaming, setRenaming] = useState(false)
   const [nameDraft, setNameDraft] = useState('')
@@ -50,6 +49,23 @@ export function CampaignHero({
     setRenaming(false)
     if (next && next !== campaign.name) await updateCampaign(campaign.id, { name: next })
   }
+  // Enter or Escape in the name field puts focus back on the menu button.
+  const refocusMenu = () => setTimeout(() => menuTriggerRef.current?.focus(), 0)
+
+  const menuItems: MenuItem[] = [
+    {
+      icon: cover ? 'upload' : 'image',
+      label: busy ? 'Adding cover…' : cover ? 'Upload new cover' : 'Add cover',
+      disabled: busy,
+      onPick: () => fileRef.current?.click(),
+    },
+  ]
+  if (cover) menuItems.push({ icon: 'trash', label: 'Remove cover', danger: true, onPick: removeCover })
+  if (onToggleEditLayout) {
+    menuItems.push({ icon: 'layout', label: editingLayout ? 'Done editing layout' : 'Edit layout', onPick: onToggleEditLayout })
+  }
+  menuItems.push({ icon: 'pencil', label: 'Rename campaign', onPick: startRename })
+  menuItems.push({ icon: 'settings', label: 'Campaign settings', onPick: onOpenSettings })
 
   async function handleFiles(files: FileList | null) {
     const file = files?.[0]
@@ -103,57 +119,30 @@ export function CampaignHero({
         onChange={(e) => handleFiles(e.target.files)}
       />
       <div className="ov-hero-actions">
-        {cover ? (
-          <CoverMenu
-            busy={busy}
-            onUpload={() => fileRef.current?.click()}
-            onRemove={removeCover}
-          />
-        ) : (
-          <HeroButton
-            icon="image"
-            label={busy ? 'Adding cover…' : 'Add cover'}
-            disabled={busy}
-            onClick={() => fileRef.current?.click()}
-          />
-        )}
-        {onToggleEditLayout && (
-          <HeroButton
-            icon="pencil"
-            label="Edit layout"
-            data-edit-focus="hero:edit-layout"
-            aria-pressed={!!editingLayout}
-            onClick={onToggleEditLayout}
-          />
-        )}
-        <HeroButton icon="settings" label="Campaign settings" onClick={onOpenSettings} />
+        <OptionsMenu items={menuItems} triggerRef={menuTriggerRef} />
       </div>
       <div className="ov-hero-body">
         <div className="ov-hero-title">
           {renaming ? (
             <input
               className="input ov-hero-input"
+              aria-label="Campaign name"
               autoFocus
               value={nameDraft}
               onChange={(e) => setNameDraft(e.target.value)}
               onBlur={commitRename}
               onKeyDown={(e) => {
-                if (e.key === 'Enter') commitRename()
-                else if (e.key === 'Escape') setRenaming(false)
+                if (e.key === 'Enter') {
+                  commitRename()
+                  refocusMenu()
+                } else if (e.key === 'Escape') {
+                  setRenaming(false)
+                  refocusMenu()
+                }
               }}
             />
           ) : (
-            <>
-              <h1 className="mb-0">{campaign.name}</h1>
-              <button
-                className="btn ghost small ov-hero-rename"
-                title="Rename campaign"
-                aria-label="Rename campaign"
-                onClick={startRename}
-              >
-                <Icon name="pencil" size={14} />
-              </button>
-            </>
+            <h1 className="mb-0">{campaign.name}</h1>
           )}
         </div>
         {campaign.summary && <p className="ov-hero-summary">{campaign.summary}</p>}
@@ -164,45 +153,25 @@ export function CampaignHero({
 
 type IconName = Parameters<typeof Icon>[0]['name']
 
-/** A compact hero action: icon-only on a phone, icon + text on wider screens. */
-function HeroButton({
-  icon,
-  label,
-  ...rest
-}: {
+interface MenuItem {
   icon: IconName
   label: string
-} & ButtonHTMLAttributes<HTMLButtonElement> & { 'data-edit-focus'?: string }) {
-  return (
-    <button type="button" className="btn small ov-hero-btn" aria-label={label} title={label} {...rest}>
-      <Icon name={icon} size={14} />
-      <span className="ov-hero-btn-label" aria-hidden="true">
-        {label}
-      </span>
-    </button>
-  )
+  danger?: boolean
+  disabled?: boolean
+  onPick: () => void
 }
 
 /**
- * The "Change cover" menu button. Enter, Space or a click opens it and focuses the
- * first item; the arrow keys, Home and End move between items; Escape closes it and
- * returns focus to the button; Tab or a press outside closes it.
+ * The "⋯" menu button. Enter, Space or a click opens it and focuses the first item; the
+ * arrow keys, Home and End move between items; Escape closes it and returns focus to the
+ * button; Tab or a press outside closes it.
  */
-function CoverMenu({
-  busy,
-  onUpload,
-  onRemove,
-}: {
-  busy: boolean
-  onUpload: () => void
-  onRemove: () => void
-}) {
+function OptionsMenu({ items: entries, triggerRef }: { items: MenuItem[]; triggerRef: RefObject<HTMLButtonElement> }) {
   const [open, setOpen] = useState(false)
   const wrapRef = useRef<HTMLDivElement>(null)
-  const triggerRef = useRef<HTMLButtonElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
 
-  const items = () => Array.from(menuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])
+  const items = () => Array.from(menuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)') ?? [])
 
   useEffect(() => {
     if (!open) return
@@ -248,19 +217,18 @@ function CoverMenu({
     action()
   }
 
-  const label = busy ? 'Changing cover…' : 'Change cover'
   return (
     <div className="ov-hero-menu" ref={wrapRef}>
       <button
         ref={triggerRef}
         type="button"
         className={`btn small ov-hero-btn${open ? ' on' : ''}`}
-        aria-label={label}
-        title={label}
+        data-edit-focus="hero:edit-layout"
+        aria-label="Campaign options"
+        title="Campaign options: cover, layout, rename, settings"
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-controls={open ? 'ov-hero-cover-menu' : undefined}
-        disabled={busy}
+        aria-controls={open ? 'ov-hero-options' : undefined}
         onClick={() => setOpen((o) => !o)}
         onKeyDown={(e) => {
           if (e.key === 'ArrowDown' && !open) {
@@ -269,26 +237,30 @@ function CoverMenu({
           }
         }}
       >
-        <Icon name="image" size={14} />
-        <span className="ov-hero-btn-label" aria-hidden="true">
-          {label}
-        </span>
+        <span aria-hidden="true">⋯</span>
       </button>
       {open && (
         <div
-          id="ov-hero-cover-menu"
+          id="ov-hero-options"
           className="ov-hero-menu-panel"
           role="menu"
-          aria-label="Cover"
+          aria-label="Campaign options"
           ref={menuRef}
           onKeyDown={onMenuKey}
         >
-          <button type="button" role="menuitem" tabIndex={-1} onClick={() => pick(onUpload)}>
-            <Icon name="upload" size={14} /> Upload new cover
-          </button>
-          <button type="button" role="menuitem" tabIndex={-1} className="danger" onClick={() => pick(onRemove)}>
-            <Icon name="trash" size={14} /> Remove cover
-          </button>
+          {entries.map((m) => (
+            <button
+              key={m.icon + m.label}
+              type="button"
+              role="menuitem"
+              tabIndex={-1}
+              className={m.danger ? 'danger' : undefined}
+              disabled={m.disabled}
+              onClick={() => pick(m.onPick)}
+            >
+              <Icon name={m.icon} size={14} /> {m.label}
+            </button>
+          ))}
         </div>
       )}
     </div>

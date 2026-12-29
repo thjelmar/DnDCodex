@@ -1,4 +1,4 @@
-import { test, expect } from './fixtures'
+import { test, expect, heroAction } from './fixtures'
 import type { Page } from '@playwright/test'
 
 // Landscape phone, campaign pages (T-97): a one-row campaign header and a two-column Overview that
@@ -85,7 +85,7 @@ test.describe('edit mode in landscape', () => {
     const order = () => page.locator('.ov-edit-toolbar-name').evaluateAll((els) => els.map((e) => (e.textContent ?? '').trim()))
     const spans = () => page.locator('.ov-cell').evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.span))
     const before = await spans()
-    await page.getByRole('button', { name: 'Edit layout' }).click()
+    await heroAction(page, 'Edit layout')
     await expect(page.getByRole('region', { name: 'Editing layout' })).toBeVisible()
     expect(await columnCount(page)).toBe(2)
     const names = await order()

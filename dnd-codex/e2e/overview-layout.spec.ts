@@ -1,4 +1,4 @@
-import { test, expect } from './fixtures'
+import { test, expect, heroAction } from './fixtures'
 import type { Page } from '@playwright/test'
 
 // The campaign Overview as a 12-column dashboard (T-69): wide on desktop with a
@@ -33,7 +33,6 @@ async function setCover(page: Page): Promise<void> {
     .locator('.ov-hero input[type=file]')
     .setInputFiles({ name: 'cover.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') })
   await expect(page.locator('.ov-hero.has-cover')).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Change cover' })).toBeVisible()
 }
 
 /** With a cover set, the action buttons and the title must not overlap, must stay inside
@@ -50,11 +49,9 @@ async function expectHeroClear(page: Page): Promise<void> {
     expect(box.y).toBeGreaterThanOrEqual(hero.y - 1)
     expect(box.y + box.height).toBeLessThanOrEqual(hero.y + hero.height + 1)
   }
-  // All three buttons are visible and inside the banner (Remove is in the cover menu, T-165).
-  for (const name of ['Change cover', 'Edit layout', 'Campaign settings']) {
-    const b = (await page.getByRole('button', { name }).boundingBox())!
-    expect(b.x + b.width).toBeLessThanOrEqual(hero.x + hero.width + 1)
-  }
+  // The one "⋯" button is inside the banner (T-308).
+  const b = (await page.getByRole('button', { name: 'Campaign options' }).boundingBox())!
+  expect(b.x + b.width).toBeLessThanOrEqual(hero.x + hero.width + 1)
   const overflow = await page.evaluate(() => {
     const el = document.querySelector('.main') as HTMLElement
     return el.scrollWidth - el.clientWidth
@@ -76,10 +73,9 @@ test.describe('campaign Overview (desktop)', () => {
     // Main takes about two thirds (8 of 12 columns), side about one third.
     expect(main!.width).toBeGreaterThan(side!.width * 1.6)
     // The old Linked campaigns panel is gone.
-    // Recent sessions is in the main column; Links and Voice are in the right column.
-    // are in the right column. The old Linked campaigns panel is gone.
-    for (const t of ['Recent sessions']) {
-      const h = (await page.getByRole('heading', { name: t }).boundingBox())!
+    // Recent is in the main column; Links and Voice are in the right column.
+    for (const t of ['Recent']) {
+      const h = (await page.getByRole('heading', { name: t, exact: true }).boundingBox())!
       expect(h.x + h.width).toBeLessThan(side!.x)
     }
     for (const t of ['Links', 'Voice']) {
@@ -104,7 +100,7 @@ test.describe('campaign Overview (desktop)', () => {
     await createCampaign(page)
     await expect(page.getByRole('button', { name: 'Delete campaign' })).toHaveCount(0)
 
-    await page.getByRole('button', { name: 'Campaign settings' }).click()
+    await heroAction(page, 'Campaign settings')
     const settings = page.getByRole('dialog', { name: 'Campaign settings' })
     await expect(settings.getByRole('button', { name: 'Archive campaign' })).toBeVisible()
 
@@ -126,7 +122,7 @@ test.describe('campaign Overview (phone, 375px)', () => {
     await setCover(page)
     await expectHeroClear(page)
     // Three buttons plus a long name still fit: the row stays inside the banner.
-    await page.getByRole('button', { name: 'Rename campaign' }).click()
+    await heroAction(page, 'Rename campaign')
     await page.locator('.ov-hero-input').fill('The Very Long Campaign Name That Keeps Going And Going')
     await page.locator('.ov-hero-input').press('Enter')
     // Wait for the rename to land before measuring.

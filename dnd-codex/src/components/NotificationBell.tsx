@@ -219,6 +219,7 @@ export function NotificationBell() {
         aria-expanded={open}
       >
         <Icon name="bell" />
+        <span className="icon-btn-lbl">Notifications</span>
         {unread > 0 && (
           <span className="notif-badge" aria-hidden>
             {unread > 9 ? '9+' : unread}

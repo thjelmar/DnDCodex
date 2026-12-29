@@ -2,16 +2,25 @@ import { Link } from 'react-router-dom'
 import { Icon } from './Icon'
 import { derivePrepChecklist } from '../lib/prepChecklist'
 import { ACTIVITY_LABEL, deriveRecentActivity } from '../lib/recentActivity'
-import { relativeTime, todayISODate } from '../lib/format'
+import { formatDate, relativeTime, todayISODate } from '../lib/format'
 import type { OverviewData } from '../lib/useOverviewData'
 import type { Campaign } from '../db/types'
 
 // Two Overview panels built only from the campaign's local records: a prep
-// checklist that ticks itself, and a recently edited feed. Both come from the
+// checklist that ticks itself, and one "Recent" list of sessions and edits. Both come from the
 // shared local read in useOverviewData, so they work offline and in the demo, and
 // neither writes anything.
 
-export function PrepChecklistCard({ campaign, data }: { campaign: Campaign; data: OverviewData | undefined }) {
+export function PrepChecklistCard({
+  campaign,
+  data,
+  hasNextCard,
+}: {
+  campaign: Campaign
+  data: OverviewData | undefined
+  /** The "Next session" card is on the page, so scheduling is asked for there only. */
+  hasNextCard: boolean
+}) {
   if (!data) return null
 
   const checklist = derivePrepChecklist({
@@ -20,7 +29,7 @@ export function PrepChecklistCard({ campaign, data }: { campaign: Campaign; data
     npcs: data.npcs,
     locations: data.locations,
     today: todayISODate(),
-  })
+  }).filter((i) => !(hasNextCard && i.key === 'schedule'))
   const doneCount = checklist.filter((i) => i.done).length
   return (
       <section className="ov-panel" aria-label="Prep checklist">
@@ -52,22 +61,29 @@ export function PrepChecklistCard({ campaign, data }: { campaign: Campaign; data
   )
 }
 
-export function RecentlyEditedCard({ data }: { data: OverviewData | undefined }) {
+export function RecentCard({ data }: { data: OverviewData | undefined }) {
   if (!data) return null
 
-  const activity = deriveRecentActivity({
-    session: data.sessions.map((s) => ({ ...s, name: s.title })),
-    npc: data.npcs,
-    location: data.locations,
-    item: data.items,
-    note: data.notes.map((n) => ({ ...n, name: n.title })),
-    rolltable: data.tables,
-  })
+  const activity = deriveRecentActivity(
+    {
+      session: data.sessions.map((s) => ({ ...s, name: s.title })),
+      npc: data.npcs,
+      location: data.locations,
+      item: data.items,
+      note: data.notes.map((n) => ({ ...n, name: n.title })),
+      rolltable: data.tables,
+    },
+    8,
+  )
+  const sessionDates = new Map(data.sessions.map((s) => [s.id, s.date]))
 
   return (
-      <section className="ov-panel" aria-label="Recently edited">
+      <section className="ov-panel ov-recent" aria-label="Recent">
         <div className="ov-panel-head">
-          <h3 className="mb-0">Recently edited</h3>
+          <h3 className="mb-0">Recent</h3>
+          <Link to="sessions" className="btn ghost small">
+            All sessions →
+          </Link>
         </div>
         {activity.length === 0 ? (
           <p className="faint" style={{ margin: '10px 0 0' }}>
@@ -81,7 +97,8 @@ export function RecentlyEditedCard({ data }: { data: OverviewData | undefined })
                   <span className="ov-feed-main">
                     <span className="ov-feed-name">{a.name}</span>
                     <span className="ov-feed-meta">
-                      {ACTIVITY_LABEL[a.kind]} · {a.action}
+                      {ACTIVITY_LABEL[a.kind]}
+                      {a.kind === 'session' && sessionDates.get(a.id) ? ` · ${formatDate(sessionDates.get(a.id)!)}` : ''} · {a.action}
                     </span>
                   </span>
                   <span className="ov-feed-when">{relativeTime(a.at)}</span>

@@ -120,6 +120,14 @@ export function campaignPageLabel(sub: string): string | null {
   return null
 }
 
+/** The breadcrumb after the campaign name: the menu's name for the place, then the page's
+ *  own name when it differs ("Players" / "Joined"). Empty on the Overview. */
+export function campaignCrumbs(sub: string): string[] {
+  if (sub === '') return []
+  const names = [placeFor(GM_PLACES, sub)?.label, campaignPageLabel(sub)]
+  return names.filter((n, i): n is string => !!n && names.indexOf(n) === i)
+}
+
 export const campaignBase = (c: Pick<Campaign, 'id' | 'role'>) =>
   `/${pinSlot(c) === 'player' ? 'player' : 'campaign'}/${c.id}`
 

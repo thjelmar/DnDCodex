@@ -1,4 +1,5 @@
 import { test as base, expect } from '@playwright/test'
+import type { Page } from '@playwright/test'
 
 // Shared test fixtures. `supabaseRequests` collects every request the page tries
 // to send to a *.supabase.co host. Those requests are aborted, so no test ever
@@ -31,5 +32,11 @@ export const test = base.extend<{ supabaseRequests: string[]; skipRevealWarning:
     await use(hits)
   },
 })
+
+/** Picks an item from the Overview's "Campaign options" (⋯) menu (T-308). */
+export async function heroAction(page: Page, item: string): Promise<void> {
+  await page.getByRole('button', { name: 'Campaign options' }).click()
+  await page.getByRole('menu', { name: 'Campaign options' }).getByRole('menuitem', { name: item }).click()
+}
 
 export { expect }

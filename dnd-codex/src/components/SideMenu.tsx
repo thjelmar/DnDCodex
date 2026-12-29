@@ -201,21 +201,26 @@ function AppButtons({ strip, onOpenPrefs, onOpenBug }: SideMenuProps) {
       <NotificationBell />
       <button className="icon-btn" onClick={onOpenPrefs} {...tip('Preferences')} aria-label="Preferences">
         <Icon name="settings" />
+        <span className="icon-btn-lbl">Preferences</span>
       </button>
       <NavLink to="/changelog" className={cls} {...tip('What’s New')} aria-label="What’s New">
         <Icon name="sparkles" />
+        <span className="icon-btn-lbl">What’s New</span>
         {changelogUnseen && <span className="nav-dot" aria-label="new updates" />}
       </NavLink>
       <NavLink to="/roadmap" className={cls} {...tip('Roadmap')} aria-label="Roadmap">
         <Icon name="signpost" />
+        <span className="icon-btn-lbl">Roadmap</span>
       </NavLink>
       {isOwner && (
         <NavLink to="/tickets" className={cls} {...tip('Tickets')} aria-label="Tickets">
           <Icon name="inbox" />
+          <span className="icon-btn-lbl">Tickets</span>
         </NavLink>
       )}
       <button className="icon-btn" onClick={onOpenBug} {...tip('Report something')} aria-label="Report something">
         <Icon name="bug" />
+        <span className="icon-btn-lbl">Report</span>
       </button>
     </div>
   )

@@ -1,3 +1,4 @@
+import { Fragment } from 'react'
 import { useParams, Outlet, useOutletContext, useLocation, Link } from 'react-router-dom'
 import { SubTabs } from '../components/SubTabs'
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -8,7 +9,7 @@ import { Icon } from '../components/Icon'
 import { CampaignMissing } from '../auth/CampaignMissing'
 import { LiveSceneKeeper } from './LiveSceneKeeper'
 import { LiveCombatKeeper } from './LiveCombatKeeper'
-import { campaignPageLabel, placeFor, GM_PLACES, PEOPLE_PAGES, ROLE_CHIP, TAGS_PAGE } from '../lib/menu'
+import { campaignCrumbs, placeFor, GM_PLACES, PEOPLE_PAGES, ROLE_CHIP, TAGS_PAGE } from '../lib/menu'
 import type { Campaign } from '../db/types'
 
 interface CampaignContext {
@@ -42,7 +43,7 @@ export function CampaignLayout() {
 
   const base = `/campaign/${campaign.id}`
   const sub = path.startsWith(base) ? path.slice(base.length).replace(/^\/+/, '') : ''
-  const pageLabel = sub === '' ? null : campaignPageLabel(sub)
+  const crumbs = campaignCrumbs(sub)
   const place = placeFor(GM_PLACES, sub)
 
   return (
@@ -56,12 +57,17 @@ export function CampaignLayout() {
             {campaign.name}
           </Link>
           <span className="role-chip role-dm">{ROLE_CHIP.dm}</span>
-          {pageLabel && (
-            <>
+          {crumbs.map((name, i) => (
+            <Fragment key={name}>
               <span className="camp-crumb-sep" aria-hidden>/</span>
-              <span className="camp-crumb-page" aria-current="page">{pageLabel}</span>
-            </>
-          )}
+              <span
+                className={i === crumbs.length - 1 ? 'camp-crumb-page' : 'camp-crumb-place'}
+                aria-current={i === crumbs.length - 1 ? 'page' : undefined}
+              >
+                {name}
+              </span>
+            </Fragment>
+          ))}
         </nav>
         <div className="camp-actions">
           <Link to={`/run/${campaign.id}`} className="btn primary small" title="At-the-table screen: session notes, what's in play, combat and dice">

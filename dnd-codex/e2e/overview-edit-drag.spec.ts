@@ -1,4 +1,4 @@
-import { test, expect } from './fixtures'
+import { test, expect, heroAction } from './fixtures'
 import type { Page, Locator } from '@playwright/test'
 import { columnWidth, dropTarget, indicatorBox, snapSpan, type CellRect } from '../src/components/overview-edit/dragMath'
 import { setSpan } from '../src/components/overview-edit/ops'
@@ -14,7 +14,7 @@ declare global {
   }
 }
 
-const DEFAULT_ORDER = ['World overview', 'Next session', 'Prep', 'At the table', 'World & Lore', 'Reference', 'Recent sessions', 'Links and Voice', 'Prep checklist', 'Recently edited']
+const DEFAULT_ORDER = ['World overview', 'Next session', 'Prep', 'At the table', 'World & Lore', 'Reference', 'Recent', 'Links and Voice', 'Prep checklist']
 
 test.describe('drag and snap maths (pure)', () => {
   const cell = (id: string, x: number, y: number, w: number, h = 100): CellRect => ({ id, x, y, w, h })
@@ -71,7 +71,7 @@ async function createCampaign(page: Page): Promise<void> {
   await expect(page.locator('.ov-hubcard')).toHaveCount(4)
 }
 async function edit(page: Page) {
-  await page.getByRole('button', { name: 'Edit layout' }).click()
+  await heroAction(page, 'Edit layout')
   await expect(page.getByRole('region', { name: 'Editing layout' })).toBeVisible()
 }
 const titles = (page: Page) =>
@@ -113,7 +113,7 @@ test.describe('pointer drag (desktop)', () => {
     await expect(page.locator('.ov-drag-ghost')).toHaveCount(0)
     await expect(page.locator('body')).not.toHaveClass(/ov-dragging/)
     expect((await titles(page))[0]).toBe('Reference')
-    await expect(live(page)).toContainText('Reference moved to position 1 of 10')
+    await expect(live(page)).toContainText('Reference moved to position 1 of 9')
     await expect(grip(page, 'Reference')).toBeFocused()
     await expect.poll(async () => (await stored(page))?.[0]).toBe('reference:6')
 
@@ -249,7 +249,7 @@ test.describe('pointer drag (desktop)', () => {
     await page.locator('.ov-world').evaluate((el) => el.setAttribute('data-marker', 'same-node'))
     await edit(page)
     const from = await centre(grip(page, 'World overview'))
-    const recent = (await cellOf(page, 'Recent sessions').boundingBox())!
+    const recent = (await cellOf(page, 'Recent').boundingBox())!
     await page.mouse.move(from.x, from.y)
     await page.mouse.down()
     await page.mouse.move(recent.x + 20, recent.y + recent.height - 10, { steps: 12 })
@@ -274,26 +274,26 @@ test.describe('resize handle (desktop)', () => {
   test('dragging the edge snaps to the allowed widths, shows a preview, and saves on release', async ({ page }) => {
     await createCampaign(page)
     await edit(page)
-    const h = await centre(resizer(page, 'Recent sessions'))
-    await expect.poll(() => span(page, 'Recent sessions')).toBe('span 8')
+    const h = await centre(resizer(page, 'Recent'))
+    await expect.poll(() => span(page, 'Recent')).toBe('span 8')
     await page.mouse.move(h.x, h.y)
     await page.mouse.down()
-    await page.mouse.move(await edgeFor(page, 'Recent sessions', 12), h.y, { steps: 8 })
-    await expect.poll(() => span(page, 'Recent sessions')).toBe('span 12')
-    await expect(page.locator('.ov-drag-ghost')).toContainText('Recent sessions: full width')
-    await expect(cellOf(page, 'Recent sessions')).toHaveClass(/is-resizing/)
-    await page.mouse.move(await edgeFor(page, 'Recent sessions', 4), h.y, { steps: 8 })
-    await expect.poll(() => span(page, 'Recent sessions')).toBe('span 4')
-    await page.mouse.move(await edgeFor(page, 'Recent sessions', 6.6), h.y, { steps: 6 })
-    await expect.poll(() => span(page, 'Recent sessions')).toBe('span 6')
+    await page.mouse.move(await edgeFor(page, 'Recent', 12), h.y, { steps: 8 })
+    await expect.poll(() => span(page, 'Recent')).toBe('span 12')
+    await expect(page.locator('.ov-drag-ghost')).toContainText('Recent: full width')
+    await expect(cellOf(page, 'Recent')).toHaveClass(/is-resizing/)
+    await page.mouse.move(await edgeFor(page, 'Recent', 4), h.y, { steps: 8 })
+    await expect.poll(() => span(page, 'Recent')).toBe('span 4')
+    await page.mouse.move(await edgeFor(page, 'Recent', 6.6), h.y, { steps: 6 })
+    await expect.poll(() => span(page, 'Recent')).toBe('span 6')
     await page.mouse.up()
-    await expect.poll(() => span(page, 'Recent sessions')).toBe('span 6')
+    await expect.poll(() => span(page, 'Recent')).toBe('span 6')
     await expect(page.locator('.ov-drag-ghost')).toHaveCount(0)
-    await expect(live(page)).toContainText('Recent sessions is now half')
+    await expect(live(page)).toContainText('Recent is now half')
     await expect.poll(async () => (await stored(page))?.find((c: string) => c.startsWith('recent-sessions:'))).toBe('recent-sessions:6')
     await page.reload()
     await expect(page.locator('.ov-hubcard')).toHaveCount(4)
-    const w = await page.locator('.ov-bento > .ov-cell', { hasText: 'Recent sessions' }).first().evaluate((e) => getComputedStyle(e).gridColumnStart)
+    const w = await page.locator('.ov-bento > .ov-cell[data-card-id="recent-sessions"]').first().evaluate((e) => getComputedStyle(e).gridColumnStart)
     expect(w).toBe('span 6')
   })
 
@@ -318,10 +318,10 @@ test.describe('resize handle (desktop)', () => {
     await edit(page)
     const overflow = await page.evaluate(() => { const el = document.querySelector('.main') as HTMLElement; return el.scrollWidth - el.clientWidth })
     expect(overflow).toBeLessThanOrEqual(0)
-    await resizer(page, 'Recent sessions').focus()
+    await resizer(page, 'Recent').focus()
     await page.keyboard.press('ArrowRight')
-    await expect.poll(() => span(page, 'Recent sessions')).toBe('span 12')
-    await expect(resizer(page, 'Recent sessions')).toBeFocused()
+    await expect.poll(() => span(page, 'Recent')).toBe('span 12')
+    await expect(resizer(page, 'Recent')).toBeFocused()
   })
 })
 

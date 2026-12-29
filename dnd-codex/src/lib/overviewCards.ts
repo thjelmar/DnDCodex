@@ -13,7 +13,6 @@ export type CardId =
   | 'reference'
   | 'recent-sessions'
   | 'prep-checklist'
-  | 'recently-edited'
   | 'links-voice'
 
 /** Widths a card can take on a wide screen: one third, one half, two thirds, full. */
@@ -40,13 +39,12 @@ export const CARDS: CardDef[] = [
   { id: 'next', title: 'Next session', blurb: "The next session's date, time and RSVP summary.", defaultSpan: 12, minSpan: 6 },
   { id: 'counts', title: 'Counts', blurb: 'Sessions, world notes, NPCs, locations, items and roll tables at a glance.', defaultSpan: 12, minSpan: 6, defaultHidden: true },
   { id: 'prep', title: 'Prep', blurb: 'Last session recap, planning, and prep counts.', defaultSpan: 6, minSpan: 4 },
-  { id: 'run', title: 'At the table', blurb: 'Start your session and see the latest battle map.', defaultSpan: 6, minSpan: 4 },
+  { id: 'run', title: 'At the table', blurb: 'The latest battle map and its grid.', defaultSpan: 6, minSpan: 4 },
   { id: 'lore', title: 'World & Lore', blurb: 'NPCs, locations, world notes and families.', defaultSpan: 6, minSpan: 4 },
   { id: 'reference', title: 'Reference', blurb: 'Newest items, roll tables and tags.', defaultSpan: 6, minSpan: 4 },
-  { id: 'recent-sessions', title: 'Recent sessions', blurb: 'The last few sessions you logged.', defaultSpan: 8, minSpan: 4 },
+  { id: 'recent-sessions', title: 'Recent', blurb: 'The latest sessions and changes across the campaign.', defaultSpan: 8, minSpan: 4 },
   { id: 'links-voice', title: 'Links and Voice', blurb: 'Your external links and the Discord voice channel.', defaultSpan: 4, minSpan: 4, cellClass: 'ov-side' },
-  { id: 'prep-checklist', title: 'Prep checklist', blurb: 'A checklist that ticks itself as you prepare.', defaultSpan: 6, minSpan: 4, cellClass: 'ov-extras' },
-  { id: 'recently-edited', title: 'Recently edited', blurb: 'The latest changes across the campaign.', defaultSpan: 6, minSpan: 4, cellClass: 'ov-extras' },
+  { id: 'prep-checklist', title: 'Prep checklist', blurb: 'A checklist that ticks itself as you prepare.', defaultSpan: 12, minSpan: 4, cellClass: 'ov-extras' },
 ]
 
 const BY_ID = new Map<string, CardDef>(CARDS.map((c) => [c.id, c]))
@@ -91,6 +89,21 @@ const clampSpan = (def: CardDef, span: number): Span => {
 }
 
 /**
+ * T-308: "Recently edited" merged into "Recent", which keeps the id recent-sessions (the
+ * id recently-edited is retired). A saved layout that showed only the retired card keeps
+ * the list, in that card's place and width.
+ */
+function mergeRecent(saved: SavedLayout): SavedLayout {
+  const old = saved.cards.find((c) => c.id === 'recently-edited')
+  if (!old || saved.cards.some((c) => c.id === 'recent-sessions')) return saved
+  return {
+    ...saved,
+    cards: saved.cards.map((c) => (c === old ? { ...c, id: 'recent-sessions' } : c)),
+    hidden: (saved.hidden ?? []).filter((id) => id !== 'recent-sessions'),
+  }
+}
+
+/**
  * Turns a saved layout (or none) into what the page renders. Never writes.
  *  - no saved layout, or one from a newer version: the default
  *  - ids no longer in the catalogue are dropped; duplicates keep the first
@@ -104,6 +117,7 @@ export function reconcile(saved: SavedLayout | null | undefined): ResolvedLayout
   if (!saved || saved.version !== LAYOUT_VERSION || !Array.isArray(saved.cards)) {
     return { cards: [...DEFAULT_LAYOUT.cards], hidden: [...DEFAULT_LAYOUT.hidden] }
   }
+  saved = mergeRecent(saved)
   const seen = new Set<string>()
   const cards: LayoutCard[] = []
   for (const c of saved.cards) {

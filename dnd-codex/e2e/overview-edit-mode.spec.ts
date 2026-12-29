@@ -1,4 +1,4 @@
-import { test, expect } from './fixtures'
+import { test, expect, heroAction } from './fixtures'
 import type { Page } from '@playwright/test'
 import { moveCard, stepSpan, hideCard, addCard, spansFor } from '../src/components/overview-edit/ops'
 import { DEFAULT_LAYOUT, CARDS } from '../src/lib/overviewCards'
@@ -13,7 +13,7 @@ declare global {
   }
 }
 
-const DEFAULT_ORDER = ['World overview', 'Next session', 'Prep', 'At the table', 'World & Lore', 'Reference', 'Recent sessions', 'Links and Voice', 'Prep checklist', 'Recently edited']
+const DEFAULT_ORDER = ['World overview', 'Next session', 'Prep', 'At the table', 'World & Lore', 'Reference', 'Recent', 'Links and Voice', 'Prep checklist']
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
@@ -30,9 +30,9 @@ async function createCampaign(page: Page): Promise<void> {
   await expect(page.locator('.ov-hubcard')).toHaveCount(4)
 }
 
-const editButton = (page: Page) => page.getByRole('button', { name: 'Edit layout' })
+const optionsButton = (page: Page) => page.getByRole('button', { name: 'Campaign options' })
 const startEditing = async (page: Page) => {
-  await editButton(page).click()
+  await heroAction(page, 'Edit layout')
   await expect(page.getByRole('region', { name: 'Editing layout' })).toBeVisible()
 }
 const toolbarNames = (page: Page) =>
@@ -52,7 +52,7 @@ test.describe('layout operations (pure)', () => {
     expect(moveCard(l, 'world', { by: -1 })).toBe(l) // already first
     expect(ids(moveCard(l, 'prep', { by: 1 })).slice(2, 4)).toEqual(['run', 'prep'])
     expect(ids(moveCard(l, 'prep', 'last')).at(-1)).toBe('prep')
-    expect(ids(moveCard(l, 'recently-edited', 'first'))[0]).toBe('recently-edited')
+    expect(ids(moveCard(l, 'prep-checklist', 'first'))[0]).toBe('prep-checklist')
     expect(stepSpan(l, 'world', 1)).toBe(l) // already full width
     expect(stepSpan(l, 'world', -1).cards[0].span).toBe(8)
     expect(stepSpan(stepSpan(l, 'world', -1), 'world', -1).cards[0].span).toBe(6)
@@ -76,17 +76,15 @@ test.describe('Overview edit mode (desktop)', () => {
     await createCampaign(page)
     await expect(page.locator('.ov-edit-toolbar')).toHaveCount(0)
     await startEditing(page)
-    await expect(editButton(page)).toHaveAttribute('aria-pressed', 'true')
     expect(await toolbarNames(page)).toEqual(DEFAULT_ORDER)
-    await expect(page.locator('.ov-card-body[inert]')).toHaveCount(10)
+    await expect(page.locator('.ov-card-body[inert]')).toHaveCount(9)
     // The bar takes focus; the cards' own controls are not reachable.
     await expect(page.locator('#ov-edit-title')).toBeFocused()
     await expect(page.locator('.ov-hubcard .ov-panel-toggle').first()).not.toBeEnabled().catch(() => {})
     await page.getByRole('button', { name: 'Done' }).click()
     await expect(page.locator('.ov-edit-toolbar')).toHaveCount(0)
     await expect(page.locator('.ov-card-body[inert]')).toHaveCount(0)
-    await expect(editButton(page)).toBeFocused()
-    await expect(editButton(page)).toHaveAttribute('aria-pressed', 'false')
+    await expect(optionsButton(page)).toBeFocused()
   })
 
   test('move a card with the keyboard: order, focus, announcement, and it survives a reload', async ({ page }) => {
@@ -96,7 +94,7 @@ test.describe('Overview edit mode (desktop)', () => {
     await later.focus()
     await page.keyboard.press('ArrowRight')
     expect((await toolbarNames(page)).slice(2, 5)).toEqual(['At the table', 'Prep', 'World & Lore'])
-    await expect(live(page)).toContainText('Prep moved to position 4 of 10')
+    await expect(live(page)).toContainText('Prep moved to position 4 of 9')
     await expect(page.getByRole('button', { name: /^Move Prep later/ })).toBeFocused()
     await page.keyboard.press('End')
     expect((await toolbarNames(page)).at(-1)).toBe('Prep')
@@ -122,18 +120,18 @@ test.describe('Overview edit mode (desktop)', () => {
       page.locator('.ov-cell', { hasText: title }).first().evaluate((e) => getComputedStyle(e).gridColumnStart)
     const cell = (name: string) => page.locator('.ov-cell').filter({ has: page.getByRole('group', { name: `${name} layout controls` }) })
     const wide = (name: string) => cell(name).evaluate((e) => getComputedStyle(e).gridColumnStart)
-    expect(await wide('Recent sessions')).toBe('span 8')
-    await page.getByRole('button', { name: /^Make Recent sessions wider/ }).click()
-    expect(await wide('Recent sessions')).toBe('span 12')
-    await expect(live(page)).toContainText('Recent sessions is now full width')
-    const narrower = page.getByRole('button', { name: /^Make Recent sessions narrower/ })
+    expect(await wide('Recent')).toBe('span 8')
+    await page.getByRole('button', { name: /^Make Recent wider/ }).click()
+    expect(await wide('Recent')).toBe('span 12')
+    await expect(live(page)).toContainText('Recent is now full width')
+    const narrower = page.getByRole('button', { name: /^Make Recent narrower/ })
     await narrower.focus()
     await page.keyboard.press('ArrowLeft')
     await page.keyboard.press('ArrowLeft')
     await page.keyboard.press('ArrowLeft')
-    expect(await wide('Recent sessions')).toBe('span 4') // one third is the narrowest
+    expect(await wide('Recent')).toBe('span 4') // one third is the narrowest
     await page.keyboard.press('ArrowLeft')
-    await expect(page.getByRole('button', { name: /^Make Recent sessions narrower/ })).toHaveAttribute('aria-disabled', 'true')
+    await expect(page.getByRole('button', { name: /^Make Recent narrower/ })).toHaveAttribute('aria-disabled', 'true')
     await expect(live(page)).toContainText('already at its narrowest')
     // World overview never goes below half.
     for (let i = 0; i < 2; i++) await page.getByRole("button", { name: /^Make World overview narrower/ }).click()
@@ -167,13 +165,13 @@ test.describe('Overview edit mode (desktop)', () => {
     await expect.poll(() => storedIds(page)).toBeNull()
     await page.getByRole('button', { name: 'Undo' }).click()
     expect(await toolbarNames(page)).toEqual(before)
-    await expect.poll(async () => (await storedIds(page))?.cards.length).toBe(10)
+    await expect.poll(async () => (await storedIds(page))?.cards.length).toBe(9)
   })
 
   test('hiding every card never strands you: the tray stays open, and Reset or Edit layout recover', async ({ page }) => {
     await createCampaign(page)
     await startEditing(page)
-    for (let i = 0; i < 10; i++) await page.getByRole('button', { name: /^Hide / }).first().click()
+    for (let i = 0; i < 9; i++) await page.getByRole('button', { name: /^Hide / }).first().click()
     await expect(page.locator('.ov-edit-toolbar')).toHaveCount(0)
     await expect(page.locator('#ov-edit-tray')).toBeVisible()
     await expect(page.locator('#ov-edit-tray')).toContainText('Every card is hidden')
@@ -188,15 +186,15 @@ test.describe('Overview edit mode (desktop)', () => {
     await expect(page.getByRole('region', { name: 'Editing layout' })).toBeVisible()
     await page.getByRole('button', { name: 'Done' }).click()
     await empty.getByRole('button', { name: 'Reset layout' }).click()
-    await expect(page.locator('.ov-bento > .ov-cell')).toHaveCount(10)
+    await expect(page.locator('.ov-bento > .ov-cell')).toHaveCount(9)
   })
 
   test('Tab order equals visual order after edits, in edit mode and after Done', async ({ page }) => {
     await createCampaign(page)
     await startEditing(page)
     await page.getByRole('button', { name: /^Make At the table wider/ }).click() // 12: Run now has its own row
-    await page.getByRole('button', { name: /^Move Recent sessions earlier/ }).click()
-    await page.getByRole('button', { name: /^Move Recent sessions earlier/ }).click()
+    await page.getByRole('button', { name: /^Move Recent earlier/ }).click()
+    await page.getByRole('button', { name: /^Move Recent earlier/ }).click()
     const expected = await toolbarNames(page)
     const seen: string[] = []
     await page.locator('#ov-edit-title').focus()
