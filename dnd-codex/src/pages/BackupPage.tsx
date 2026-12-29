@@ -49,7 +49,7 @@ export function BackupPage() {
   }
 
   const counts = useLiveQuery(async () => {
-    const [campaigns, sessions, npcs, locations, items, notes, playerNotes, tables, images] = await Promise.all([
+    const [campaigns, sessions, npcs, locations, items, notes, playerNotes, tables, images, characters] = await Promise.all([
       db.campaigns.count(),
       db.sessions.count(),
       db.npcs.count(),
@@ -59,8 +59,9 @@ export function BackupPage() {
       db.playerNotes.count(),
       db.rollTables.count(),
       db.images.count(),
+      db.characters.count(),
     ])
-    return { campaigns, sessions, npcs, locations, items, notes, playerNotes, tables, images }
+    return { campaigns, sessions, npcs, locations, items, notes, playerNotes, tables, images, characters }
   }, [])
 
   function flash(msg: string) {
@@ -149,6 +150,7 @@ export function BackupPage() {
           <span className="tag">{counts.playerNotes} player notes</span>
           <span className="tag">{counts.tables} roll tables</span>
           <span className="tag">{counts.images} images</span>
+          <span className="tag">{counts.characters} in My characters</span>
         </div>
       )}
 
@@ -179,8 +181,8 @@ export function BackupPage() {
       <div className="card" style={{ cursor: 'default', marginBottom: 16 }}>
         <h3>Export backup</h3>
         <p className="muted">
-          Download everything — campaigns, uploaded images, My maps and pinned campaigns — as a
-          single JSON file. Keep it safe or commit it to your repo. (Images make the file larger,
+          Download everything — campaigns, uploaded images, My characters, My maps and pinned
+          campaigns — as a single JSON file. Keep it safe or commit it to your repo. (Images make the file larger,
           and each saved map adds about a third more than its image's size.)
         </p>
         {!!hiddenMaps && (
