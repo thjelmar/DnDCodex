@@ -25,6 +25,8 @@ alter table public.discord_links enable row level security;
 revoke all on public.discord_links from anon;
 revoke insert, update, truncate, references, trigger on public.discord_links from authenticated;
 grant select, delete on public.discord_links to authenticated;
+-- The site endpoints read and remove links with the service role.
+grant select, delete on public.discord_links to service_role;
 
 drop policy if exists "discord_links read" on public.discord_links;
 create policy "discord_links read" on public.discord_links for select to authenticated
