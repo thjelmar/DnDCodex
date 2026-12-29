@@ -72,6 +72,18 @@ instead of in Claude's memory. Keep this file short.
   known flake, T-306). Deeper audit: passed with notes, no blockers.
 - Owner checks on the live site: the "After the release" items on the checklist.
 
+## v1.5 released (2026-12-29)
+
+- `main` is `975c36f`, tag `v1.5` (local tag). Shipped T-263, T-285, T-286,
+  T-289, T-304, T-308, T-313 and T-316. SQL 0066 has run.
+- Checks on `62799dd`: typecheck, build, 192 script and 24 bot tests, 1475 e2e
+  passed, 23 skipped, 2 failed (a test-only fault in
+  `battlemap-phone.spec.ts:253` after T-286, and known T-235). Audit: passed
+  with notes, no blockers.
+- Owner still to do: update the Pi bot, turn on Public Bot, link with a code,
+  then delete `VOICE_ROSTER_CAMPAIGNS` in Cloudflare.
+- The owner is pausing updates after v1.5; no v1.6 date.
+
 ## Next
 
 - Check on the live site with a second account: **Remove** and **New invite
