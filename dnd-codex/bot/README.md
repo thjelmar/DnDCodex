@@ -96,7 +96,7 @@ your router.
 Runs on a Raspberry Pi 3 with 64-bit Raspberry Pi OS Lite, reached over SSH /
 Tailscale.
 
-1. Install Node (22 LTS — discord.js wants Node 22+) and git:
+1. Install Node (22.12 or later; the voice library needs it) and git:
 
    ```
    curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
@@ -130,6 +130,24 @@ Tailscale.
    ```
 
    `status` should show `active (running)`.
+
+#### Update an installed bot
+
+Check the Node version first. It must be 22.12 or later (`node --version`).
+
+```
+cd DnDCodex
+git pull
+cd dnd-codex/bot
+npm install
+sudo systemctl restart codexbot
+journalctl -u codexbot -f
+```
+
+With someone in the voice channel, the log should show
+`Voice connection ready: the speaking signal is live.` Discord requires
+end-to-end encrypted (DAVE) voice connections, which
+`@discordjs/voice` 0.19 and later provides.
 
 Handy afterwards:
 
