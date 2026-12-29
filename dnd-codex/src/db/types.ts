@@ -1285,6 +1285,8 @@ export interface DatabaseSnapshot {
   rollTables: RollTable[]
   images: StoredImage[]
   links: Link[]
+  /** My characters (T-263). Missing from older files, which leave them alone. */
+  characters?: LibraryCharacter[]
   encounters?: Encounter[]
   scenes?: Scene[]
   worldMaps?: WorldMap[]

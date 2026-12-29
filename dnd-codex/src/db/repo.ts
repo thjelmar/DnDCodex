@@ -1359,12 +1359,14 @@ export async function exportSnapshot(userId: Id | null = null): Promise<Database
     i ? [{ id: i.id, dataUrl: i.dataUrl, thumbUrl: i.thumbUrl }] : [],
   )
   const campaignPins = await db.campaignPins.toArray()
+  const characters = await db.characters.toArray()
   return {
     version: SNAPSHOT_VERSION,
     exportedAt: now(),
     myMaps,
     myMapImages,
     campaignPins,
+    characters,
     campaigns,
     sessions,
     locations,
@@ -1387,6 +1389,46 @@ export async function exportSnapshot(userId: Id | null = null): Promise<Database
   }
 }
 
+/** Everything "assign to a campaign" and "unassign" carry across, so both sides compare equal.
+ *  Null for a blank character: two of those are not the same character. */
+function characterContent(c: Pick<LibraryCharacter, 'title' | 'body' | 'tags' | 'tokenIcon' | 'characterData'>): string | null {
+  if (!c.body && !c.characterData) return null
+  return JSON.stringify([c.title, c.body, c.tags, c.tokenIcon ?? null, c.characterData ?? null])
+}
+
+/**
+ * What a Merge should leave out of the file (T-263). A character is kept when this device has a
+ * newer copy, and is not added again when it has moved into or out of a campaign since the
+ * backup, which gives it a new id.
+ */
+async function withoutStaleCharacters(snapshot: DatabaseSnapshot): Promise<DatabaseSnapshot> {
+  const library = await db.characters.toArray()
+  const notes = await db.playerNotes.toArray()
+  const inCampaign = new Set(notes.filter((n) => n.section === 'character').map(characterContent))
+  const inLibrary = new Set(library.map(characterContent))
+  const local = new Map(library.map((c) => [c.id, c]))
+  const noteIds = new Set(notes.map((n) => n.id))
+
+  const characters = snapshot.characters?.filter((c) => {
+    const mine = local.get(c.id)
+    if (mine) return mine.updatedAt <= c.updatedAt
+    const content = characterContent(c)
+    return content === null || !inCampaign.has(content)
+  })
+  const moved = (snapshot.playerNotes ?? []).filter((n) => {
+    const content = characterContent(n)
+    return n.section === 'character' && !noteIds.has(n.id) && content !== null && inLibrary.has(content)
+  })
+  const movedIds = new Set(moved.map((n) => n.id))
+  const movedImages = new Set(moved.map((n) => n.imageId))
+  return {
+    ...snapshot,
+    characters,
+    playerNotes: (snapshot.playerNotes ?? []).filter((n) => !movedIds.has(n.id)),
+    images: (snapshot.images ?? []).filter((i) => !movedImages.has(i.id)),
+  }
+}
+
 /**
  * Imports a snapshot. In "replace" mode the whole database is wiped first; in
  * "merge" mode records are upserted by id (existing ids are overwritten).
@@ -1401,8 +1443,9 @@ export async function importSnapshot(
   }
   await db.transaction(
     'rw',
-    [db.campaigns, db.sessions, db.locations, db.npcs, db.items, db.notes, db.rollTables, db.playerNotes, db.images, db.links, db.encounters, db.scenes, db.worldMaps, db.plotThreads, db.timelineEvents, db.families, db.raceGroups, db.genTables, db.templates, db.myMaps, db.myMapImages, db.campaignPins],
+    [db.campaigns, db.sessions, db.locations, db.npcs, db.items, db.notes, db.rollTables, db.playerNotes, db.images, db.links, db.encounters, db.scenes, db.worldMaps, db.plotThreads, db.timelineEvents, db.families, db.raceGroups, db.genTables, db.templates, db.myMaps, db.myMapImages, db.campaignPins, db.characters],
     async () => {
+      const data = mode === 'merge' ? await withoutStaleCharacters(snapshot) : snapshot
       // A file without these (an older backup) leaves them alone. Replace never touches
       // another account's saved maps, or an image the file has no copy of.
       if (mode === 'replace' && snapshot.myMaps) {
@@ -1412,6 +1455,7 @@ export async function importSnapshot(
         await db.myMapImages.bulkDelete(mine.filter((id) => !inFile.has(id)))
       }
       if (mode === 'replace' && snapshot.campaignPins) await db.campaignPins.clear()
+      if (mode === 'replace' && snapshot.characters) await db.characters.clear()
       if (mode === 'replace') {
         await Promise.all([
           db.campaigns.clear(),
@@ -1443,8 +1487,8 @@ export async function importSnapshot(
         db.items.bulkPut(snapshot.items ?? []),
         db.notes.bulkPut(snapshot.notes ?? []),
         db.rollTables.bulkPut(snapshot.rollTables ?? []),
-        db.playerNotes.bulkPut(snapshot.playerNotes ?? []),
-        db.images.bulkPut(snapshot.images ?? []),
+        db.playerNotes.bulkPut(data.playerNotes ?? []),
+        db.images.bulkPut(data.images ?? []),
         db.links.bulkPut(snapshot.links ?? []),
         db.encounters.bulkPut(snapshot.encounters ?? []),
         db.scenes.bulkPut(snapshot.scenes ?? []),
@@ -1458,6 +1502,7 @@ export async function importSnapshot(
         db.myMaps.bulkPut(snapshot.myMaps ?? []),
         db.myMapImages.bulkPut(snapshot.myMapImages ?? []),
         db.campaignPins.bulkPut(snapshot.campaignPins ?? []),
+        db.characters.bulkPut(data.characters ?? []),
       ])
     },
   )
