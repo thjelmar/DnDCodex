@@ -828,7 +828,7 @@ function PinPicker({
             results.map((e) => (
               <button key={e.id} className="run-pinpick-opt" onClick={() => { onPin(e.kind, e.id); setQ('') }}>
                 <Icon name={KIND_ICON[e.kind]} size={14} style={{ verticalAlign: '-2px' }} /> {e.name}
-                {e.sub && <span className="faint" style={{ fontSize: 11 }}> · {e.sub}</span>}
+                {e.sub && <span className="faint" style={{ fontSize: 'var(--t-small, 11px)' }}> · {e.sub}</span>}
               </button>
             ))
           )}

@@ -3086,6 +3086,9 @@ kbd {
 /* Number field with visible ▲▼ steppers + scroll-to-adjust (NumberField.tsx).
    The default (steppered) variant fills its container; the bare variant keeps its
    input's own width (for dense/centered fields like the combat tracker). */
+/* Phones show minus and plus instead of the arrows (T-286, at the end of this file). */
+.numfield-sign { display: none; }
+
 /* The numfield is the bordered box; the input is borderless and flexes inside it,
    with the steppers as a real flex-column sibling (NOT an absolute overlay — Safari
    fails to size flex children of an absolutely-positioned box, hiding the arrows). */
@@ -6680,3 +6683,182 @@ button.t2-atk-hit { min-width: 0; }
 .bm-floor-row { display: flex; gap: 6px; align-items: center; }
 .bm-floor-row .input { flex: 1 1 120px; min-width: 0; min-height: 44px; }
 .bm-studio.expanded > .bm-floors { flex: none; margin: calc(6px + var(--sat)) calc(8px + var(--sar)) 6px calc(8px + var(--sal)); }
+
+/* T-286 (phone revamp stage 2): on a phone, buttons, tabs, filter pills, color dots and check
+   boxes are 44px or more, and no text is under 12px. A computer and a full-size tablet keep the
+   sizes above. The battle map's sideways tool column waits for stage 3 (T-287). */
+@media (max-width: 820px), (pointer: coarse) and (max-height: 500px) {
+  /* Every button, at zero specificity so a rule that needs its own size still wins. */
+  :where(button:not(.worldmap-pin, .bm-link, .numfield-step, .bm-tool, .swatch, .worldmap-swatch, .demo-banner-exit)) { min-height: 44px; min-width: 44px; }
+  .btn, .input:not(textarea), .select { min-height: 44px; }
+  .btn { min-width: 44px; }
+  .seg-filter button, .dice-mode button, .bm-seg button, .bm-item, .bm-row-main, .bm-tabs button, .bm-group-toggle,
+  .bm-card-foot .bm-btn, .bm-init, .nb-chip, .lore-chip, .bm-kchip, .bm-turns-next { min-height: 44px; min-width: 44px; }
+  .bm-btn, .bm-btn.bm-sq, .bm-studio.phone .tabletop-zoom .btn, .session-header .bm-btn.bm-sq { min-height: 44px; min-width: 44px; }
+  .bm-icon-btn { width: 44px; height: 44px; }
+  .camp-actions .btn, .rte-btn, .rte-toolbar-player .rte-btn { min-height: 44px; min-width: 44px; }
+  .numfield-input { min-width: 44px; }
+  .bm-top .bm-name { height: 44px; }
+  /* Edit walls: the last row wraps its long button so Done stays in the box, and a tall bar scrolls. */
+  [data-testid='wall-edit-bar'] > .row:has([data-testid='we-done']) > .btn.ghost { flex: 1; min-width: 0; white-space: normal; }
+  .bm-studio .bm-flyout { max-height: calc(100% - 20px); overflow: auto; }
+  .tag-input { min-height: 44px; }
+  .bm-studio.phone .bm-tabs button, .nc-chip, .pl-me-adj .btn, .tap-roll { min-height: 44px; min-width: 44px; }
+  .bm-filter { height: 44px; }
+  /* Six ability rolls in a row are too narrow to tap, so they go three to a row. */
+  .cv-abilities { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .battlemap-drawbar .seg-filter[aria-label='What to draw'] button { min-width: 44px; }
+  .input:not(textarea) { min-width: 44px; }
+  .bm-turns { bottom: calc(76px + var(--sab)); }
+  /* Run mode: the session picker and title row stay on screen. */
+  .run-header .run-session-pick { max-width: 100%; min-width: 0; }
+  .run-session-title { flex-wrap: wrap; }
+
+  /* Tabs and pills that are links. */
+  .subtabs a, .subpills a, a.tag-label, button.tag-label { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; }
+
+  /* Check boxes and radio buttons: a bigger box, and the whole label is the target. */
+  input[type='checkbox'], input[type='radio'] { width: 22px; height: 22px; flex: none; }
+  :where(label:has(input[type='checkbox'], input[type='radio'])) { display: inline-flex; align-items: center; gap: 6px; }
+  label:has(> input[type='checkbox'], > input[type='radio']) { min-height: 44px; min-width: 44px; }
+  input[type='color'] { min-width: 44px; min-height: 44px; }
+  .swatch-custom input[type='color'] { min-width: 0; min-height: 0; }
+
+  /* Color dots: a 44px target around a dot of about the same look as before. */
+  .swatch-row { flex-wrap: wrap; gap: 2px; }
+  .swatch { width: 44px; height: 44px; border: 0; background: radial-gradient(circle, var(--sw) 12px, var(--border) 12.5px 14px, transparent 14.5px); }
+  .swatch.active { box-shadow: none; background: radial-gradient(circle, var(--sw) 12px, var(--text) 12.5px 14.5px, var(--sw) 15px 17px, transparent 17.5px); }
+  .swatch.swatch-custom { border: 8px solid transparent; background: var(--sw, conic-gradient(red, yellow, lime, aqua, blue, magenta, red)) border-box; }
+  .swatch.swatch-custom.active { box-shadow: 0 0 0 2px var(--text); }
+  .worldmap-swatch { width: 44px; height: 44px; }
+
+  /* Number fields: large minus and plus beside the number (NumberField.tsx). */
+  .numfield-steppers { display: contents; }
+  .numfield-step { flex: 0 0 44px; min-height: 44px; font-size: 20px; }
+  .numfield-step:first-child { order: 1; border: 0; border-left: 1px solid var(--border); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
+  .numfield-step:last-child { order: -1; border-right: 1px solid var(--border); border-radius: var(--radius-sm) 0 0 var(--radius-sm); }
+  .numfield-arrow { display: none; }
+  .numfield-sign { display: inline; }
+  .numfield:not(.numfield--bare) { min-width: 132px; }
+  .numfield:not(.numfield--bare) .numfield-input { text-align: center; padding-left: 4px; padding-right: 4px; }
+  /* Narrow boxes: the number on top, minus and plus under it. */
+  .numfield.combat-add-num:not(.numfield--bare), .char-sheet .numfield.char-ability-score, .char-sheet .numfield.char-num,
+  .char-sheet .numfield.char-lvl, .char-coins .numfield.char-num, .combat-addform .numfield.combat-add-num,
+  .numfield.combat-init-f:not(.numfield--bare), .numfield.combat-hp-f:not(.numfield--bare) { display: inline-flex; flex-wrap: wrap; width: 90px; min-width: 90px; }
+  :is(.combat-add-num, .char-ability-score, .char-num, .char-lvl, .combat-init-f, .combat-hp-f):not(.numfield--bare) .numfield-input { order: -2; flex: 1 0 100%; min-height: 44px; border-bottom: 1px solid var(--border); }
+  :is(.combat-add-num, .char-ability-score, .char-num, .char-lvl, .combat-init-f, .combat-hp-f) .numfield-step { flex: 1 1 44px; }
+
+  /* Battle map hints keep clear of the zoom buttons and each other. */
+  .bm-studio.land .bm-hint { top: calc(8px + var(--sat)); bottom: auto; left: 10px; transform: none; white-space: normal; border-radius: 14px; max-width: calc(100% - 20px); }
+  .bm-studio.expanded.land .bm-hint { max-width: max(160px, calc(100% - 340px)); }
+
+  /* Small text. The list is every rule above that sets a smaller size. */
+  :where(small) { font-size: max(12px, 0.85em); }
+  .notif-badge,
+  .notif-item-sub,
+  .sidebar-heading,
+  .ticket-link .ticket-num,
+  .ticket-chip,
+  .stage-labels,
+  .roadmap-src,
+  .loc-gen-field label.faint,
+  .loc-gen-list label.faint,
+  .monthcal-dow,
+  .shared-kind,
+  .shared-pill,
+  .pushchanges-head,
+  .pushchanges-sectag,
+  .handout-badge,
+  .run-ho-state,
+  .handout-rail-cap,
+  .sb-ab-label,
+  .sb-ab-legend,
+  .sb-view-spoiler,
+  .sb-ab-prof,
+  .sb-spoiler-toggle,
+  kbd,
+  .combat-pc-tag,
+  .combat-cond-chip,
+  .combat-cond-add,
+  .recap-date,
+  .recap-src,
+  .loot-coin-label,
+  .loot-head span,
+  .run-badge,
+  .run-play-sub,
+  .gen-badge,
+  .timeline-thread,
+  .char-vital-label,
+  .char-skill-ab,
+  .char-coin > span,
+  .char-rarity,
+  .cv-stat span,
+  .cv-ab-label,
+  .cv-item-tag,
+  .t2-atk-note,
+  .t2-slot,
+  .t2-spell-lvl,
+  .t2-spell-tag,
+  .t2-badge,
+  .changelog-tag,
+  .new-template-group,
+  .new-template-desc,
+  .battlemap-live-pill,
+  .battlemap-token-preset-label,
+  .token-status-cond,
+  .home-badge,
+  .voice-roster-label,
+  .voice-rec,
+  .voice-av-fallback,
+  .duel-eyebrow,
+  .duel-chip,
+  .duel-die-label,
+  .duel-move .tag,
+  .ov-avatars .ov-avatar,
+  .library-status,
+  .bm-sq-lbl,
+  .bm-menu-title,
+  .bm-presets-head,
+  .bm-tool-lbl,
+  .bm-group-title,
+  .bm-kchip small,
+  .bm-card-speed,
+  .bm-pill,
+  .bm-turns-round small,
+  .bm-chip,
+  .bm-init,
+  .bm-tag,
+  .bm-studio.expanded.land .bm-tool-lbl,
+  .bm-rail .bm-tool-lbl,
+  .bm-badge,
+  .demo-banner,
+  .demo-banner-exit,
+  .il-stack b,
+  .il-name small,
+  .il-hp,
+  .il-cond,
+  .bm-terrain-pill,
+  .pl-me-stat small,
+  .demo-ctl-lbl,
+  .player-live-board.expanded.pl-fs-rail .player-live-bar .btn.ghost,
+  .player-live-board.expanded.pl-fs-rail .player-live-bar .bm-tool-lbl,
+  .note-card::before,
+  .nb-chip em,
+  .nb-group-title,
+  .nb-item-meta,
+  .nb-side-title,
+  .tag-label.small,
+  .roll-tag,
+  .camp-name small,
+  .camp-count,
+  .role-chip,
+  .cv-ab-save.tap-roll { font-size: 12px; }
+  .notif-badge { min-width: 18px; height: 18px; line-height: 18px; }
+  :root { --t-small: 12px; }
+}
+
+/* T-286: the taller buttons push the session header down, so the demo panel starts lower. */
+@media (max-width: 760px) and (max-height: 420px) { section.demo-ctl .demo-ctl-body { --dc-top: 158px; } }
+
+/* T-286: a touch screen has no keyboard, so Search doesn't list keys. */
+@media (pointer: coarse) { .search-keys { display: none; } }

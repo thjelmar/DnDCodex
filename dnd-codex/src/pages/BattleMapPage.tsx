@@ -1765,7 +1765,7 @@ export function SceneEditor({
                   />
                 </label>
                 <div className="field">
-                  <span className="faint" style={{ fontSize: 11 }}>Token image (optional — overrides the emoji)</span>
+                  <span className="faint" style={{ fontSize: 'var(--t-small, 11px)' }}>Token image (optional — overrides the emoji)</span>
                   <EntityImage
                     campaignId={scene.campaignId}
                     imageId={current.imageId ?? null}
@@ -1774,7 +1774,7 @@ export function SceneEditor({
                   />
                 </div>
                 {live.colorFor(current) !== current.color && (
-                  <span className="faint" style={{ fontSize: 11 }}>
+                  <span className="faint" style={{ fontSize: 'var(--t-small, 11px)' }}>
                     Shown in {live.members.find((m) => m.userId === current.controlledBy)?.displayName ?? 'the player'}’s color while they control it.
                   </span>
                 )}
@@ -1810,7 +1810,7 @@ export function SceneEditor({
                       ))}
                     </select>
                     {live.members.length === 0 && (
-                      <span className="faint" style={{ fontSize: 11 }}>Players appear here once they join with your invite code.</span>
+                      <span className="faint" style={{ fontSize: 'var(--t-small, 11px)' }}>Players appear here once they join with your invite code.</span>
                     )}
                   </label>
                 )}
@@ -3266,7 +3266,7 @@ export function SceneEditor({
                 </button>
               </div>
             )}
-            {hintOn && !iw.error && tool === 'select' && !preview && !aligning && (
+            {hintOn && !rotateHint && !iw.error && tool === 'select' && !preview && !aligning && (
               <div className="bm-hint">{isPhone ? 'Drag a token to move it. Pinch to zoom.' : 'Drag tokens to move. Arrow keys nudge.'}</div>
             )}
             {(live.error || iw.error) && (
@@ -3695,7 +3695,7 @@ function TokenCombatControl({
       </div>
       <ConditionPicker value={combatant.conditions} onChange={onConditions} />
       {ally ? (
-        <span className="faint" style={{ fontSize: 11 }}>Players see its HP (party ally).</span>
+        <span className="faint" style={{ fontSize: 'var(--t-small, 11px)' }}>Players see its HP (party ally).</span>
       ) : (
         <label className="battlemap-check" title="Players see this token's real HP, like a party ally">
           <input type="checkbox" checked={token.friendly === true} onChange={(e) => onFriendly(e.target.checked)} />

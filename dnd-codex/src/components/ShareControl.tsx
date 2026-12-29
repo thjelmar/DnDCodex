@@ -233,7 +233,7 @@ export function ShareControl({
                   }}
                 />
                 <span>{s.label}</span>
-                {!present.has(s.key) && <span className="faint" style={{ fontSize: 11 }}>(empty)</span>}
+                {!present.has(s.key) && <span className="faint" style={{ fontSize: 'var(--t-small, 11px)' }}>(empty)</span>}
               </label>
             ))}
           </div>

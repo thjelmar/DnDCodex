@@ -557,7 +557,7 @@ export function DdbImport({ existing, onImported }: { existing?: CharacterSheet[
           </button>
         )}
       </div>
-      <div className="faint" style={{ fontSize: 11.5 }}>
+      <div className="faint" style={{ fontSize: 'var(--t-small, 11.5px)' }}>
         Experimental · read-only · public characters only · verify AC after import.
         {existing?.lastImportedAt && ` Last imported ${new Date(existing.lastImportedAt).toLocaleDateString()}.`}
       </div>

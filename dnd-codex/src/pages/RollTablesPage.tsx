@@ -187,7 +187,7 @@ function RollTableEditor({ table, onDelete }: { table: RollTable; onDelete: () =
         <div className="row wrap" style={{ gap: 6, marginBottom: 20 }}>
           <span className="faint" style={{ fontSize: 12 }}>Recent:</span>
           {history.map((h, i) => (
-            <span key={i} className="tag" style={{ fontSize: 11 }}>
+            <span key={i} className="tag" style={{ fontSize: 'var(--t-small, 11px)' }}>
               {h.roll}: {h.entry.text.slice(0, 24) || '—'}
             </span>
           ))}

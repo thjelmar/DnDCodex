@@ -195,7 +195,7 @@ export function EncountersPage() {
                   <div key={c.id} className="row between" style={{ gap: 8, alignItems: 'center' }}>
                     <div style={{ minWidth: 0 }}>
                       <div className="title" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.name}</div>
-                      <div className="faint" style={{ fontSize: 11 }}>CR {crLabel(c.cr)} · {crToXp(c.cr).toLocaleString()} XP</div>
+                      <div className="faint" style={{ fontSize: 'var(--t-small, 11px)' }}>CR {crLabel(c.cr)} · {crToXp(c.cr).toLocaleString()} XP</div>
                     </div>
                     <div className="row" style={{ gap: 4, alignItems: 'center' }}>
                       <button className="btn ghost small" onClick={() => setCount(c.id, c.count - 1)} aria-label="One fewer">−</button>
@@ -223,7 +223,7 @@ export function EncountersPage() {
                       <button onClick={() => load(e.id)}
                         style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'inherit', textAlign: 'left', minWidth: 0, padding: 2, flex: 1 }}>
                         <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: editingId === e.id ? 700 : 400 }}>{e.name}</div>
-                        <div className="faint" style={{ fontSize: 11 }}>
+                        <div className="faint" style={{ fontSize: 'var(--t-small, 11px)' }}>
                           <span style={{ color: camp?.color }}>●</span> {camp?.name ?? 'Unknown'} · {e.combatants.reduce((n, c) => n + c.count, 0)} creatures
                         </div>
                       </button>
@@ -253,7 +253,7 @@ export function EncountersPage() {
 function BudgetPill({ label, value }: { label: string; value: number }) {
   return (
     <div style={{ textAlign: 'center', flex: 1 }}>
-      <div className="faint" style={{ fontSize: 11 }}>{label}</div>
+      <div className="faint" style={{ fontSize: 'var(--t-small, 11px)' }}>{label}</div>
       <div style={{ fontWeight: 600 }}>{value.toLocaleString()}</div>
     </div>
   )
@@ -298,7 +298,7 @@ function MonsterBrowser({ onAdd }: { onAdd: (m: Monster) => void }) {
               <div className="title" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {m.name}
               </div>
-              <div className="faint" style={{ fontSize: 11 }}>{m.size} {m.type} · CR {crLabel(m.cr)} · {crToXp(m.cr).toLocaleString()} XP</div>
+              <div className="faint" style={{ fontSize: 'var(--t-small, 11px)' }}>{m.size} {m.type} · CR {crLabel(m.cr)} · {crToXp(m.cr).toLocaleString()} XP</div>
             </div>
             <button className="btn small" onClick={() => onAdd(m)}>Add</button>
           </div>

@@ -267,7 +267,7 @@ function SyncStatusLine() {
   return (
     <div
       className="row sync-line"
-      style={{ gap: 6, alignItems: 'center', fontSize: 11.5, color, padding: '2px 2px 0', minWidth: 0 }}
+      style={{ gap: 6, alignItems: 'center', fontSize: 'var(--t-small, 11.5px)', color, padding: '2px 2px 0', minWidth: 0 }}
       title={status.error ?? undefined}
     >
       <Icon name={icon} size={13} color="currentColor" />
