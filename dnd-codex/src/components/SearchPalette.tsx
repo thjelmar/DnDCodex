@@ -104,8 +104,11 @@ export function SearchPalette({ open, onClose }: { open: boolean; onClose: () =>
         <div ref={listRef} style={{ maxHeight: 420, overflowY: 'auto' }}>
           {query.trim() === '' ? (
             <div className="faint" style={{ padding: 20, fontSize: 13 }}>
-              Type to search everything. <kbd>↑</kbd> <kbd>↓</kbd> to navigate,{' '}
+              Type to search everything.{" "}
+              <span className="search-keys">
+                <kbd>↑</kbd> <kbd>↓</kbd> to navigate,{' '}
               <kbd>↵</kbd> to open, <kbd>Esc</kbd> to close.
+              </span>
             </div>
           ) : grouped.length === 0 ? (
             <div className="faint" style={{ padding: 20 }}>
@@ -135,7 +138,7 @@ export function SearchPalette({ open, onClose }: { open: boolean; onClose: () =>
                     <span style={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {r.title}
                     </span>
-                    <span className="faint row" style={{ fontSize: 11, whiteSpace: 'nowrap', gap: 6 }}>
+                    <span className="faint row" style={{ fontSize: 'var(--t-small, 11px)', whiteSpace: 'nowrap', gap: 6 }}>
                       {r.tag && <TagLabel tag={r.tag} size="small" />}
                       {r.subtitle}
                     </span>

@@ -248,7 +248,7 @@ export function ImageCropDialog({
                 />
                 <circle r={PREVIEW_R} fill="none" stroke={TOKEN_COLORS[1]} strokeWidth={tokenRingWidth(PREVIEW_R)} />
               </svg>
-              <span className="faint" style={{ fontSize: 11 }}>On the map</span>
+              <span className="faint" style={{ fontSize: 'var(--t-small, 11px)' }}>On the map</span>
             </div>
           )}
           <label className="crop-zoom">

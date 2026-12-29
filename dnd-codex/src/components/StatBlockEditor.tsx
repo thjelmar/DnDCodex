@@ -449,7 +449,7 @@ export function StatBlockView({
 
       {showReferences && (block.referenceLinks?.length ?? 0) > 0 && (
         <div className="sb-section sb-references">
-          <div className="sb-section-title">References <span className="faint" style={{ fontWeight: 400, fontSize: 11 }}>· DM only</span></div>
+          <div className="sb-section-title">References <span className="faint" style={{ fontWeight: 400, fontSize: 'var(--t-small, 11px)' }}>· DM only</span></div>
           {block.referenceLinks!.map((r) => {
             // Reference links can come from a backup import, so only an
             // http(s) URL becomes a clickable href (security audit N6).

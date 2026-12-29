@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 
 // A number input with scroll-to-adjust while focused (like D&D Beyond's HP box)
-// and, by default, clear ▲▼ steppers (the native spinner is tiny and its
+// and, by default, clear ▲▼ steppers (large − and + on a phone, T-286; the native spinner is tiny and its
 // click-top/click-bottom behavior is easy to miss). Pass `steppers={false}` for
 // dense/centered fields where the buttons don't fit — scrolling and the arrow
 // keys still adjust the value.
@@ -89,8 +89,8 @@ export function NumberField({
       {steppers && (
         <span className="numfield-steppers" aria-hidden>
           {/* preventDefault on mousedown keeps focus in the input (no stray blur-commit). */}
-          <button type="button" tabIndex={-1} className="numfield-step" onMouseDown={(e) => e.preventDefault()} onClick={() => bump(1)}>▲</button>
-          <button type="button" tabIndex={-1} className="numfield-step" onMouseDown={(e) => e.preventDefault()} onClick={() => bump(-1)}>▼</button>
+          <button type="button" tabIndex={-1} className="numfield-step" onMouseDown={(e) => e.preventDefault()} onClick={() => bump(1)}><span className="numfield-arrow">▲</span><span className="numfield-sign">+</span></button>
+          <button type="button" tabIndex={-1} className="numfield-step" onMouseDown={(e) => e.preventDefault()} onClick={() => bump(-1)}><span className="numfield-arrow">▼</span><span className="numfield-sign">−</span></button>
         </span>
       )}
     </div>

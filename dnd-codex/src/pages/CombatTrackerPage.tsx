@@ -90,7 +90,7 @@ export function CombatTrackerPage() {
         {state.active ? (
           <>
             <div className="combat-round">
-              <span className="faint" style={{ fontSize: 11 }}>Round</span>
+              <span className="faint" style={{ fontSize: 'var(--t-small, 11px)' }}>Round</span>
               <strong style={{ fontSize: 20 }}>{state.round}</strong>
             </div>
             <button className="btn ghost small" onClick={() => step(-1)} title="Previous turn">
@@ -211,7 +211,7 @@ function NpcPicker({
             <div key={npc.id} className="row between" style={{ gap: 8, alignItems: 'center' }}>
               <div style={{ minWidth: 0 }}>
                 <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{npc.name}</div>
-                <div className="faint" style={{ fontSize: 11 }}>
+                <div className="faint" style={{ fontSize: 'var(--t-small, 11px)' }}>
                   {npc.statBlockData ? `HP ${parseLeadingInt(npc.statBlockData.hp) ?? '—'} · AC ${parseLeadingInt(npc.statBlockData.ac) ?? '—'}` : 'No stat block'}
                 </div>
               </div>

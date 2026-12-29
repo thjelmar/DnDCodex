@@ -364,9 +364,9 @@ export function ThoughtMap({ graph, config }: { graph: CampaignGraph | undefined
 
       {groupLegend.length > 0 && (
         <div className="row wrap" style={{ gap: 10, marginBottom: 10, alignItems: 'center' }}>
-          <span className="faint" style={{ fontSize: 11 }}>Families:</span>
+          <span className="faint" style={{ fontSize: 'var(--t-small, 11px)' }}>Families:</span>
           {groupLegend.map((g) => (
-            <span key={g.id} className="row" style={{ gap: 5, alignItems: 'center', fontSize: 11.5, color: 'var(--text-dim)' }}>
+            <span key={g.id} className="row" style={{ gap: 5, alignItems: 'center', fontSize: 'var(--t-small, 11.5px)', color: 'var(--text-dim)' }}>
               <span aria-hidden style={{ width: 10, height: 10, borderRadius: '50%', background: g.color, display: 'inline-block' }} />
               {g.name}
             </span>
@@ -445,7 +445,7 @@ export function ThoughtMap({ graph, config }: { graph: CampaignGraph | undefined
                         y={my}
                         textAnchor="middle"
                         dy={-3}
-                        style={{ fontSize: 9, fill: 'var(--text-dim)', paintOrder: 'stroke', stroke: 'var(--bg-elev)', strokeWidth: 3 }}
+                        style={{ fontSize: 'var(--t-small, 9px)', fill: 'var(--text-dim)', paintOrder: 'stroke', stroke: 'var(--bg-elev)', strokeWidth: 3 }}
                       >
                         {e.label}
                       </text>
@@ -487,7 +487,7 @@ export function ThoughtMap({ graph, config }: { graph: CampaignGraph | undefined
                       textAnchor="middle"
                       y={r + 13}
                       style={{
-                        fontSize: 11,
+                        fontSize: 'var(--t-small, 11px)',
                         fontWeight: isSel ? 600 : 400,
                         fill: 'var(--text)',
                         paintOrder: 'stroke',
@@ -504,7 +504,7 @@ export function ThoughtMap({ graph, config }: { graph: CampaignGraph | undefined
             </g>
           </svg>
 
-          <div className="faint" style={{ position: 'absolute', left: 10, bottom: 8, fontSize: 11, pointerEvents: 'none' }}>
+          <div className="faint" style={{ position: 'absolute', left: 10, bottom: 8, fontSize: 'var(--t-small, 11px)', pointerEvents: 'none' }}>
             Drag to pan · scroll to zoom · drop a bubble onto another to link them · click to focus
           </div>
         </div>
@@ -734,7 +734,7 @@ function NodePanel({
               onClick={() => onPick(other!.key)}
               style={{ background: 'none', border: 'none', textAlign: 'left', cursor: 'pointer', color: 'var(--text)', padding: 0, minWidth: 0 }}
             >
-              <span className="faint" style={{ fontSize: 11 }}>
+              <span className="faint" style={{ fontSize: 'var(--t-small, 11px)' }}>
                 {edge.label}
                 {edge.derived && <span title="Inferred from this entry's fields"> · auto</span>}
               </span>

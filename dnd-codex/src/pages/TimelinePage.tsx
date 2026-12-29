@@ -123,7 +123,7 @@ export function TimelinePage() {
                   <span className="timeline-dot sm" style={{ background: t.color }} />
                   <span style={{ flex: 1, textAlign: 'left' }}>
                     {t.name}
-                    <span className="timeline-status" style={{ color: STATUS_META[t.status].color, display: 'block', fontSize: 11 }}>{STATUS_META[t.status].label}</span>
+                    <span className="timeline-status" style={{ color: STATUS_META[t.status].color, display: 'block', fontSize: 'var(--t-small, 11px)' }}>{STATUS_META[t.status].label}</span>
                   </span>
                   <span className="faint">{n}</span>
                 </button>

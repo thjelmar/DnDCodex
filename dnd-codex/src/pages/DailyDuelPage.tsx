@@ -242,7 +242,7 @@ function BattleLog({ log }: { log: LogEntry[] }) {
     <div style={{ display: 'grid', gap: 10 }}>
       {rounds.map((r) => (
         <div key={r.round}>
-          <div className="faint" style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.06em', textTransform: 'uppercase', marginBottom: 4 }}>
+          <div className="faint" style={{ fontSize: 'var(--t-small, 11px)', fontWeight: 700, letterSpacing: '.06em', textTransform: 'uppercase', marginBottom: 4 }}>
             Round {r.round}
           </div>
           <div style={{ display: 'grid', gap: 4 }}>
@@ -272,7 +272,7 @@ function BattleLog({ log }: { log: LogEntry[] }) {
                   <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
                     <strong>{e.who}</strong>
                     <span>used {e.attack}</span>
-                    <span style={{ background: chip.bg, color: chip.fg, borderRadius: 4, padding: '0 6px', fontSize: 11, fontWeight: 700 }}>
+                    <span style={{ background: chip.bg, color: chip.fg, borderRadius: 4, padding: '0 6px', fontSize: 'var(--t-small, 11px)', fontWeight: 700 }}>
                       {chip.label}
                     </span>
                     {hit && (

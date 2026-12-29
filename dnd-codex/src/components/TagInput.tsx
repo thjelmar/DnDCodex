@@ -74,6 +74,7 @@ export function TagInput({
         </TagLabel>
       ))}
       <input
+        className="tag-input"
         value={draft}
         list={listId}
         placeholder={tags.length ? 'Add tag…' : 'Add tags (Enter or comma)…'}

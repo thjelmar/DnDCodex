@@ -180,7 +180,7 @@ export function PlayersPanel({ campaign }: { campaign: { id: string; name: strin
                   <><Icon name="link" size={13} color="inherit" /> Copy invite link</>
                 )}
               </button>
-              <div className="faint" style={{ fontSize: 11, textAlign: 'center', margin: '10px 0 6px' }}>
+              <div className="faint" style={{ fontSize: 'var(--t-small, 11px)', textAlign: 'center', margin: '10px 0 6px' }}>
                 or share the code
               </div>
               <div className="row" style={{ gap: 8, alignItems: 'center' }}>
@@ -358,7 +358,7 @@ function MemberList({
                   {m.displayName}
                 </div>
                 {m.joinedAt && (
-                  <div className="faint" style={{ fontSize: 11 }} title={formatDate(m.joinedAt)}>
+                  <div className="faint" style={{ fontSize: 'var(--t-small, 11px)' }} title={formatDate(m.joinedAt)}>
                     Joined {relativeTime(m.joinedAt)}
                   </div>
                 )}
@@ -373,7 +373,7 @@ function MemberList({
                     {ch.name}{sharedClassLine(ch) ? ` · ${sharedClassLine(ch)}` : ''} — view sheet
                   </button>
                 ) : (
-                  <div className="faint" data-testid="member-no-character" style={{ fontSize: 11 }}>No character shared yet</div>
+                  <div className="faint" data-testid="member-no-character" style={{ fontSize: 'var(--t-small, 11px)' }}>No character shared yet</div>
                 )}
               </div>
               {canRemove && (

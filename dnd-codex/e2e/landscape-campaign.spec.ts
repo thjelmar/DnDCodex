@@ -34,9 +34,9 @@ const headHeight = (page: Page) => page.evaluate(() => Math.round(document.query
 
 for (const size of LANDSCAPE) {
   test.describe(`${size.width}x${size.height} landscape`, () => {
-    test('the campaign header is one 38px row with every destination reachable', async ({ page }) => {
+    test('the campaign header is one 44px row with every destination reachable', async ({ page }) => {
       await openDemo(page, size, `campaign/${CAMPAIGN}/npcs`)
-      expect(await headHeight(page)).toBeLessThanOrEqual(40)
+      expect(await headHeight(page)).toBeLessThanOrEqual(44) // 44px buttons (T-286)
       // The way home is the logo in the top bar (T-269).
       const all = page.locator('.topbar-brand')
       const b = (await all.boundingBox())!
@@ -49,7 +49,7 @@ for (const size of LANDSCAPE) {
       expect(run.height).toBeGreaterThanOrEqual(37.5)
       // The space above the page content: banner, 45px bar (T-285) and header stay well under a quarter of the screen.
       const above = await page.evaluate(() => document.querySelector('.camp-head')!.getBoundingClientRect().bottom)
-      expect(above).toBeLessThanOrEqual(24 + 45 + 8 + 40 + 2)
+      expect(above).toBeLessThanOrEqual(24 + 45 + 8 + 44 + 2)
       await noSideScroll(page)
       await all.click()
       await expect(page).toHaveURL(/#\/$/)

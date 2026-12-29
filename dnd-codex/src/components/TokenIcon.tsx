@@ -87,7 +87,7 @@ export function TokenIconPicker({
             ))}
             {shown.length === 0 && <span className="faint">No icons match.</span>}
           </div>
-          <div className="faint" style={{ fontSize: 11 }}>
+          <div className="faint" style={{ fontSize: 'var(--t-small, 11px)' }}>
             Icons from <Link to="/credits">game-icons.net</Link> (CC BY 3.0).
           </div>
         </div>
