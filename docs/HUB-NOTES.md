@@ -101,6 +101,16 @@ instead of in Claude's memory. Keep this file short.
 - Open follow-ups: T-321 (flaky phone test), T-322 (development server open to the
   network), T-323 (blank page after a deploy). `site/` keeps 5 audit findings.
 
+## v1.5.3 released (2026-12-30)
+
+- `main` is `8df2c63`, tag `v1.5.3` (local tag). Shipped T-323: a missing file
+  under `/assets/` answers 404, so a browser no longer keeps the app page under
+  a file address during a release (PR #377). No What's New entry.
+- Checks: typecheck, build, 194 script tests, e2e 1478 passed, 23 skipped, 1
+  failed: known flake T-318 (`battlemap-phone.spec.ts:253`), passed 2 of 4 alone.
+  No deeper audit (no case applied). Checked live: 404 for a missing file.
+- Open: T-321, T-322, T-324.
+
 ## Next
 
 - Check on the live site with a second account: **Remove** and **New invite
