@@ -48,9 +48,11 @@ const selectOwn = async (page: Page) => {
 }
 
 for (const size of SIZES) {
-  test.describe(`player token card, ${size.n}`, () => {
+  test.describe(`player token card, ${size.n}`, { tag: size.n === 'desktop' ? '@not-phone' : [] }, () => {
     test.use({ isMobile: size.touch, hasTouch: size.touch })
     test('stays in view in the middle and in every corner, chips open', async ({ page }) => {
+      // Over 160 key presses: 16 to 32 seconds on the iPhone profile (T-312).
+      test.slow()
       await page.setViewportSize({ width: size.w, height: size.h })
       await joinDemo(page)
       await selectOwn(page)
@@ -85,7 +87,7 @@ test.describe('player token card in full screen', () => {
 
 test.describe('DM token card', () => {
   for (const size of SIZES) {
-    test(`condition list stays in view (${size.n})`, async ({ page }) => {
+    test(`condition list stays in view (${size.n})`, { tag: size.n === 'desktop' ? '@not-phone' : [] }, async ({ page }) => {
       await page.setViewportSize({ width: size.w, height: size.h })
       await page.addInitScript(() => sessionStorage.setItem('codex-demo', '1'))
       await page.goto('/#/campaign/demo-campaign-0001/battlemap')

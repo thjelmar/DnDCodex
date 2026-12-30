@@ -118,7 +118,7 @@ test('portrait phone and a touch tablet keep one Overview column and the old hea
   expect(await columnCount(page)).toBe(1)
 })
 
-test.describe('desktop', () => {
+test.describe('desktop', { tag: '@not-phone' }, () => {
   test.use({ isMobile: false, hasTouch: false })
   test('keeps the span layout', async ({ page }) => {
     await openDemo(page, { width: 1024, height: 768 }, `campaign/${CAMPAIGN}`)

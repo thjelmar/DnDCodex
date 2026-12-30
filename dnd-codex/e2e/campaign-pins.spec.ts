@@ -15,7 +15,7 @@ declare global {
 
 const campaign = (id: string, over: Partial<Campaign> = {}) => ({ id, archived: false, ...over }) as Campaign
 
-test.describe('pin rules', () => {
+test.describe('pin rules', { tag: '@not-phone' }, () => {
   test('one pin per kind: a new one replaces it, the same one again unpins', () => {
     let pins = togglePin(undefined, 'dm', 'a')
     pins = togglePin(pins, 'player', 'p')
@@ -36,7 +36,8 @@ test.describe('pin rules', () => {
 
 async function seed(page: Page): Promise<void> {
   await page.addInitScript(() => {
-    window.__load = (p: string) => import(/* @vite-ignore */ p)
+    // Absolute address: mobile WebKit can't resolve a root path from an injected script (T-312).
+    window.__load = (p: string) => import(/* @vite-ignore */ new URL(p, location.origin).href)
   })
   await page.goto('/#/')
   await expect(page.getByRole('button', { name: 'Start a campaign' })).toBeVisible()
@@ -54,7 +55,7 @@ const outbox = (page: Page) =>
     return (await db.pendingGlobal.toArray()).length
   })
 
-test.describe('pinned campaigns on desktop', () => {
+test.describe('pinned campaigns on desktop', { tag: '@not-phone' }, () => {
   test.use({ viewport: { width: 1280, height: 900 } })
 
   test('pin from Home, replace, survive a reload, show once when open, and drop off when archived or deleted', async ({ page, supabaseRequests }) => {
@@ -149,7 +150,7 @@ const openCampaign = (page: Page, name: string) =>
   }, name)
 
 for (const phone of [false, true]) {
-  test.describe(`pin from inside a campaign (${phone ? 'phone menu' : 'desktop sidebar'})`, () => {
+  test.describe(`pin from inside a campaign (${phone ? 'phone menu' : 'desktop sidebar'})`, { tag: phone ? [] : '@not-phone' }, () => {
     test.use(phone ? { viewport: { width: 375, height: 812 }, hasTouch: true } : { viewport: { width: 1280, height: 900 } })
 
     for (const [name, slot, kind] of [['Alpha Keep', 'dm', 'DM'], ['Gamma Road', 'player', 'player']] as const) {
@@ -181,6 +182,9 @@ for (const phone of [false, true]) {
 test.describe('switching campaigns', () => {
   test('groups what you run and play, and Home matches', async ({ page }) => {
     await seed(page)
+    // A phone keeps the menu closed until you open it (T-312).
+    const openMenu = page.getByRole('button', { name: 'Open menu' })
+    if (await openMenu.isVisible()) await openMenu.click()
     await page.getByRole('button', { name: 'Switch campaign' }).click()
     const picker = page.getByRole('dialog', { name: 'Switch campaign' })
     await expect(picker.getByRole('heading', { level: 3 })).toHaveText(['You run', 'You play in'])
@@ -197,7 +201,8 @@ test.describe('switching campaigns', () => {
 
   test('someone who only plays gets no Game Master tools', async ({ page }) => {
     await page.addInitScript(() => {
-      window.__load = (p: string) => import(/* @vite-ignore */ p)
+      // Absolute address: mobile WebKit can't resolve a root path from an injected script (T-312).
+      window.__load = (p: string) => import(/* @vite-ignore */ new URL(p, location.origin).href)
     })
     await page.goto('/#/')
     const sidebar = page.locator('.sidebar')

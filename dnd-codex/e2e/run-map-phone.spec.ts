@@ -118,7 +118,7 @@ test('with a notch, the Run map controls stay inside the safe areas', async ({ p
   expect(r.zoom!.right).toBeLessThanOrEqual(r.vw - 47)
 })
 
-test('a tablet gets the desktop Run layout: a full-width map and a drawer panel (T-98)', async ({ page }) => {
+test('a tablet gets the desktop Run layout: a full-width map and a drawer panel (T-98)', { tag: '@not-phone' }, async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 768 })
   await page.addInitScript(() => sessionStorage.setItem('codex-demo', '1'))
   await page.goto(`/#/run/${CAMPAIGN}`)

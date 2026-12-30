@@ -28,6 +28,18 @@ it.
 | `overview-layout-sync.spec.ts` | The saved layout reaches `user_records` as one record, Reset sends a tombstone, and a layout from another device is pulled. | A local Supabase stack. Skipped in `npm run e2e`; run with `npm run e2e:live`. |
 | `sync-repair.spec.ts` | Sync delete (a deleted record must not come back) and Repair sync (restores a missing live record). | A local Supabase stack. Skipped in `npm run e2e`; run with `npm run e2e:live`. |
 
+## Phone profiles
+
+The `iphone` (iPhone 14, WebKit) and `android` (Pixel 7, Chromium) projects run the phone specs
+with touch, mobile mode, the phone's pixel density and its user agent. Run them alone with
+`npx playwright test --project=iphone --project=android`.
+
+- `PHONE_SPECS` in `playwright.config.ts` lists the specs. Add a new phone spec there.
+- Tag a computer or tablet case in one of those specs `@not-phone`; the phone projects skip it.
+- Most specs set their own window size, which replaces the device's screen size.
+  `device-screen.phone.ts` never does, so it runs at the real profile size.
+- These are emulations, not real phones. They don't cover iOS Safari's toolbars or real notches.
+
 ## Live sync tests
 
 `sync-repair.spec.ts` checks sync delete (T-14) and Repair sync (T-29) against a real

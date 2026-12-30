@@ -46,7 +46,7 @@ void note
 
 const items = (page: Page) => page.getByTestId('nb-item')
 
-test.describe('desktop', () => {
+test.describe('desktop', { tag: '@not-phone' }, () => {
   test.use({ viewport: { width: 1440, height: 900 } })
 
   test('the list groups entries, searches by name, filters by section', async ({ page }) => {
@@ -158,7 +158,7 @@ test.describe('filter tabs stay on one line', () => {
   ]
   for (const [w, h] of sizes) {
     for (const withNote of w >= 900 ? [false, true] : [false]) {
-      test(`${w}x${h}${withNote ? ' with a note open' : ''}`, async ({ page }) => {
+      test(`${w}x${h}${withNote ? ' with a note open' : ''}`, { tag: w === 390 || h === 390 ? [] : '@not-phone' }, async ({ page }) => {
         await page.setViewportSize({ width: w, height: h })
         await seed(page)
         if (withNote && w > 640) await items(page).first().click()
@@ -181,7 +181,7 @@ test.describe('filter tabs stay on one line', () => {
   }
 })
 
-test.describe('the open note keeps its list position', () => {
+test.describe('the open note keeps its list position', { tag: '@not-phone' }, () => {
   test.use({ viewport: { width: 1440, height: 900 } })
 
   test('typing and autosave do not move it; closing re-sorts', async ({ page }) => {
@@ -206,7 +206,7 @@ test.describe('the open note keeps its list position', () => {
   })
 })
 
-test.describe('new entry on a short screen', () => {
+test.describe('new entry on a short screen', { tag: '@not-phone' }, () => {
   test.use({ viewport: { width: 1280, height: 640 } })
 
   test('New scrolls the notebook into view so the body editor is visible', async ({ page }) => {
