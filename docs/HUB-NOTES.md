@@ -80,8 +80,9 @@ instead of in Claude's memory. Keep this file short.
   passed, 23 skipped, 2 failed (a test-only fault in
   `battlemap-phone.spec.ts:253` after T-286, and known T-235). Audit: passed
   with notes, no blockers.
-- Owner still to do: update the Pi bot, turn on Public Bot, link with a code,
-  then delete `VOICE_ROSTER_CAMPAIGNS` in Cloudflare.
+- Voice setup is finished (2026-12-30): Pi updated, Public Bot on, campaign
+  linked with a code, speaking highlight works, `VOICE_ROSTER_CAMPAIGNS`
+  removed from Cloudflare.
 - The owner is pausing updates after v1.5; no v1.6 date.
 
 ## v1.5.1 released (2026-12-29)
