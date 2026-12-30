@@ -92,6 +92,15 @@ instead of in Claude's memory. Keep this file short.
 - Checks: typecheck, build and 217 targeted tests; the full e2e suite was
   skipped with the owner's OK. No What's New entry.
 
+## v1.5.2 released (2026-12-30)
+
+- `main` is `118ca53`, tag `v1.5.2` (local tag). Emergency patch T-317: Vite 6.4.6
+  and semver 6.3.2 (PR #376). Build tools only; no What's New entry, no Pi update.
+- Checks: typecheck, build, 192 script tests, full e2e 1479 passed, 23 skipped.
+  No deeper audit (no case applied). Not checked on a real iPhone.
+- Open follow-ups: T-321 (flaky phone test), T-322 (development server open to the
+  network), T-323 (blank page after a deploy). `site/` keeps 5 audit findings.
+
 ## Next
 
 - Check on the live site with a second account: **Remove** and **New invite
